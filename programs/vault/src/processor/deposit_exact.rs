@@ -33,7 +33,7 @@ pub fn process_deposit_exact(accounts: &[AccountInfo], amount: u64) -> ProgramRe
     };
 
     spl_transfer_assets_from_user(
-        effect.assets_to_vault,
+        effect.shares_to_user,
         vault_assets_account.as_ref(),
         &user_assets_account,
         &assets_mint,
