@@ -7,6 +7,7 @@ pub mod processor;
 pub mod state;
 pub mod utils;
 
+#[cfg(feature = "certora")]
 pub mod certora;
 
 pub use errors::{VaultError, VaultResult};

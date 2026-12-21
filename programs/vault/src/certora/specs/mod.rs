@@ -1,11 +1,15 @@
-pub mod base;
-pub mod base_processor;
-pub mod utils_math;
+//! The rules. One module per unit, each gated on its own cargo feature, so a
+//! build selects exactly one unit's rules.
+//! The ungated modules are compiled with every unit.
 
-pub mod access_control;
-pub mod fees;
-pub mod inflation_attack;
-pub mod integrity;
-pub mod no_dilution;
-pub mod solvency;
-pub mod vault_consistency;
+pub mod invariants;
+#[cfg(feature = "certora_unit_deposits")]
+pub mod deposits;
+#[cfg(feature = "certora_unit_fee_deposits")]
+pub mod fee_deposits;
+#[cfg(feature = "certora_unit_invariant_rules")]
+pub mod invariant_rules;
+#[cfg(feature = "certora_unit_redemption")]
+pub mod redemption;
+#[cfg(feature = "certora_unit_reward_slash")]
+pub mod reward_slash;

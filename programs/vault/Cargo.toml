@@ -16,6 +16,11 @@ default = []
 no-entrypoint = []
 cpi = ["no-entrypoint"]
 certora = ["no-entrypoint", "dep:cvlr", "dep:cvlr-solana"]
+certora_unit_invariant_rules = [] # added by AutoProver
+certora_unit_deposits = [] # added by AutoProver
+certora_unit_fee_deposits = [] # added by AutoProver
+certora_unit_redemption = [] # added by AutoProver
+certora_unit_reward_slash = [] # added by AutoProver
 
 [dependencies]
 solana-program.workspace = true

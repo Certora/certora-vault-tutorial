@@ -1,4 +1,5 @@
-use crate::certora::constants::MAX_FEE_BPS;
+/// The largest fee rate `FeeBps` accepts: 100% in basis points.
+pub const MAX_FEE_BPS: u64 = 10_000;
 /// Implementations for cvlr::nondet::Nondet trait
 use crate::state::Vault;
 use cvlr::nondet::{nondet, nondet_with};

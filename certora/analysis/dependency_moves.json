@@ -1,0 +1,20 @@
+[
+  {
+    "file": "Cargo.toml",
+    "change": "[workspace.dependencies] cvlr \"0.4.1\" -> \"=0.6.4\"",
+    "reason": "certora-cvlr setup refused: \"this project declares cvlr 0.4.1, and this build supports only cvlr 0.6.4\". Verification-only dependency, linked only under the certora feature."
+  },
+  {
+    "file": "Cargo.toml",
+    "change": "[workspace.dependencies] cvlr-solana \"0.4.4\" -> \"=0.4.7\"",
+    "reason": "certora-cvlr setup refused: \"this project declares cvlr-solana 0.4.4, and this build supports only cvlr-solana 0.4.7\". Verification-only dependency, linked only under the certora feature."
+  },
+  {
+    "file": "Cargo.lock",
+    "change": "cargo +1.90.0 update -p cvlr -p cvlr-solana, then update -p <crate>@0.4.1 --precise 0.6.4 for cvlr-asserts, cvlr-log, cvlr-mathint and cvlr-nondet so that cvlr-solana shares one copy of each core crate: the cvlr core crates move 0.4.1 -> 0.6.4 and cvlr-solana 0.4.4 -> 0.4.7; no other crate changed version",
+    "reason": "Re-resolve the two moved pins from the existing lock.",
+    "lock_before": "certora/logs/Cargo.lock.before-move",
+    "lock_after": "certora/logs/Cargo.lock.after-move",
+    "solana_line_moved": false
+  }
+]

@@ -1,0 +1,18 @@
+[
+  {
+    "file": "programs/vault/src/lib.rs",
+    "edit": "`pub mod certora;` is now gated: `#[cfg(feature = \"certora\")] pub mod certora;`",
+    "gate": "certora",
+    "requested_by": "setup (every component)",
+    "reason": "The scaffold's certora/mod.rs declares `pub mod specs;` without a gate and expects lib.rs to gate the harness. The tutorial's old mod.rs gated each submodule instead, so without this edit the program's ordinary build would compile the harness and fail on the optional cvlr crates.",
+    "cost_to_verdicts": "None. The ordinary build compiles exactly what it compiled before: no harness code."
+  },
+  {
+    "file": "programs/vault/src/processor/spl_token_utils.rs",
+    "edit": "The five `cvlr::mock_fn(with = crate::certora::mocks::processor::<fn>)` paths now read `crate::certora::specs::invariants::token_mocks::<fn>`.",
+    "gate": "certora (the attribute was already `cfg_attr(feature = \"certora\", ...)`)",
+    "requested_by": "setup (every component)",
+    "reason": "setup owns certora/mod.rs and rewrites it, so the tutorial's `mocks` module could no longer be declared there. The stand-ins moved, unchanged, to certora/specs/invariants/token_mocks.rs, where shared harness code lives.",
+    "cost_to_verdicts": "None from the move. The stand-ins themselves were already in the tutorial and bound every verdict about token balances: under the certora feature each CPI wrapper is cvlr-solana's token model, which moves amounts and checks no authority, owner, mint or frozen state, and which drops (assumes away) a transfer or burn whose source balance is too small instead of returning an error."
+  }
+]
