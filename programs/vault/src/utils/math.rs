@@ -32,6 +32,10 @@ pub mod math_certora {
     use cvlr::mathint::NativeInt;
 
     pub fn mul_div_floor(a: u64, b: u64, c: u64) -> VaultResult<u64> {
+        // -- the native version fails on a zero divisor; `NativeInt::muldiv` returns 0
+        if c == 0 {
+            return Err(VaultError::MathOverflow);
+        }
         let a = NativeInt::from(a);
         let b = NativeInt::from(b);
         let c = NativeInt::from(c);
@@ -46,6 +50,10 @@ pub mod math_certora {
     }
 
     pub fn mul_div_ceil(a: u64, b: u64, c: u64) -> VaultResult<u64> {
+        // -- the native version panics on a zero divisor; `NativeInt::muldiv_ceil` returns 0
+        if c == 0 {
+            panic!();
+        }
         let a = NativeInt::from(a);
         let b = NativeInt::from(b);
         let c = NativeInt::from(c);

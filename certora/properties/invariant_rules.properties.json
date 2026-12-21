@@ -1,0 +1,16 @@
+[
+  {
+    "title": "vault_solvent",
+    "sort": "invariant",
+    "description": "A vault's recorded shares never exceed its recorded assets (shares <= assets). Every handler that writes either total preserves it; a vault that broke it would owe more shares than it has assets to redeem them at par, and the conversions that divide by one total would round against the vault.",
+    "handlers": [
+      "process_deposit",
+      "process_deposit_exact",
+      "process_deposit_with_fee",
+      "process_deposit_with_fee_exact",
+      "process_redeem_shares",
+      "process_update_reward",
+      "process_slash"
+    ]
+  }
+]

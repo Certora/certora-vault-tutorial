@@ -1,0 +1,36 @@
+[
+  {
+    "title": "redeem_pays_exactly_what_it_records",
+    "sort": "safety_property",
+    "description": "When process_redeem_shares succeeds, the shares that leave the redeemer's share account equal the requested amount, the decrease of the share mint's supply and the decrease of the vault's recorded shares; and the assets that arrive in the redeemer's asset account equal the amount that leaves the vault's asset account and the decrease of the vault's recorded assets. Otherwise assets leave the vault that its accounting still counts, or shares are destroyed without being recorded.",
+    "handlers": [
+      "process_redeem_shares"
+    ]
+  },
+  {
+    "title": "redeem_pays_proportional_claim_rounded_down",
+    "sort": "safety_property",
+    "description": "When process_redeem_shares succeeds, the assets paid out are the redeemed shares' proportional claim on the vault before the redemption, short by less than one atom: (assets_paid + 1) * shares_before > shares_redeemed * assets_before. Otherwise a redeemer is paid less than their shares are worth and the difference stays with the other holders.",
+    "handlers": [
+      "process_redeem_shares"
+    ]
+  },
+  {
+    "title": "deposit_then_redeem_returns_no_more_than_deposited",
+    "sort": "attack_vector",
+    "description": "A caller who deposits through process_deposit or process_deposit_exact and then redeems the shares received through process_redeem_shares, with nothing in between, receives no more assets than the deposit took. Spans a sequence of two calls. Otherwise repeating the round trip drains the other share holders through rounding.",
+    "handlers": [
+      "process_deposit",
+      "process_deposit_exact",
+      "process_redeem_shares"
+    ]
+  },
+  {
+    "title": "share_holder_can_redeem",
+    "sort": "safety_property",
+    "description": "process_redeem_shares returns success for a positive amount of shares that is at most the vault's recorded shares, on a solvent vault, when the accounts are the ones the vault names and the caller signed. A holder must always be able to exit; otherwise their assets are locked in the vault.",
+    "handlers": [
+      "process_redeem_shares"
+    ]
+  }
+]

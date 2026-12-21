@@ -1,0 +1,45 @@
+[
+  {
+    "title": "only_slash_admin_can_slash",
+    "sort": "safety_property",
+    "description": "process_slash succeeds only when the authority account signed the transaction and its key is the slash_admin recorded in the vault. Otherwise anyone can move the vault's assets to an account of their choice.",
+    "handlers": [
+      "process_slash"
+    ]
+  },
+  {
+    "title": "slash_moves_exactly_the_recorded_amount",
+    "sort": "safety_property",
+    "description": "When process_slash succeeds, the vault's recorded assets decrease by exactly the slash amount, the vault's asset account decreases by exactly the slash amount, and the destination account increases by exactly the slash amount. Otherwise a slash removes assets the vault still counts, or counts a removal that did not happen.",
+    "handlers": [
+      "process_slash"
+    ]
+  },
+  {
+    "title": "reward_and_slash_leave_shares_unchanged",
+    "sort": "safety_property",
+    "description": "process_update_reward and process_slash never change the vault's recorded shares. Otherwise a reward sync or a slash creates or destroys holders' claims.",
+    "handlers": [
+      "process_update_reward",
+      "process_slash"
+    ]
+  },
+  {
+    "title": "reward_sync_sets_assets_to_account_balance",
+    "sort": "safety_property",
+    "description": "When process_update_reward succeeds, the vault's recorded assets are at least what they were before and equal the balance of the vault's asset account. Otherwise a sync credits holders with assets the vault does not hold, or takes recorded assets away from them.",
+    "handlers": [
+      "process_update_reward"
+    ]
+  },
+  {
+    "title": "reward_not_capturable_by_late_depositor",
+    "sort": "attack_vector",
+    "description": "A caller who deposits through process_deposit while a reward sits unrecorded in the vault's asset account, then calls process_update_reward and redeems the shares received through process_redeem_shares, receives no more assets than the deposit took. Spans a sequence of three calls. Otherwise a reward that accrued to the existing holders is taken by whoever deposits just before the permissionless sync.",
+    "handlers": [
+      "process_deposit",
+      "process_update_reward",
+      "process_redeem_shares"
+    ]
+  }
+]

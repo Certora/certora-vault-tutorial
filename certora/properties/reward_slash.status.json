@@ -1,0 +1,30 @@
+{
+  "property_rules": {
+    "only_slash_admin_can_slash": [
+      "only_slash_admin_can_slash"
+    ],
+    "slash_moves_exactly_the_recorded_amount": [
+      "slash_moves_exactly_the_recorded_amount"
+    ],
+    "reward_and_slash_leave_shares_unchanged": [
+      "reward_and_slash_leave_shares_unchanged_process_slash",
+      "reward_and_slash_leave_shares_unchanged_process_update_reward"
+    ],
+    "reward_sync_sets_assets_to_account_balance": [
+      "reward_sync_sets_assets_to_account_balance"
+    ],
+    "reward_not_capturable_by_late_depositor": [
+      "reward_not_capturable_by_late_depositor"
+    ]
+  },
+  "partial": {
+    "reward_not_capturable_by_late_depositor": "Driven on the accounting functions (vault_deposit_assets, vault_update_reward, vault_redeem_shares), not on the handlers with their accounts."
+  },
+  "expected_failures": {},
+  "settings": {
+    "loop_iter": 2,
+    "optimistic_loop": null
+  },
+  "last_full_job": null,
+  "state": "Round 1 draft: type-checks with `certora-cvlr check`. No prover job has been submitted (no CERTORAKEY in the session, and the session's network refuses prover.certora.com), so no rule has a verdict and nothing is marked expected-to-fail."
+}

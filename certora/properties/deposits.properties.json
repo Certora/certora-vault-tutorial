@@ -1,0 +1,22 @@
+[
+  {
+    "title": "deposit_takes_exactly_what_it_credits",
+    "sort": "safety_property",
+    "description": "When process_deposit or process_deposit_exact succeeds, the amount that leaves the depositor's asset account equals the amount that arrives in the vault's asset account and equals the increase of the vault's recorded assets; and the shares that arrive in the depositor's share account equal the increase of the share mint's supply and the increase of the vault's recorded shares. Otherwise a depositor is charged for assets the vault does not credit, or shares exist that the vault does not record.",
+    "handlers": [
+      "process_deposit",
+      "process_deposit_exact"
+    ]
+  },
+  {
+    "title": "first_depositor_inflation_not_profitable",
+    "sort": "attack_vector",
+    "description": "An attacker who is the first depositor, then inflates the share price by sending assets to the vault's asset account and syncing them with process_update_reward, cannot end with more assets than they put in after a victim deposits and the attacker redeems all their shares. Spans a sequence: attacker deposit, donation and reward sync, victim deposit through process_deposit or process_deposit_exact, attacker process_redeem_shares. Otherwise the attacker takes the victim's deposit through rounding.",
+    "handlers": [
+      "process_deposit",
+      "process_deposit_exact",
+      "process_update_reward",
+      "process_redeem_shares"
+    ]
+  }
+]

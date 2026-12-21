@@ -1,0 +1,23 @@
+{
+  "property_rules": {
+    "deposit_takes_exactly_what_it_credits": [
+      "deposit_takes_exactly_what_it_credits_process_deposit",
+      "deposit_takes_exactly_what_it_credits_process_deposit_distinct_accounts",
+      "deposit_takes_exactly_what_it_credits_process_deposit_exact"
+    ],
+    "first_depositor_inflation_not_profitable": [
+      "first_depositor_inflation_not_profitable_deposit",
+      "first_depositor_inflation_not_profitable_deposit_exact"
+    ]
+  },
+  "partial": {
+    "first_depositor_inflation_not_profitable": "The sequence is driven on the accounting functions the handlers call on the vault record (vault_deposit_assets, vault_deposit_assets_exact, vault_update_reward, vault_redeem_shares), not on the four handlers with their accounts. The token movements are the arithmetic in the rule; that each handler moves exactly what its accounting function returns is the subject of the *_takes_exactly_* and redeem_pays_exactly_* properties."
+  },
+  "expected_failures": {},
+  "settings": {
+    "loop_iter": 2,
+    "optimistic_loop": null
+  },
+  "last_full_job": null,
+  "state": "Round 1 draft: type-checks with `certora-cvlr check`. No prover job has been submitted (no CERTORAKEY in the session, and the session's network refuses prover.certora.com), so no rule has a verdict and nothing is marked expected-to-fail."
+}

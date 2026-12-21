@@ -21,6 +21,7 @@ certora_unit_deposits = [] # added by AutoProver
 certora_unit_fee_deposits = [] # added by AutoProver
 certora_unit_redemption = [] # added by AutoProver
 certora_unit_reward_slash = [] # added by AutoProver
+certora_unit_protocol = [] # added by AutoProver
 
 [dependencies]
 solana-program.workspace = true

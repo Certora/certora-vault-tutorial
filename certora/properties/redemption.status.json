@@ -1,0 +1,30 @@
+{
+  "property_rules": {
+    "redeem_pays_exactly_what_it_records": [
+      "redeem_pays_exactly_what_it_records"
+    ],
+    "redeem_pays_proportional_claim_rounded_down": [
+      "redeem_pays_proportional_claim_rounded_down"
+    ],
+    "deposit_then_redeem_returns_no_more_than_deposited": [
+      "deposit_then_redeem_returns_no_more_than_deposited_deposit",
+      "deposit_then_redeem_returns_no_more_than_deposited_deposit_exact"
+    ],
+    "share_holder_can_redeem": [
+      "share_holder_can_redeem_error_reachable",
+      "share_holder_can_redeem_never_errors",
+      "share_holder_can_redeem_reached"
+    ]
+  },
+  "partial": {
+    "deposit_then_redeem_returns_no_more_than_deposited": "Driven on the accounting functions (vault_deposit_assets or vault_deposit_assets_exact, then vault_redeem_shares), not on the handlers with their accounts.",
+    "share_holder_can_redeem": "The rule shows the handler never returns an error under the stated conditions, and the probe that some such redemption succeeds. An execution in which a loader guard panics, or in which the token stand-in drops a burn or transfer whose source balance is too small, never reaches the assertion, so success for every such input is not shown."
+  },
+  "expected_failures": {},
+  "settings": {
+    "loop_iter": 2,
+    "optimistic_loop": null
+  },
+  "last_full_job": null,
+  "state": "Round 1 draft: type-checks with `certora-cvlr check`. No prover job has been submitted (no CERTORAKEY in the session, and the session's network refuses prover.certora.com), so no rule has a verdict and nothing is marked expected-to-fail."
+}

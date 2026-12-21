@@ -1,0 +1,128 @@
+[
+  {
+    "title": "vault_consistent_with_token_accounts",
+    "sort": "invariant",
+    "description": "If before a handler runs the vault's recorded assets are at most the balance of the vault's asset account and the vault's recorded shares equal the share mint's supply, the same holds after it succeeds (README, Vault consistency). Checked at every handler; where a handler is not given the share mint, the shares half is that its recorded shares are unchanged. Otherwise shares circulate that the vault does not record, or the vault records assets it does not hold.",
+    "handlers": [
+      "process_deposit",
+      "process_deposit_exact",
+      "process_deposit_with_fee",
+      "process_deposit_with_fee_exact",
+      "process_redeem_shares",
+      "process_update_reward",
+      "process_slash"
+    ]
+  },
+  {
+    "title": "no_dilution_except_slash",
+    "sort": "safety_property",
+    "description": "No handler other than process_slash lowers the vault's ratio of recorded assets to recorded shares: assets_before * shares_after <= assets_after * shares_before (README, No dilution). Otherwise existing share holders lose value to the caller.",
+    "handlers": [
+      "process_deposit",
+      "process_deposit_exact",
+      "process_deposit_with_fee",
+      "process_deposit_with_fee_exact",
+      "process_redeem_shares",
+      "process_update_reward"
+    ]
+  },
+  {
+    "title": "accounts_match_vault_record",
+    "sort": "safety_property",
+    "description": "A handler succeeds only when each account it is given in a role the vault records is the account the vault names: the vault asset account is vault.vault_assets_account, and where the handler takes them, the asset mint is vault.assets_mint, the share mint is vault.shares_mint and the fee token account is vault.fee_token_account. Otherwise a caller substitutes another vault's asset account, a look-alike mint or their own fee account.",
+    "handlers": [
+      "process_deposit",
+      "process_deposit_exact",
+      "process_deposit_with_fee",
+      "process_deposit_with_fee_exact",
+      "process_redeem_shares",
+      "process_update_reward",
+      "process_slash"
+    ]
+  },
+  {
+    "title": "user_operations_require_signature",
+    "sort": "safety_property",
+    "description": "Every deposit handler and process_redeem_shares succeeds only when the authority account signed the transaction. Otherwise the program asks the token program to move a user's assets or burn a user's shares on the word of a caller who never signed for them.",
+    "handlers": [
+      "process_deposit",
+      "process_deposit_exact",
+      "process_deposit_with_fee",
+      "process_deposit_with_fee_exact",
+      "process_redeem_shares"
+    ]
+  },
+  {
+    "title": "vault_account_owned_by_program",
+    "sort": "safety_property",
+    "description": "A handler succeeds only when the vault account it reads is owned by this program. Otherwise a caller passes an account whose data they wrote themselves, with any admin keys, totals and fee rate they like, and the handler acts on it.",
+    "handlers": [
+      "process_deposit",
+      "process_deposit_exact",
+      "process_deposit_with_fee",
+      "process_deposit_with_fee_exact",
+      "process_redeem_shares",
+      "process_update_reward",
+      "process_slash"
+    ]
+  },
+  {
+    "title": "token_cpi_targets_spl_token_program",
+    "sort": "safety_property",
+    "description": "Every handler that takes a token program account succeeds only when that account's key is the SPL Token program id. Otherwise token movements are sent to a program the caller chose.",
+    "handlers": [
+      "process_deposit",
+      "process_deposit_exact",
+      "process_deposit_with_fee",
+      "process_deposit_with_fee_exact",
+      "process_redeem_shares",
+      "process_slash"
+    ]
+  },
+  {
+    "title": "vault_asset_account_not_usable_as_user_account",
+    "sort": "attack_vector",
+    "description": "No deposit handler and not process_redeem_shares succeeds when the caller's asset account is the vault's own asset account. Passing the same account in both roles makes the token transfer a no-op while the vault still records the deposit or the payout, so a deposit would mint shares backed by nothing.",
+    "handlers": [
+      "process_deposit",
+      "process_deposit_exact",
+      "process_deposit_with_fee",
+      "process_deposit_with_fee_exact",
+      "process_redeem_shares"
+    ]
+  },
+  {
+    "title": "depositor_rounding_loss_at_most_one_atom",
+    "sort": "safety_property",
+    "description": "When a deposit handler succeeds, the shares the depositor receives are redeemable, at the vault's ratio right after the deposit, for at least the assets credited to the vault less one atom (README, Inflation attack: the exact deposit limits rounding to 1 atom). Otherwise a depositor loses part of the deposit to the other share holders through rounding, which is the harm of an inflation attack.",
+    "handlers": [
+      "process_deposit",
+      "process_deposit_exact",
+      "process_deposit_with_fee",
+      "process_deposit_with_fee_exact"
+    ]
+  },
+  {
+    "title": "deposit_possible_with_no_shares_outstanding",
+    "sort": "safety_property",
+    "description": "A deposit of a positive amount can succeed on a vault with no shares outstanding, including one whose recorded assets are positive because a reward was synced with process_update_reward before anyone deposited. Otherwise anyone can make a new vault permanently unusable by sending one atom to its asset account and syncing it.",
+    "handlers": [
+      "process_deposit",
+      "process_deposit_exact",
+      "process_deposit_with_fee",
+      "process_deposit_with_fee_exact",
+      "process_update_reward"
+    ]
+  },
+  {
+    "title": "deposit_never_takes_more_than_offered",
+    "sort": "safety_property",
+    "description": "When a deposit handler succeeds, the total that leaves the depositor's asset account, the assets credited to the vault plus any fee, is at most the amount the depositor passed to the instruction. Otherwise a deposit charges more than the depositor agreed to.",
+    "handlers": [
+      "process_deposit",
+      "process_deposit_exact",
+      "process_deposit_with_fee",
+      "process_deposit_with_fee_exact"
+    ]
+  }
+]

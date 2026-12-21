@@ -1,0 +1,24 @@
+{
+  "property_rules": {
+    "vault_solvent": [
+      "vault_solvent_base_new",
+      "vault_solvent_step_process_deposit",
+      "vault_solvent_step_process_deposit_exact",
+      "vault_solvent_step_process_deposit_with_fee",
+      "vault_solvent_step_process_deposit_with_fee_exact",
+      "vault_solvent_step_process_redeem_shares",
+      "vault_solvent_step_process_update_reward",
+      "vault_solvent_step_process_slash"
+    ]
+  },
+  "partial": {
+    "vault_solvent": "The base case is the program's constructor, Vault::new. No instruction creates a Vault, so that the vault a real initializer writes is solvent is assumed, not proved."
+  },
+  "expected_failures": {},
+  "settings": {
+    "loop_iter": 2,
+    "optimistic_loop": null
+  },
+  "last_full_job": null,
+  "state": "Round 1 draft: type-checks with `certora-cvlr check`. No prover job has been submitted (no CERTORAKEY in the session, and the session's network refuses prover.certora.com), so no rule has a verdict and nothing is marked expected-to-fail."
+}

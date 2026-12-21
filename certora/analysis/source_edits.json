@@ -14,5 +14,13 @@
     "requested_by": "setup (every component)",
     "reason": "setup owns certora/mod.rs and rewrites it, so the tutorial's `mocks` module could no longer be declared there. The stand-ins moved, unchanged, to certora/specs/invariants/token_mocks.rs, where shared harness code lives.",
     "cost_to_verdicts": "None from the move. The stand-ins themselves were already in the tutorial and bound every verdict about token balances: under the certora feature each CPI wrapper is cvlr-solana's token model, which moves amounts and checks no authority, owner, mint or frozen state, and which drops (assumes away) a transfer or burn whose source balance is too small instead of returning an error."
+  },
+  {
+    "file": "programs/vault/src/utils/math.rs",
+    "edit": "In `math_certora` (compiled only under the certora feature), `mul_div_floor` now returns `Err(VaultError::MathOverflow)` when the divisor is zero and `mul_div_ceil` panics when the divisor is zero, before either calls `NativeInt::muldiv`.",
+    "gate": "certora (the module was already `#[cfg(feature = \"certora\")]`)",
+    "requested_by": "barrier, before round 1 (every component)",
+    "reason": "The tutorial's verification-only arithmetic diverged from the shipped arithmetic on a zero divisor: `math_native::mul_div_floor` returns an error and `math_native::mul_div_ceil` panics, while cvlr 0.6.4's `NativeInt::muldiv` returns 0, so the verified build returned Ok(0). A vault with zero shares and positive assets, which a reward sync on an empty vault produces, reaches that divisor.",
+    "cost_to_verdicts": "None: the edit removes a difference between the verified build and the shipped build. That the two versions agree is what the rules math_standin_mul_div_floor_matches_native and math_standin_mul_div_ceil_matches_native in invariant_rules check."
   }
 ]

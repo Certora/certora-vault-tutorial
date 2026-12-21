@@ -1,0 +1,1074 @@
+{
+  "schema": "certora-autoprover-results/1",
+  "status": "INTERIM: rules are written and type-check; no prover job has run, so no property has a verdict.",
+  "target": {
+    "chain": "solana",
+    "package": "certora_vault_tutorial",
+    "path": "programs/vault"
+  },
+  "blocked_on": [
+    "CERTORAKEY is not set in the session's environment",
+    "the session's network refuses prover.certora.com"
+  ],
+  "totals": {
+    "properties": 28,
+    "rules": 118,
+    "GOOD": 0,
+    "BAD": 0,
+    "VACUOUS": 0,
+    "ERROR": 0,
+    "TIMEOUT": 0,
+    "SKIPPED": 0,
+    "UNKNOWN": 118
+  },
+  "support_rules": [
+    {
+      "rule": "math_standin_mul_div_floor_matches_native",
+      "component": "invariant_rules",
+      "outcome": "UNKNOWN"
+    },
+    {
+      "rule": "math_standin_mul_div_ceil_matches_native",
+      "component": "invariant_rules",
+      "outcome": "UNKNOWN"
+    }
+  ],
+  "groups": [
+    {
+      "title": "Solvency and accounting integrity",
+      "description": "The vault never owes more shares than it has assets, and its records match the token accounts: every handler moves exactly what it records.",
+      "properties": [
+        {
+          "title": "vault_solvent",
+          "sort": "invariant",
+          "description": "A vault's recorded shares never exceed its recorded assets (shares <= assets). Every handler that writes either total preserves it; a vault that broke it would owe more shares than it has assets to redeem them at par, and the conversions that divide by one total would round against the vault.",
+          "handlers": [
+            "process_deposit",
+            "process_deposit_exact",
+            "process_deposit_with_fee",
+            "process_deposit_with_fee_exact",
+            "process_redeem_shares",
+            "process_update_reward",
+            "process_slash"
+          ],
+          "component": "invariant_rules",
+          "rules": [
+            {
+              "rule": "vault_solvent_base_new",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "vault_solvent_step_process_deposit",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "vault_solvent_step_process_deposit_exact",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "vault_solvent_step_process_deposit_with_fee",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "vault_solvent_step_process_deposit_with_fee_exact",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "vault_solvent_step_process_redeem_shares",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "vault_solvent_step_process_update_reward",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "vault_solvent_step_process_slash",
+              "outcome": "UNKNOWN",
+              "job": null
+            }
+          ],
+          "partial": "The base case is the program's constructor, Vault::new. No instruction creates a Vault, so that the vault a real initializer writes is solvent is assumed, not proved."
+        },
+        {
+          "title": "vault_consistent_with_token_accounts",
+          "sort": "invariant",
+          "description": "If before a handler runs the vault's recorded assets are at most the balance of the vault's asset account and the vault's recorded shares equal the share mint's supply, the same holds after it succeeds (README, Vault consistency). Checked at every handler; where a handler is not given the share mint, the shares half is that its recorded shares are unchanged. Otherwise shares circulate that the vault does not record, or the vault records assets it does not hold.",
+          "handlers": [
+            "process_deposit",
+            "process_deposit_exact",
+            "process_deposit_with_fee",
+            "process_deposit_with_fee_exact",
+            "process_redeem_shares",
+            "process_update_reward",
+            "process_slash"
+          ],
+          "component": "protocol",
+          "rules": [
+            {
+              "rule": "vault_consistent_with_token_accounts_process_deposit",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "vault_consistent_with_token_accounts_process_deposit_exact",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "vault_consistent_with_token_accounts_process_deposit_with_fee",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "vault_consistent_with_token_accounts_process_deposit_with_fee_exact",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "vault_consistent_with_token_accounts_process_redeem_shares",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "vault_consistent_with_token_accounts_process_slash",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "vault_consistent_with_token_accounts_process_update_reward",
+              "outcome": "UNKNOWN",
+              "job": null
+            }
+          ],
+          "partial": null
+        },
+        {
+          "title": "deposit_takes_exactly_what_it_credits",
+          "sort": "safety_property",
+          "description": "When process_deposit or process_deposit_exact succeeds, the amount that leaves the depositor's asset account equals the amount that arrives in the vault's asset account and equals the increase of the vault's recorded assets; and the shares that arrive in the depositor's share account equal the increase of the share mint's supply and the increase of the vault's recorded shares. Otherwise a depositor is charged for assets the vault does not credit, or shares exist that the vault does not record.",
+          "handlers": [
+            "process_deposit",
+            "process_deposit_exact"
+          ],
+          "component": "deposits",
+          "rules": [
+            {
+              "rule": "deposit_takes_exactly_what_it_credits_process_deposit",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "deposit_takes_exactly_what_it_credits_process_deposit_distinct_accounts",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "deposit_takes_exactly_what_it_credits_process_deposit_exact",
+              "outcome": "UNKNOWN",
+              "job": null
+            }
+          ],
+          "partial": null
+        },
+        {
+          "title": "fee_deposit_takes_exactly_what_it_credits",
+          "sort": "safety_property",
+          "description": "When process_deposit_with_fee or process_deposit_with_fee_exact succeeds, the amount that leaves the depositor's asset account equals the amount that arrives in the vault's asset account plus the amount that arrives in the vault's fee token account; the amount that arrives in the vault's asset account equals the increase of the vault's recorded assets; and the shares that arrive in the depositor's share account equal the increase of the share mint's supply and of the vault's recorded shares. Otherwise assets or shares exist that the vault's accounting does not track.",
+          "handlers": [
+            "process_deposit_with_fee",
+            "process_deposit_with_fee_exact"
+          ],
+          "component": "fee_deposits",
+          "rules": [
+            {
+              "rule": "fee_deposit_takes_exactly_what_it_credits_process_deposit_with_fee",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "fee_deposit_takes_exactly_what_it_credits_process_deposit_with_fee_exact",
+              "outcome": "UNKNOWN",
+              "job": null
+            }
+          ],
+          "partial": null
+        },
+        {
+          "title": "redeem_pays_exactly_what_it_records",
+          "sort": "safety_property",
+          "description": "When process_redeem_shares succeeds, the shares that leave the redeemer's share account equal the requested amount, the decrease of the share mint's supply and the decrease of the vault's recorded shares; and the assets that arrive in the redeemer's asset account equal the amount that leaves the vault's asset account and the decrease of the vault's recorded assets. Otherwise assets leave the vault that its accounting still counts, or shares are destroyed without being recorded.",
+          "handlers": [
+            "process_redeem_shares"
+          ],
+          "component": "redemption",
+          "rules": [
+            {
+              "rule": "redeem_pays_exactly_what_it_records",
+              "outcome": "UNKNOWN",
+              "job": null
+            }
+          ],
+          "partial": null
+        },
+        {
+          "title": "slash_moves_exactly_the_recorded_amount",
+          "sort": "safety_property",
+          "description": "When process_slash succeeds, the vault's recorded assets decrease by exactly the slash amount, the vault's asset account decreases by exactly the slash amount, and the destination account increases by exactly the slash amount. Otherwise a slash removes assets the vault still counts, or counts a removal that did not happen.",
+          "handlers": [
+            "process_slash"
+          ],
+          "component": "reward_slash",
+          "rules": [
+            {
+              "rule": "slash_moves_exactly_the_recorded_amount",
+              "outcome": "UNKNOWN",
+              "job": null
+            }
+          ],
+          "partial": null
+        },
+        {
+          "title": "reward_sync_sets_assets_to_account_balance",
+          "sort": "safety_property",
+          "description": "When process_update_reward succeeds, the vault's recorded assets are at least what they were before and equal the balance of the vault's asset account. Otherwise a sync credits holders with assets the vault does not hold, or takes recorded assets away from them.",
+          "handlers": [
+            "process_update_reward"
+          ],
+          "component": "reward_slash",
+          "rules": [
+            {
+              "rule": "reward_sync_sets_assets_to_account_balance",
+              "outcome": "UNKNOWN",
+              "job": null
+            }
+          ],
+          "partial": null
+        },
+        {
+          "title": "reward_and_slash_leave_shares_unchanged",
+          "sort": "safety_property",
+          "description": "process_update_reward and process_slash never change the vault's recorded shares. Otherwise a reward sync or a slash creates or destroys holders' claims.",
+          "handlers": [
+            "process_update_reward",
+            "process_slash"
+          ],
+          "component": "reward_slash",
+          "rules": [
+            {
+              "rule": "reward_and_slash_leave_shares_unchanged_process_slash",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "reward_and_slash_leave_shares_unchanged_process_update_reward",
+              "outcome": "UNKNOWN",
+              "job": null
+            }
+          ],
+          "partial": null
+        }
+      ]
+    },
+    {
+      "title": "Share pricing and rounding",
+      "description": "Conversions round in the vault's favor, no handler but the slash dilutes holders, and neither a depositor nor a redeemer loses more than rounding dust.",
+      "properties": [
+        {
+          "title": "no_dilution_except_slash",
+          "sort": "safety_property",
+          "description": "No handler other than process_slash lowers the vault's ratio of recorded assets to recorded shares: assets_before * shares_after <= assets_after * shares_before (README, No dilution). Otherwise existing share holders lose value to the caller.",
+          "handlers": [
+            "process_deposit",
+            "process_deposit_exact",
+            "process_deposit_with_fee",
+            "process_deposit_with_fee_exact",
+            "process_redeem_shares",
+            "process_update_reward"
+          ],
+          "component": "protocol",
+          "rules": [
+            {
+              "rule": "no_dilution_except_slash_process_deposit",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "no_dilution_except_slash_process_deposit_exact",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "no_dilution_except_slash_process_deposit_with_fee",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "no_dilution_except_slash_process_deposit_with_fee_exact",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "no_dilution_except_slash_process_redeem_shares",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "no_dilution_except_slash_process_update_reward",
+              "outcome": "UNKNOWN",
+              "job": null
+            }
+          ],
+          "partial": null
+        },
+        {
+          "title": "depositor_rounding_loss_at_most_one_atom",
+          "sort": "safety_property",
+          "description": "When a deposit handler succeeds, the shares the depositor receives are redeemable, at the vault's ratio right after the deposit, for at least the assets credited to the vault less one atom (README, Inflation attack: the exact deposit limits rounding to 1 atom). Otherwise a depositor loses part of the deposit to the other share holders through rounding, which is the harm of an inflation attack.",
+          "handlers": [
+            "process_deposit",
+            "process_deposit_exact",
+            "process_deposit_with_fee",
+            "process_deposit_with_fee_exact"
+          ],
+          "component": "protocol",
+          "rules": [
+            {
+              "rule": "depositor_rounding_loss_at_most_one_atom_process_deposit",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "depositor_rounding_loss_at_most_one_atom_process_deposit_exact",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "depositor_rounding_loss_at_most_one_atom_process_deposit_with_fee",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "depositor_rounding_loss_at_most_one_atom_process_deposit_with_fee_exact",
+              "outcome": "UNKNOWN",
+              "job": null
+            }
+          ],
+          "partial": null
+        },
+        {
+          "title": "redeem_pays_proportional_claim_rounded_down",
+          "sort": "safety_property",
+          "description": "When process_redeem_shares succeeds, the assets paid out are the redeemed shares' proportional claim on the vault before the redemption, short by less than one atom: (assets_paid + 1) * shares_before > shares_redeemed * assets_before. Otherwise a redeemer is paid less than their shares are worth and the difference stays with the other holders.",
+          "handlers": [
+            "process_redeem_shares"
+          ],
+          "component": "redemption",
+          "rules": [
+            {
+              "rule": "redeem_pays_proportional_claim_rounded_down",
+              "outcome": "UNKNOWN",
+              "job": null
+            }
+          ],
+          "partial": null
+        },
+        {
+          "title": "deposit_never_takes_more_than_offered",
+          "sort": "safety_property",
+          "description": "When a deposit handler succeeds, the total that leaves the depositor's asset account, the assets credited to the vault plus any fee, is at most the amount the depositor passed to the instruction. Otherwise a deposit charges more than the depositor agreed to.",
+          "handlers": [
+            "process_deposit",
+            "process_deposit_exact",
+            "process_deposit_with_fee",
+            "process_deposit_with_fee_exact"
+          ],
+          "component": "protocol",
+          "rules": [
+            {
+              "rule": "deposit_never_takes_more_than_offered_process_deposit",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "deposit_never_takes_more_than_offered_process_deposit_exact",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "deposit_never_takes_more_than_offered_process_deposit_with_fee",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "deposit_never_takes_more_than_offered_process_deposit_with_fee_exact",
+              "outcome": "UNKNOWN",
+              "job": null
+            }
+          ],
+          "partial": null
+        }
+      ]
+    },
+    {
+      "title": "Profitable sequences",
+      "description": "No sequence of calls lets a caller take value from other holders: inflation by the first depositor, a deposit-redeem round trip, or a deposit just before a reward sync.",
+      "properties": [
+        {
+          "title": "first_depositor_inflation_not_profitable",
+          "sort": "attack_vector",
+          "description": "An attacker who is the first depositor, then inflates the share price by sending assets to the vault's asset account and syncing them with process_update_reward, cannot end with more assets than they put in after a victim deposits and the attacker redeems all their shares. Spans a sequence: attacker deposit, donation and reward sync, victim deposit through process_deposit or process_deposit_exact, attacker process_redeem_shares. Otherwise the attacker takes the victim's deposit through rounding.",
+          "handlers": [
+            "process_deposit",
+            "process_deposit_exact",
+            "process_update_reward",
+            "process_redeem_shares"
+          ],
+          "component": "deposits",
+          "rules": [
+            {
+              "rule": "first_depositor_inflation_not_profitable_deposit",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "first_depositor_inflation_not_profitable_deposit_exact",
+              "outcome": "UNKNOWN",
+              "job": null
+            }
+          ],
+          "partial": "The sequence is driven on the accounting functions the handlers call on the vault record (vault_deposit_assets, vault_deposit_assets_exact, vault_update_reward, vault_redeem_shares), not on the four handlers with their accounts. The token movements are the arithmetic in the rule; that each handler moves exactly what its accounting function returns is the subject of the *_takes_exactly_* and redeem_pays_exactly_* properties."
+        },
+        {
+          "title": "deposit_then_redeem_returns_no_more_than_deposited",
+          "sort": "attack_vector",
+          "description": "A caller who deposits through process_deposit or process_deposit_exact and then redeems the shares received through process_redeem_shares, with nothing in between, receives no more assets than the deposit took. Spans a sequence of two calls. Otherwise repeating the round trip drains the other share holders through rounding.",
+          "handlers": [
+            "process_deposit",
+            "process_deposit_exact",
+            "process_redeem_shares"
+          ],
+          "component": "redemption",
+          "rules": [
+            {
+              "rule": "deposit_then_redeem_returns_no_more_than_deposited_deposit",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "deposit_then_redeem_returns_no_more_than_deposited_deposit_exact",
+              "outcome": "UNKNOWN",
+              "job": null
+            }
+          ],
+          "partial": "Driven on the accounting functions (vault_deposit_assets or vault_deposit_assets_exact, then vault_redeem_shares), not on the handlers with their accounts."
+        },
+        {
+          "title": "reward_not_capturable_by_late_depositor",
+          "sort": "attack_vector",
+          "description": "A caller who deposits through process_deposit while a reward sits unrecorded in the vault's asset account, then calls process_update_reward and redeems the shares received through process_redeem_shares, receives no more assets than the deposit took. Spans a sequence of three calls. Otherwise a reward that accrued to the existing holders is taken by whoever deposits just before the permissionless sync.",
+          "handlers": [
+            "process_deposit",
+            "process_update_reward",
+            "process_redeem_shares"
+          ],
+          "component": "reward_slash",
+          "rules": [
+            {
+              "rule": "reward_not_capturable_by_late_depositor",
+              "outcome": "UNKNOWN",
+              "job": null
+            }
+          ],
+          "partial": "Driven on the accounting functions (vault_deposit_assets, vault_update_reward, vault_redeem_shares), not on the handlers with their accounts."
+        }
+      ]
+    },
+    {
+      "title": "Fees",
+      "description": "The fee charged is the configured rate of what the depositor paid, never more and never skipped, and a zero rate leaves the deposit unchanged.",
+      "properties": [
+        {
+          "title": "fee_never_exceeds_configured_rate",
+          "sort": "safety_property",
+          "description": "When process_deposit_with_fee or process_deposit_with_fee_exact succeeds, the fee sent to the fee token account is at most the configured rate applied to everything the depositor paid: fee * 10000 <= fee_bps * (assets_credited + fee). Otherwise a depositor is charged more than the published fee.",
+          "handlers": [
+            "process_deposit_with_fee",
+            "process_deposit_with_fee_exact"
+          ],
+          "component": "fee_deposits",
+          "rules": [
+            {
+              "rule": "fee_never_exceeds_configured_rate_process_deposit_with_fee",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "fee_never_exceeds_configured_rate_process_deposit_with_fee_exact",
+              "outcome": "UNKNOWN",
+              "job": null
+            }
+          ],
+          "partial": null
+        },
+        {
+          "title": "fee_not_undercharged",
+          "sort": "safety_property",
+          "description": "When process_deposit_with_fee or process_deposit_with_fee_exact succeeds, the fee sent to the fee token account is the configured rate applied to everything the depositor paid, rounded down: fee = floor(fee_bps * (assets_credited + fee) / 10000). Otherwise the fee recipient collects less than the configured rate.",
+          "handlers": [
+            "process_deposit_with_fee",
+            "process_deposit_with_fee_exact"
+          ],
+          "component": "fee_deposits",
+          "rules": [
+            {
+              "rule": "fee_not_undercharged_process_deposit_with_fee",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "fee_not_undercharged_process_deposit_with_fee_exact",
+              "outcome": "UNKNOWN",
+              "job": null
+            }
+          ],
+          "partial": "Not checked where the fee account is the depositor's own asset account or the vault's asset account (assumed distinct keys; see the commentary)."
+        },
+        {
+          "title": "nonzero_fee_rate_charges_nonzero_fee",
+          "sort": "safety_property",
+          "description": "When the vault's fee rate is non-zero and process_deposit_with_fee or process_deposit_with_fee_exact succeeds, the fee sent to the fee token account is greater than zero (README, Fees). Otherwise deposits split into small amounts pay no fee at all.",
+          "handlers": [
+            "process_deposit_with_fee",
+            "process_deposit_with_fee_exact"
+          ],
+          "component": "fee_deposits",
+          "rules": [
+            {
+              "rule": "nonzero_fee_rate_charges_nonzero_fee_process_deposit_with_fee",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "nonzero_fee_rate_charges_nonzero_fee_process_deposit_with_fee_exact",
+              "outcome": "UNKNOWN",
+              "job": null
+            }
+          ],
+          "partial": "Not checked where the fee account is the depositor's own asset account or the vault's asset account (assumed distinct keys; see the commentary)."
+        },
+        {
+          "title": "zero_fee_rate_matches_feeless_deposit",
+          "sort": "safety_property",
+          "description": "When the vault's fee rate is zero, process_deposit_with_fee has the same effect on the vault's recorded assets and shares, and returns the same result, as process_deposit with the same vault and amount, and process_deposit_with_fee_exact the same as process_deposit_exact (README, Fees). Otherwise the fee path changes the vault's accounting even when no fee is configured.",
+          "handlers": [
+            "process_deposit_with_fee",
+            "process_deposit_with_fee_exact",
+            "process_deposit",
+            "process_deposit_exact"
+          ],
+          "component": "fee_deposits",
+          "rules": [
+            {
+              "rule": "zero_fee_rate_matches_feeless_deposit",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "zero_fee_rate_matches_feeless_deposit_exact",
+              "outcome": "UNKNOWN",
+              "job": null
+            }
+          ],
+          "partial": "Compared on the accounting functions (the effect each returns and the vault's totals), not on the handlers' token movements."
+        },
+        {
+          "title": "fee_computation_never_blocks_valid_deposit",
+          "sort": "safety_property",
+          "description": "For every deposit amount and every fee rate of at most 100% (10000 basis points), the fee computation used by process_deposit_with_fee and process_deposit_with_fee_exact returns a fee and a net amount instead of an error (README, Fees: fee computation never reverts). Otherwise some deposit amounts cannot be deposited through the fee path.",
+          "handlers": [
+            "process_deposit_with_fee",
+            "process_deposit_with_fee_exact"
+          ],
+          "component": "fee_deposits",
+          "rules": [
+            {
+              "rule": "fee_computation_never_blocks_valid_deposit",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "fee_deposit_can_succeed_process_deposit_with_fee",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "fee_deposit_can_succeed_process_deposit_with_fee_exact",
+              "outcome": "UNKNOWN",
+              "job": null
+            }
+          ],
+          "partial": "The never-errors rule is about FeeBps::apply for every amount and every accepted rate. At the handlers, the two probes show only that some fee deposit succeeds."
+        }
+      ]
+    },
+    {
+      "title": "Authority and account validation",
+      "description": "Only the right signer acts, every account is the one the vault names, the vault account is the program's own, and token calls go to the SPL Token program.",
+      "properties": [
+        {
+          "title": "only_slash_admin_can_slash",
+          "sort": "safety_property",
+          "description": "process_slash succeeds only when the authority account signed the transaction and its key is the slash_admin recorded in the vault. Otherwise anyone can move the vault's assets to an account of their choice.",
+          "handlers": [
+            "process_slash"
+          ],
+          "component": "reward_slash",
+          "rules": [
+            {
+              "rule": "only_slash_admin_can_slash",
+              "outcome": "UNKNOWN",
+              "job": null
+            }
+          ],
+          "partial": null
+        },
+        {
+          "title": "user_operations_require_signature",
+          "sort": "safety_property",
+          "description": "Every deposit handler and process_redeem_shares succeeds only when the authority account signed the transaction. Otherwise the program asks the token program to move a user's assets or burn a user's shares on the word of a caller who never signed for them.",
+          "handlers": [
+            "process_deposit",
+            "process_deposit_exact",
+            "process_deposit_with_fee",
+            "process_deposit_with_fee_exact",
+            "process_redeem_shares"
+          ],
+          "component": "protocol",
+          "rules": [
+            {
+              "rule": "user_operations_require_signature_process_deposit",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "user_operations_require_signature_process_deposit_exact",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "user_operations_require_signature_process_deposit_with_fee",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "user_operations_require_signature_process_deposit_with_fee_exact",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "user_operations_require_signature_process_redeem_shares",
+              "outcome": "UNKNOWN",
+              "job": null
+            }
+          ],
+          "partial": null
+        },
+        {
+          "title": "accounts_match_vault_record",
+          "sort": "safety_property",
+          "description": "A handler succeeds only when each account it is given in a role the vault records is the account the vault names: the vault asset account is vault.vault_assets_account, and where the handler takes them, the asset mint is vault.assets_mint, the share mint is vault.shares_mint and the fee token account is vault.fee_token_account. Otherwise a caller substitutes another vault's asset account, a look-alike mint or their own fee account.",
+          "handlers": [
+            "process_deposit",
+            "process_deposit_exact",
+            "process_deposit_with_fee",
+            "process_deposit_with_fee_exact",
+            "process_redeem_shares",
+            "process_update_reward",
+            "process_slash"
+          ],
+          "component": "protocol",
+          "rules": [
+            {
+              "rule": "accounts_match_vault_record_assets_account_process_deposit",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "accounts_match_vault_record_assets_account_process_deposit_exact",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "accounts_match_vault_record_assets_account_process_deposit_with_fee",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "accounts_match_vault_record_assets_account_process_deposit_with_fee_exact",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "accounts_match_vault_record_assets_account_process_redeem_shares",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "accounts_match_vault_record_assets_account_process_slash",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "accounts_match_vault_record_assets_account_process_update_reward",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "accounts_match_vault_record_assets_mint_process_deposit",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "accounts_match_vault_record_assets_mint_process_deposit_exact",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "accounts_match_vault_record_assets_mint_process_deposit_with_fee",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "accounts_match_vault_record_assets_mint_process_deposit_with_fee_exact",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "accounts_match_vault_record_assets_mint_process_redeem_shares",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "accounts_match_vault_record_assets_mint_process_slash",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "accounts_match_vault_record_fee_account_process_deposit_with_fee",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "accounts_match_vault_record_fee_account_process_deposit_with_fee_exact",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "accounts_match_vault_record_shares_mint_process_deposit",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "accounts_match_vault_record_shares_mint_process_deposit_exact",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "accounts_match_vault_record_shares_mint_process_deposit_with_fee",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "accounts_match_vault_record_shares_mint_process_deposit_with_fee_exact",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "accounts_match_vault_record_shares_mint_process_redeem_shares",
+              "outcome": "UNKNOWN",
+              "job": null
+            }
+          ],
+          "partial": null
+        },
+        {
+          "title": "vault_account_owned_by_program",
+          "sort": "safety_property",
+          "description": "A handler succeeds only when the vault account it reads is owned by this program. Otherwise a caller passes an account whose data they wrote themselves, with any admin keys, totals and fee rate they like, and the handler acts on it.",
+          "handlers": [
+            "process_deposit",
+            "process_deposit_exact",
+            "process_deposit_with_fee",
+            "process_deposit_with_fee_exact",
+            "process_redeem_shares",
+            "process_update_reward",
+            "process_slash"
+          ],
+          "component": "protocol",
+          "rules": [
+            {
+              "rule": "vault_account_owned_by_program_process_deposit",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "vault_account_owned_by_program_process_deposit_exact",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "vault_account_owned_by_program_process_deposit_with_fee",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "vault_account_owned_by_program_process_deposit_with_fee_exact",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "vault_account_owned_by_program_process_redeem_shares",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "vault_account_owned_by_program_process_slash",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "vault_account_owned_by_program_process_update_reward",
+              "outcome": "UNKNOWN",
+              "job": null
+            }
+          ],
+          "partial": null
+        },
+        {
+          "title": "token_cpi_targets_spl_token_program",
+          "sort": "safety_property",
+          "description": "Every handler that takes a token program account succeeds only when that account's key is the SPL Token program id. Otherwise token movements are sent to a program the caller chose.",
+          "handlers": [
+            "process_deposit",
+            "process_deposit_exact",
+            "process_deposit_with_fee",
+            "process_deposit_with_fee_exact",
+            "process_redeem_shares",
+            "process_slash"
+          ],
+          "component": "protocol",
+          "rules": [
+            {
+              "rule": "token_cpi_targets_spl_token_program_process_deposit",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "token_cpi_targets_spl_token_program_process_deposit_exact",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "token_cpi_targets_spl_token_program_process_deposit_with_fee",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "token_cpi_targets_spl_token_program_process_deposit_with_fee_exact",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "token_cpi_targets_spl_token_program_process_redeem_shares",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "token_cpi_targets_spl_token_program_process_slash",
+              "outcome": "UNKNOWN",
+              "job": null
+            }
+          ],
+          "partial": null
+        },
+        {
+          "title": "vault_asset_account_not_usable_as_user_account",
+          "sort": "attack_vector",
+          "description": "No deposit handler and not process_redeem_shares succeeds when the caller's asset account is the vault's own asset account. Passing the same account in both roles makes the token transfer a no-op while the vault still records the deposit or the payout, so a deposit would mint shares backed by nothing.",
+          "handlers": [
+            "process_deposit",
+            "process_deposit_exact",
+            "process_deposit_with_fee",
+            "process_deposit_with_fee_exact",
+            "process_redeem_shares"
+          ],
+          "component": "protocol",
+          "rules": [
+            {
+              "rule": "vault_asset_account_not_usable_as_user_account_process_deposit",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "vault_asset_account_not_usable_as_user_account_process_deposit_exact",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "vault_asset_account_not_usable_as_user_account_process_deposit_with_fee",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "vault_asset_account_not_usable_as_user_account_process_deposit_with_fee_exact",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "vault_asset_account_not_usable_as_user_account_process_redeem_shares",
+              "outcome": "UNKNOWN",
+              "job": null
+            }
+          ],
+          "partial": null
+        }
+      ]
+    },
+    {
+      "title": "Availability",
+      "description": "Deposits and redemptions that should succeed can.",
+      "properties": [
+        {
+          "title": "share_holder_can_redeem",
+          "sort": "safety_property",
+          "description": "process_redeem_shares returns success for a positive amount of shares that is at most the vault's recorded shares, on a solvent vault, when the accounts are the ones the vault names and the caller signed. A holder must always be able to exit; otherwise their assets are locked in the vault.",
+          "handlers": [
+            "process_redeem_shares"
+          ],
+          "component": "redemption",
+          "rules": [
+            {
+              "rule": "share_holder_can_redeem_error_reachable",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "share_holder_can_redeem_never_errors",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "share_holder_can_redeem_reached",
+              "outcome": "UNKNOWN",
+              "job": null
+            }
+          ],
+          "partial": "The rule shows the handler never returns an error under the stated conditions, and the probe that some such redemption succeeds. An execution in which a loader guard panics, or in which the token stand-in drops a burn or transfer whose source balance is too small, never reaches the assertion, so success for every such input is not shown."
+        },
+        {
+          "title": "deposit_possible_with_no_shares_outstanding",
+          "sort": "safety_property",
+          "description": "A deposit of a positive amount can succeed on a vault with no shares outstanding, including one whose recorded assets are positive because a reward was synced with process_update_reward before anyone deposited. Otherwise anyone can make a new vault permanently unusable by sending one atom to its asset account and syncing it.",
+          "handlers": [
+            "process_deposit",
+            "process_deposit_exact",
+            "process_deposit_with_fee",
+            "process_deposit_with_fee_exact",
+            "process_update_reward"
+          ],
+          "component": "protocol",
+          "rules": [
+            {
+              "rule": "deposit_possible_with_no_shares_outstanding_control_process_deposit",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "deposit_possible_with_no_shares_outstanding_control_process_deposit_exact",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "deposit_possible_with_no_shares_outstanding_control_process_deposit_with_fee",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "deposit_possible_with_no_shares_outstanding_control_process_deposit_with_fee_exact",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "deposit_possible_with_no_shares_outstanding_empty_process_deposit",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "deposit_possible_with_no_shares_outstanding_empty_process_deposit_exact",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "deposit_possible_with_no_shares_outstanding_empty_process_deposit_with_fee",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "deposit_possible_with_no_shares_outstanding_empty_process_deposit_with_fee_exact",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "deposit_possible_with_no_shares_outstanding_state_reached_by_reward_sync",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "deposit_possible_with_no_shares_outstanding_synced_process_deposit",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "deposit_possible_with_no_shares_outstanding_synced_process_deposit_exact",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "deposit_possible_with_no_shares_outstanding_synced_process_deposit_with_fee",
+              "outcome": "UNKNOWN",
+              "job": null
+            },
+            {
+              "rule": "deposit_possible_with_no_shares_outstanding_synced_process_deposit_with_fee_exact",
+              "outcome": "UNKNOWN",
+              "job": null
+            }
+          ],
+          "partial": "An existence claim checked with reachability probes: a reached probe shows one deposit that succeeds, not that every deposit does."
+        }
+      ]
+    }
+  ],
+  "findings": [],
+  "skipped": [],
+  "expected_failures": [],
+  "budget": {
+    "jobs_used": 0,
+    "minutes_used": 0,
+    "jobs": 500,
+    "minutes": 5000
+  },
+  "hosted_services": "none used",
+  "crate_changes": {
+    "setup_log": "certora/logs/setup.log",
+    "dependency_moves": "certora/analysis/dependency_moves.json",
+    "source_edits": "certora/analysis/source_edits.json"
+  }
+}

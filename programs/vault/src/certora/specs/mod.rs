@@ -9,6 +9,8 @@ pub mod deposits;
 pub mod fee_deposits;
 #[cfg(feature = "certora_unit_invariant_rules")]
 pub mod invariant_rules;
+#[cfg(feature = "certora_unit_protocol")]
+pub mod protocol;
 #[cfg(feature = "certora_unit_redemption")]
 pub mod redemption;
 #[cfg(feature = "certora_unit_reward_slash")]

@@ -1,0 +1,111 @@
+{
+  "property_rules": {
+    "vault_consistent_with_token_accounts": [
+      "vault_consistent_with_token_accounts_process_deposit",
+      "vault_consistent_with_token_accounts_process_deposit_exact",
+      "vault_consistent_with_token_accounts_process_deposit_with_fee",
+      "vault_consistent_with_token_accounts_process_deposit_with_fee_exact",
+      "vault_consistent_with_token_accounts_process_redeem_shares",
+      "vault_consistent_with_token_accounts_process_slash",
+      "vault_consistent_with_token_accounts_process_update_reward"
+    ],
+    "no_dilution_except_slash": [
+      "no_dilution_except_slash_process_deposit",
+      "no_dilution_except_slash_process_deposit_exact",
+      "no_dilution_except_slash_process_deposit_with_fee",
+      "no_dilution_except_slash_process_deposit_with_fee_exact",
+      "no_dilution_except_slash_process_redeem_shares",
+      "no_dilution_except_slash_process_update_reward"
+    ],
+    "accounts_match_vault_record": [
+      "accounts_match_vault_record_assets_account_process_deposit",
+      "accounts_match_vault_record_assets_account_process_deposit_exact",
+      "accounts_match_vault_record_assets_account_process_deposit_with_fee",
+      "accounts_match_vault_record_assets_account_process_deposit_with_fee_exact",
+      "accounts_match_vault_record_assets_account_process_redeem_shares",
+      "accounts_match_vault_record_assets_account_process_slash",
+      "accounts_match_vault_record_assets_account_process_update_reward",
+      "accounts_match_vault_record_assets_mint_process_deposit",
+      "accounts_match_vault_record_assets_mint_process_deposit_exact",
+      "accounts_match_vault_record_assets_mint_process_deposit_with_fee",
+      "accounts_match_vault_record_assets_mint_process_deposit_with_fee_exact",
+      "accounts_match_vault_record_assets_mint_process_redeem_shares",
+      "accounts_match_vault_record_assets_mint_process_slash",
+      "accounts_match_vault_record_fee_account_process_deposit_with_fee",
+      "accounts_match_vault_record_fee_account_process_deposit_with_fee_exact",
+      "accounts_match_vault_record_shares_mint_process_deposit",
+      "accounts_match_vault_record_shares_mint_process_deposit_exact",
+      "accounts_match_vault_record_shares_mint_process_deposit_with_fee",
+      "accounts_match_vault_record_shares_mint_process_deposit_with_fee_exact",
+      "accounts_match_vault_record_shares_mint_process_redeem_shares"
+    ],
+    "user_operations_require_signature": [
+      "user_operations_require_signature_process_deposit",
+      "user_operations_require_signature_process_deposit_exact",
+      "user_operations_require_signature_process_deposit_with_fee",
+      "user_operations_require_signature_process_deposit_with_fee_exact",
+      "user_operations_require_signature_process_redeem_shares"
+    ],
+    "vault_account_owned_by_program": [
+      "vault_account_owned_by_program_process_deposit",
+      "vault_account_owned_by_program_process_deposit_exact",
+      "vault_account_owned_by_program_process_deposit_with_fee",
+      "vault_account_owned_by_program_process_deposit_with_fee_exact",
+      "vault_account_owned_by_program_process_redeem_shares",
+      "vault_account_owned_by_program_process_slash",
+      "vault_account_owned_by_program_process_update_reward"
+    ],
+    "token_cpi_targets_spl_token_program": [
+      "token_cpi_targets_spl_token_program_process_deposit",
+      "token_cpi_targets_spl_token_program_process_deposit_exact",
+      "token_cpi_targets_spl_token_program_process_deposit_with_fee",
+      "token_cpi_targets_spl_token_program_process_deposit_with_fee_exact",
+      "token_cpi_targets_spl_token_program_process_redeem_shares",
+      "token_cpi_targets_spl_token_program_process_slash"
+    ],
+    "vault_asset_account_not_usable_as_user_account": [
+      "vault_asset_account_not_usable_as_user_account_process_deposit",
+      "vault_asset_account_not_usable_as_user_account_process_deposit_exact",
+      "vault_asset_account_not_usable_as_user_account_process_deposit_with_fee",
+      "vault_asset_account_not_usable_as_user_account_process_deposit_with_fee_exact",
+      "vault_asset_account_not_usable_as_user_account_process_redeem_shares"
+    ],
+    "depositor_rounding_loss_at_most_one_atom": [
+      "depositor_rounding_loss_at_most_one_atom_process_deposit",
+      "depositor_rounding_loss_at_most_one_atom_process_deposit_exact",
+      "depositor_rounding_loss_at_most_one_atom_process_deposit_with_fee",
+      "depositor_rounding_loss_at_most_one_atom_process_deposit_with_fee_exact"
+    ],
+    "deposit_possible_with_no_shares_outstanding": [
+      "deposit_possible_with_no_shares_outstanding_control_process_deposit",
+      "deposit_possible_with_no_shares_outstanding_control_process_deposit_exact",
+      "deposit_possible_with_no_shares_outstanding_control_process_deposit_with_fee",
+      "deposit_possible_with_no_shares_outstanding_control_process_deposit_with_fee_exact",
+      "deposit_possible_with_no_shares_outstanding_empty_process_deposit",
+      "deposit_possible_with_no_shares_outstanding_empty_process_deposit_exact",
+      "deposit_possible_with_no_shares_outstanding_empty_process_deposit_with_fee",
+      "deposit_possible_with_no_shares_outstanding_empty_process_deposit_with_fee_exact",
+      "deposit_possible_with_no_shares_outstanding_state_reached_by_reward_sync",
+      "deposit_possible_with_no_shares_outstanding_synced_process_deposit",
+      "deposit_possible_with_no_shares_outstanding_synced_process_deposit_exact",
+      "deposit_possible_with_no_shares_outstanding_synced_process_deposit_with_fee",
+      "deposit_possible_with_no_shares_outstanding_synced_process_deposit_with_fee_exact"
+    ],
+    "deposit_never_takes_more_than_offered": [
+      "deposit_never_takes_more_than_offered_process_deposit",
+      "deposit_never_takes_more_than_offered_process_deposit_exact",
+      "deposit_never_takes_more_than_offered_process_deposit_with_fee",
+      "deposit_never_takes_more_than_offered_process_deposit_with_fee_exact"
+    ]
+  },
+  "partial": {
+    "deposit_possible_with_no_shares_outstanding": "An existence claim checked with reachability probes: a reached probe shows one deposit that succeeds, not that every deposit does."
+  },
+  "expected_failures": {},
+  "settings": {
+    "loop_iter": 2,
+    "optimistic_loop": null
+  },
+  "last_full_job": null,
+  "state": "Round 1 draft: type-checks with `certora-cvlr check`. No prover job has been submitted (no CERTORAKEY in the session, and the session's network refuses prover.certora.com), so no rule has a verdict and nothing is marked expected-to-fail."
+}

@@ -1,0 +1,58 @@
+[
+  {
+    "title": "fee_deposit_takes_exactly_what_it_credits",
+    "sort": "safety_property",
+    "description": "When process_deposit_with_fee or process_deposit_with_fee_exact succeeds, the amount that leaves the depositor's asset account equals the amount that arrives in the vault's asset account plus the amount that arrives in the vault's fee token account; the amount that arrives in the vault's asset account equals the increase of the vault's recorded assets; and the shares that arrive in the depositor's share account equal the increase of the share mint's supply and of the vault's recorded shares. Otherwise assets or shares exist that the vault's accounting does not track.",
+    "handlers": [
+      "process_deposit_with_fee",
+      "process_deposit_with_fee_exact"
+    ]
+  },
+  {
+    "title": "fee_never_exceeds_configured_rate",
+    "sort": "safety_property",
+    "description": "When process_deposit_with_fee or process_deposit_with_fee_exact succeeds, the fee sent to the fee token account is at most the configured rate applied to everything the depositor paid: fee * 10000 <= fee_bps * (assets_credited + fee). Otherwise a depositor is charged more than the published fee.",
+    "handlers": [
+      "process_deposit_with_fee",
+      "process_deposit_with_fee_exact"
+    ]
+  },
+  {
+    "title": "fee_not_undercharged",
+    "sort": "safety_property",
+    "description": "When process_deposit_with_fee or process_deposit_with_fee_exact succeeds, the fee sent to the fee token account is the configured rate applied to everything the depositor paid, rounded down: fee = floor(fee_bps * (assets_credited + fee) / 10000). Otherwise the fee recipient collects less than the configured rate.",
+    "handlers": [
+      "process_deposit_with_fee",
+      "process_deposit_with_fee_exact"
+    ]
+  },
+  {
+    "title": "nonzero_fee_rate_charges_nonzero_fee",
+    "sort": "safety_property",
+    "description": "When the vault's fee rate is non-zero and process_deposit_with_fee or process_deposit_with_fee_exact succeeds, the fee sent to the fee token account is greater than zero (README, Fees). Otherwise deposits split into small amounts pay no fee at all.",
+    "handlers": [
+      "process_deposit_with_fee",
+      "process_deposit_with_fee_exact"
+    ]
+  },
+  {
+    "title": "zero_fee_rate_matches_feeless_deposit",
+    "sort": "safety_property",
+    "description": "When the vault's fee rate is zero, process_deposit_with_fee has the same effect on the vault's recorded assets and shares, and returns the same result, as process_deposit with the same vault and amount, and process_deposit_with_fee_exact the same as process_deposit_exact (README, Fees). Otherwise the fee path changes the vault's accounting even when no fee is configured.",
+    "handlers": [
+      "process_deposit_with_fee",
+      "process_deposit_with_fee_exact",
+      "process_deposit",
+      "process_deposit_exact"
+    ]
+  },
+  {
+    "title": "fee_computation_never_blocks_valid_deposit",
+    "sort": "safety_property",
+    "description": "For every deposit amount and every fee rate of at most 100% (10000 basis points), the fee computation used by process_deposit_with_fee and process_deposit_with_fee_exact returns a fee and a net amount instead of an error (README, Fees: fee computation never reverts). Otherwise some deposit amounts cannot be deposited through the fee path.",
+    "handlers": [
+      "process_deposit_with_fee",
+      "process_deposit_with_fee_exact"
+    ]
+  }
+]
