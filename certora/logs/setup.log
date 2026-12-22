@@ -1,0 +1,44 @@
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+CVLR scaffold for certora_vault_tutorial:
+  write programs/vault/src/certora/mod.rs — the harness module root
+  write programs/vault/src/certora/specs/mod.rs — where authored rules land
+  write programs/vault/src/certora/envs/cvlr_inlining.txt — the inlining directives the build reports to the prover
+  write programs/vault/src/certora/envs/cvlr_summaries.txt — the points-to summaries the build reports to the prover
+  ok cvlr is already a workspace dependency, so it is left as it is; its release is checked on its own
+  ok cvlr-solana is already a workspace dependency, so it is left as it is; its release is checked on its own
+  ok programs/vault/src/lib.rs already declares the harness module
+  ok prover build output is already gitignored
+  ok anchor-lang is not a dependency of this project
+  ok anchor-spl is not a dependency of this project
+  ok anchor-lang-error is not a dependency of this project
+  ok fixed is not a dependency of this project
+  ok cvlr is already a dependency of certora_vault_tutorial
+  ok cvlr-solana is already a dependency of certora_vault_tutorial
+  ok the `certora` feature already exists as ['no-entrypoint', 'dep:cvlr', 'dep:cvlr-solana']
+  ok [package.metadata.certora] already declares sources and tuning files
+CVLR resolved: cvlr 0.6.4, cvlr-asserts 0.6.4, cvlr-decimal 0.6.4, cvlr-derive 0.6.4, cvlr-early-panic 0.6.4, cvlr-fixed 0.6.4, cvlr-hook 0.6.4, cvlr-log 0.6.4, cvlr-macros 0.6.4, cvlr-mathint 0.6.4, cvlr-nondet 0.6.4, cvlr-rule-manifest 0.6.4, cvlr-solana 0.4.7, cvlr-spec 0.6.4
+
+package: certora_vault_tutorial at /home/user/certora-vault-tutorial/programs/vault
+rule modules: /home/user/certora-vault-tutorial/programs/vault/src/certora/specs
+  invariants.rs   compiled with --features certora
+  invariant_rules.rs   compiled with --features certora,certora_unit_invariant_rules
+  deposits.rs   compiled with --features certora,certora_unit_deposits
+  fee_deposits.rs   compiled with --features certora,certora_unit_fee_deposits
+  redemptions.rs   compiled with --features certora,certora_unit_redemptions
+  valuation.rs   compiled with --features certora,certora_unit_valuation
+  protocol.rs   compiled with --features certora,certora_unit_protocol
+created /home/user/certora-vault-tutorial/programs/vault/src/certora/specs/invariants.rs
+created /home/user/certora-vault-tutorial/programs/vault/src/certora/specs/invariant_rules.rs
+created /home/user/certora-vault-tutorial/programs/vault/src/certora/specs/deposits.rs
+created /home/user/certora-vault-tutorial/programs/vault/src/certora/specs/fee_deposits.rs
+created /home/user/certora-vault-tutorial/programs/vault/src/certora/specs/redemptions.rs
+created /home/user/certora-vault-tutorial/programs/vault/src/certora/specs/valuation.rs
+created /home/user/certora-vault-tutorial/programs/vault/src/certora/specs/protocol.rs
+declared feature certora_unit_invariant_rules
+declared feature certora_unit_deposits
+declared feature certora_unit_fee_deposits
+declared feature certora_unit_redemptions
+declared feature certora_unit_valuation
+declared feature certora_unit_protocol
+reference: /home/user/certora-vault-tutorial/.certora_internal/cvlr/reference
+not compiled (--no-check)

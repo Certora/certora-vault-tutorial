@@ -1,0 +1,632 @@
+[
+ {
+  "title": "exact_fee_deposit_records_assets_and_shares",
+  "rank": 1,
+  "generator_component": "Fee-bearing deposits",
+  "module": "fee_deposits",
+  "dropped": null
+ },
+ {
+  "title": "fee_bearing_vault_cannot_be_deposited_fee_free",
+  "rank": 2,
+  "generator_component": "Deposits & share minting",
+  "module": "deposits",
+  "dropped": null
+ },
+ {
+  "title": "deposit_slippage_bounded",
+  "rank": 3,
+  "generator_component": "Deposits & share minting",
+  "module": "deposits",
+  "dropped": null
+ },
+ {
+  "title": "donation_plus_sync_no_gain_over_depositor",
+  "rank": 4,
+  "generator_component": "Deposits & share minting",
+  "module": "deposits",
+  "dropped": null
+ },
+ {
+  "title": "fees_never_land_in_vault_assets_account_unrecorded",
+  "rank": 5,
+  "generator_component": "Fee-bearing deposits",
+  "module": "fee_deposits",
+  "dropped": null
+ },
+ {
+  "title": "donation_does_not_change_redeem_payout",
+  "rank": 6,
+  "generator_component": "Redemption",
+  "module": "valuation",
+  "dropped": null
+ },
+ {
+  "title": "redeem_payout_slippage_bound_around_slash",
+  "rank": 7,
+  "generator_component": "Redemption",
+  "module": "redemptions",
+  "dropped": null
+ },
+ {
+  "title": "slash_rejects_vault_assets_as_destination",
+  "rank": 8,
+  "generator_component": "Reward & slashing",
+  "module": "valuation",
+  "dropped": null
+ },
+ {
+  "title": "reward_share_independent_of_sync_timing",
+  "rank": 9,
+  "generator_component": "Reward & slashing",
+  "module": "valuation",
+  "dropped": null
+ },
+ {
+  "title": "slash_loss_independent_of_redeem_ordering",
+  "rank": 10,
+  "generator_component": "Reward & slashing",
+  "module": "valuation",
+  "dropped": null
+ },
+ {
+  "title": "assets_mint_freeze_cannot_lock_exits",
+  "rank": 11,
+  "generator_component": "Redemption",
+  "module": "redemptions",
+  "dropped": "the program has no vault-creation instruction"
+ },
+ {
+  "title": "deposit_redeem_roundtrip_no_profit",
+  "rank": 12,
+  "generator_component": "Deposits & share minting",
+  "module": "deposits",
+  "dropped": null
+ },
+ {
+  "title": "redeem_split_no_gain",
+  "rank": 13,
+  "generator_component": "Redemption",
+  "module": "redemptions",
+  "dropped": null
+ },
+ {
+  "title": "collect_fee_no_double_payment",
+  "rank": 14,
+  "generator_component": "Fee collection",
+  "module": "fee_deposits",
+  "dropped": "process_collect_fee is not compiled: processor/collect_fee.rs is not declared in processor/mod.rs, so there is no handler to check"
+ },
+ {
+  "title": "fees_remain_collectable",
+  "rank": 15,
+  "generator_component": "Fee-bearing deposits",
+  "module": "fee_deposits",
+  "dropped": "process_collect_fee is not compiled: processor/collect_fee.rs is not declared in processor/mod.rs, so there is no handler to check"
+ },
+ {
+  "title": "plain_deposit_rejects_vault_assets_as_source",
+  "rank": 16,
+  "generator_component": "Deposits & share minting",
+  "module": "deposits",
+  "dropped": null
+ },
+ {
+  "title": "redeem_rejects_duplicate_account_roles",
+  "rank": 17,
+  "generator_component": "Redemption",
+  "module": "redemptions",
+  "dropped": null
+ },
+ {
+  "title": "deposits_live_when_shares_zero_assets_positive",
+  "rank": 18,
+  "generator_component": "Deposits & share minting",
+  "module": "deposits",
+  "dropped": null
+ },
+ {
+  "title": "fee_rounds_in_vault_favour_and_resists_splitting",
+  "rank": 19,
+  "generator_component": "Fee-bearing deposits",
+  "module": "fee_deposits",
+  "dropped": null
+ },
+ {
+  "title": "update_reward_idempotent",
+  "rank": 20,
+  "generator_component": "Reward & slashing",
+  "module": "valuation",
+  "dropped": null
+ },
+ {
+  "title": "pda_signer_scoped_to_vault_operations",
+  "rank": 21,
+  "generator_component": "Deposits & share minting",
+  "module": "deposits",
+  "dropped": "the program's SPL CPIs are stubs that return Ok; there is no CPI code to check, and rules see cvlr-solana's token models"
+ },
+ {
+  "title": "token_cpis_realise_recorded_effects",
+  "rank": 22,
+  "generator_component": "Deposits & share minting",
+  "module": "deposits",
+  "dropped": "the program's SPL CPIs are stubs that return Ok; there is no CPI code to check, and rules see cvlr-solana's token models"
+ },
+ {
+  "title": "update_reward_reads_genuine_current_balance",
+  "rank": 23,
+  "generator_component": "Reward & slashing",
+  "module": "valuation",
+  "dropped": null
+ },
+ {
+  "title": "collect_fee_cpi_program_and_mint_pinned",
+  "rank": 24,
+  "generator_component": "Fee collection",
+  "module": "fee_deposits",
+  "dropped": "process_collect_fee is not compiled: processor/collect_fee.rs is not declared in processor/mod.rs, so there is no handler to check"
+ },
+ {
+  "title": "vault_creation_initialises_consistent_state",
+  "rank": 25,
+  "generator_component": "Deposits & share minting",
+  "module": "deposits",
+  "dropped": "the program has no vault-creation instruction"
+ },
+ {
+  "title": "fee_account_not_blockable_by_third_party",
+  "rank": 26,
+  "generator_component": "Fee-bearing deposits",
+  "module": "fee_deposits",
+  "dropped": "the program has no vault-creation instruction"
+ },
+ {
+  "title": "vault_books_match_spl_balances_and_supply",
+  "rank": 27,
+  "generator_component": "Deposits & share minting",
+  "module": "protocol",
+  "dropped": null
+ },
+ {
+  "title": "share_price_non_decreasing_except_slash",
+  "rank": 28,
+  "generator_component": "Deposits & share minting",
+  "module": "protocol",
+  "dropped": null
+ },
+ {
+  "title": "fee_payouts_bounded_by_fees_charged",
+  "rank": 29,
+  "generator_component": "Fee collection",
+  "module": "fee_deposits",
+  "dropped": "process_collect_fee is not compiled: processor/collect_fee.rs is not declared in processor/mod.rs, so there is no handler to check"
+ },
+ {
+  "title": "vault_isolation_between_vaults",
+  "rank": 30,
+  "generator_component": "Deposits & share minting",
+  "module": "protocol",
+  "dropped": null
+ },
+ {
+  "title": "solvency_shares_le_assets",
+  "rank": 31,
+  "generator_component": "Deposits & share minting",
+  "module": "invariant_rules",
+  "dropped": null
+ },
+ {
+  "title": "vault_pda_bumps_canonical",
+  "rank": 32,
+  "generator_component": "Deposits & share minting",
+  "module": "deposits",
+  "dropped": "the program has no vault-creation instruction"
+ },
+ {
+  "title": "config_fields_immutable",
+  "rank": 33,
+  "generator_component": "Fee-bearing deposits",
+  "module": "protocol",
+  "dropped": null
+ },
+ {
+  "title": "privileged_roles_bounded",
+  "rank": 34,
+  "generator_component": "Reward & slashing",
+  "module": "valuation",
+  "dropped": "process_collect_fee is not compiled: processor/collect_fee.rs is not declared in processor/mod.rs, so there is no handler to check; the slash half is slash_only_by_slash_admin, config_frame_slash and solvent_slash"
+ },
+ {
+  "title": "vault_accounts_never_closed_or_reassigned",
+  "rank": 35,
+  "generator_component": "Deposits & share minting",
+  "module": "deposits",
+  "dropped": "the program's SPL CPIs are stubs that return Ok; there is no CPI code to check, and rules see cvlr-solana's token models"
+ },
+ {
+  "title": "exact_deposit_charges_at_least_pro_rata",
+  "rank": 36,
+  "generator_component": "Deposits & share minting",
+  "module": "deposits",
+  "dropped": null
+ },
+ {
+  "title": "plain_deposit_share_formula",
+  "rank": 37,
+  "generator_component": "Deposits & share minting",
+  "module": "deposits",
+  "dropped": null
+ },
+ {
+  "title": "deposits_never_mint_zero_shares",
+  "rank": 38,
+  "generator_component": "Deposits & share minting",
+  "module": "protocol",
+  "dropped": null
+ },
+ {
+  "title": "vault_info_is_genuine_program_owned_vault",
+  "rank": 39,
+  "generator_component": "Deposits & share minting",
+  "module": "protocol",
+  "dropped": null
+ },
+ {
+  "title": "deposit_accounts_bound_to_vault",
+  "rank": 40,
+  "generator_component": "Deposits & share minting",
+  "module": "deposits",
+  "dropped": null
+ },
+ {
+  "title": "deposit_debits_only_signer_controlled_source",
+  "rank": 41,
+  "generator_component": "Deposits & share minting",
+  "module": "deposits",
+  "dropped": null
+ },
+ {
+  "title": "deposit_arithmetic_overflow_fails",
+  "rank": 42,
+  "generator_component": "Deposits & share minting",
+  "module": "deposits",
+  "dropped": null
+ },
+ {
+  "title": "deposit_strictly_increases_both_totals",
+  "rank": 43,
+  "generator_component": "Deposits & share minting",
+  "module": "protocol",
+  "dropped": null
+ },
+ {
+  "title": "share_conversion_matches_definition",
+  "rank": 44,
+  "generator_component": "Deposits & share minting",
+  "module": "redemptions",
+  "dropped": null
+ },
+ {
+  "title": "fee_deposit_value_conservation",
+  "rank": 45,
+  "generator_component": "Fee-bearing deposits",
+  "module": "fee_deposits",
+  "dropped": null
+ },
+ {
+  "title": "collect_fee_never_reduces_share_backing",
+  "rank": 46,
+  "generator_component": "Fee-bearing deposits",
+  "module": "fee_deposits",
+  "dropped": "process_collect_fee is not compiled: processor/collect_fee.rs is not declared in processor/mod.rs, so there is no handler to check"
+ },
+ {
+  "title": "fee_deposit_self_transfer_rejected",
+  "rank": 47,
+  "generator_component": "Fee-bearing deposits",
+  "module": "fee_deposits",
+  "dropped": null
+ },
+ {
+  "title": "redeem_burns_exact_amount",
+  "rank": 48,
+  "generator_component": "Redemption",
+  "module": "redemptions",
+  "dropped": null
+ },
+ {
+  "title": "redeem_payout_floor_proportional",
+  "rank": 49,
+  "generator_component": "Redemption",
+  "module": "redemptions",
+  "dropped": null
+ },
+ {
+  "title": "redeem_fails_if_assets_insufficient",
+  "rank": 50,
+  "generator_component": "Redemption",
+  "module": "redemptions",
+  "dropped": "duplicate of solvency_shares_le_assets (rank 31) and redeem_burns_exact_amount; the rest is transaction rollback"
+ },
+ {
+  "title": "redeem_requires_shares_owner_authority",
+  "rank": 51,
+  "generator_component": "Redemption",
+  "module": "redemptions",
+  "dropped": null
+ },
+ {
+  "title": "redeem_rejects_self_transfer",
+  "rank": 52,
+  "generator_component": "Redemption",
+  "module": "redemptions",
+  "dropped": null
+ },
+ {
+  "title": "vault_account_binding_consistent_across_instructions",
+  "rank": 53,
+  "generator_component": "Fee-bearing deposits",
+  "module": "protocol",
+  "dropped": null
+ },
+ {
+  "title": "redeem_payout_in_vault_assets_mint",
+  "rank": 54,
+  "generator_component": "Redemption",
+  "module": "redemptions",
+  "dropped": null
+ },
+ {
+  "title": "redeem_no_partial_state",
+  "rank": 55,
+  "generator_component": "Redemption",
+  "module": "redemptions",
+  "dropped": "the program's SPL CPIs are stubs that return Ok; there is no CPI code to check, and rules see cvlr-solana's token models"
+ },
+ {
+  "title": "slash_only_by_recorded_slash_admin",
+  "rank": 56,
+  "generator_component": "Reward & slashing",
+  "module": "valuation",
+  "dropped": null
+ },
+ {
+  "title": "slash_tokens_out_equal_assets_deducted",
+  "rank": 57,
+  "generator_component": "Reward & slashing",
+  "module": "valuation",
+  "dropped": null
+ },
+ {
+  "title": "collect_fee_only_by_vault_admin",
+  "rank": 58,
+  "generator_component": "Fee collection",
+  "module": "fee_deposits",
+  "dropped": "process_collect_fee is not compiled: processor/collect_fee.rs is not declared in processor/mod.rs, so there is no handler to check"
+ },
+ {
+  "title": "collect_fee_pays_exact_fee_and_zeroes",
+  "rank": 59,
+  "generator_component": "Fee collection",
+  "module": "fee_deposits",
+  "dropped": "process_collect_fee is not compiled: processor/collect_fee.rs is not declared in processor/mod.rs, so there is no handler to check"
+ },
+ {
+  "title": "user_debit_bounded_by_amount_argument",
+  "rank": 60,
+  "generator_component": "Deposits & share minting",
+  "module": "fee_deposits",
+  "dropped": null
+ },
+ {
+  "title": "deposit_write_set",
+  "rank": 61,
+  "generator_component": "Deposits & share minting",
+  "module": "protocol",
+  "dropped": null
+ },
+ {
+  "title": "native_math_matches_verified_math",
+  "rank": 62,
+  "generator_component": "Fee-bearing deposits",
+  "module": "deposits",
+  "dropped": "covered by the tutorial's own specs/utils_math.rs rules; kept there"
+ },
+ {
+  "title": "all_instructions_reachable_through_dispatch",
+  "rank": 63,
+  "generator_component": "Fee-bearing deposits",
+  "module": "deposits",
+  "dropped": "the program has no entrypoint or dispatcher"
+ },
+ {
+  "title": "redeem_write_set",
+  "rank": 64,
+  "generator_component": "Redemption",
+  "module": "redemptions",
+  "dropped": "duplicate of config_fields_immutable (rank 33) for this handler"
+ },
+ {
+  "title": "exits_never_consume_fee_reserve",
+  "rank": 65,
+  "generator_component": "Redemption",
+  "module": "redemptions",
+  "dropped": "process_collect_fee is not compiled: processor/collect_fee.rs is not declared in processor/mod.rs, so there is no handler to check; nothing writes fee_amount"
+ },
+ {
+  "title": "redeem_liveness_for_holders",
+  "rank": 66,
+  "generator_component": "Redemption",
+  "module": "redemptions",
+  "dropped": null
+ },
+ {
+  "title": "update_reward_excludes_fee_reserve",
+  "rank": 67,
+  "generator_component": "Reward & slashing",
+  "module": "valuation",
+  "dropped": "process_collect_fee is not compiled: processor/collect_fee.rs is not declared in processor/mod.rs, so there is no handler to check; nothing writes fee_amount"
+ },
+ {
+  "title": "collect_fee_write_set",
+  "rank": 68,
+  "generator_component": "Fee collection",
+  "module": "fee_deposits",
+  "dropped": "process_collect_fee is not compiled: processor/collect_fee.rs is not declared in processor/mod.rs, so there is no handler to check"
+ },
+ {
+  "title": "invalid_fee_bps_does_not_block_exits",
+  "rank": 69,
+  "generator_component": "Fee-bearing deposits",
+  "module": "fee_deposits",
+  "dropped": null
+ },
+ {
+  "title": "stored_fee_bps_bounded",
+  "rank": 70,
+  "generator_component": "Fee-bearing deposits",
+  "module": "fee_deposits",
+  "dropped": "the program has no vault-creation instruction"
+ },
+ {
+  "title": "assets_plus_fee_amount_fits_u64",
+  "rank": 71,
+  "generator_component": "Redemption",
+  "module": "redemptions",
+  "dropped": "nothing in the program writes fee_amount"
+ },
+ {
+  "title": "fee_amount_tracks_fees_exactly",
+  "rank": 72,
+  "generator_component": "Fee collection",
+  "module": "fee_deposits",
+  "dropped": "process_collect_fee is not compiled: processor/collect_fee.rs is not declared in processor/mod.rs, so there is no handler to check"
+ },
+ {
+  "title": "deposit_paths_agree",
+  "rank": 73,
+  "generator_component": "Deposits & share minting",
+  "module": "deposits",
+  "dropped": null
+ },
+ {
+  "title": "fee_computation_never_reverts",
+  "rank": 74,
+  "generator_component": "Fee-bearing deposits",
+  "module": "fee_deposits",
+  "dropped": null
+ },
+ {
+  "title": "exact_fee_variant_charges_same_rate",
+  "rank": 75,
+  "generator_component": "Fee-bearing deposits",
+  "module": "fee_deposits",
+  "dropped": null
+ },
+ {
+  "title": "exact_fee_charge_bounded",
+  "rank": 76,
+  "generator_component": "Fee-bearing deposits",
+  "module": "fee_deposits",
+  "dropped": null
+ },
+ {
+  "title": "fee_account_bound_to_vault",
+  "rank": 77,
+  "generator_component": "Fee-bearing deposits",
+  "module": "fee_deposits",
+  "dropped": null
+ },
+ {
+  "title": "fee_free_deposit_independent_of_fee_account",
+  "rank": 78,
+  "generator_component": "Fee-bearing deposits",
+  "module": "fee_deposits",
+  "dropped": null
+ },
+ {
+  "title": "redeem_ratio_non_decreasing_no_orphan_assets",
+  "rank": 79,
+  "generator_component": "Redemption",
+  "module": "redemptions",
+  "dropped": "duplicate of share_price_non_decreasing_except_slash (rank 28) and redeem_payout_monotone (rank 81)"
+ },
+ {
+  "title": "redeem_zero_and_dust_safe",
+  "rank": 80,
+  "generator_component": "Redemption",
+  "module": "redemptions",
+  "dropped": null
+ },
+ {
+  "title": "redeem_payout_monotone",
+  "rank": 81,
+  "generator_component": "Redemption",
+  "module": "redemptions",
+  "dropped": null
+ },
+ {
+  "title": "slash_exact_vault_accounting",
+  "rank": 82,
+  "generator_component": "Reward & slashing",
+  "module": "valuation",
+  "dropped": null
+ },
+ {
+  "title": "update_reward_write_set",
+  "rank": 83,
+  "generator_component": "Reward & slashing",
+  "module": "valuation",
+  "dropped": null
+ },
+ {
+  "title": "update_reward_permissionless_liveness",
+  "rank": 84,
+  "generator_component": "Reward & slashing",
+  "module": "valuation",
+  "dropped": null
+ },
+ {
+  "title": "slash_succeeds_within_solvency_margin",
+  "rank": 85,
+  "generator_component": "Reward & slashing",
+  "module": "valuation",
+  "dropped": null
+ },
+ {
+  "title": "collect_fee_live_when_fee_pending",
+  "rank": 86,
+  "generator_component": "Fee collection",
+  "module": "fee_deposits",
+  "dropped": "process_collect_fee is not compiled: processor/collect_fee.rs is not declared in processor/mod.rs, so there is no handler to check"
+ },
+ {
+  "title": "collect_fee_rejects_self_transfer",
+  "rank": 87,
+  "generator_component": "Fee collection",
+  "module": "fee_deposits",
+  "dropped": "process_collect_fee is not compiled: processor/collect_fee.rs is not declared in processor/mod.rs, so there is no handler to check"
+ },
+ {
+  "title": "instructions_error_not_panic",
+  "rank": 88,
+  "generator_component": "Deposits & share minting",
+  "module": "deposits",
+  "dropped": "panic freedom is excluded: a panic reverts the transaction"
+ },
+ {
+  "title": "fee_bps_above_max_rejected",
+  "rank": 89,
+  "generator_component": "Fee-bearing deposits",
+  "module": "fee_deposits",
+  "dropped": null
+ },
+ {
+  "title": "slash_zero_amount_noop",
+  "rank": 90,
+  "generator_component": "Reward & slashing",
+  "module": "valuation",
+  "dropped": null
+ }
+]

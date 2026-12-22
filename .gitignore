@@ -8,3 +8,10 @@ certora_out
 .certora
 .certora_internal
 certora_out
+
+# AutoProver: local run records (billing and account details) and install logs
+certora/runs/
+certora/propgen/run.json
+certora/logs/budget.md
+certora/logs/install-*.log
+certora/logs/toolchain.log
