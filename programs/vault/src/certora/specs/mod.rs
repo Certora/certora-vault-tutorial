@@ -2,13 +2,13 @@
 //! build selects exactly one unit's rules.
 //! The ungated modules are compiled with every unit.
 
-pub mod invariants;
 #[cfg(feature = "certora_unit_deposit")]
 pub mod deposit;
 #[cfg(feature = "certora_unit_fee")]
 pub mod fee;
 #[cfg(feature = "certora_unit_invariant_rules")]
 pub mod invariant_rules;
+pub mod invariants;
 #[cfg(feature = "certora_unit_protocol")]
 pub mod protocol;
 #[cfg(feature = "certora_unit_redeem")]
