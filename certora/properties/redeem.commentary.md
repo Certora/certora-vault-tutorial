@@ -7,7 +7,7 @@ Every rule drives `process_redeem_shares`.
 - `redeem_refuses_more_than_recorded_or_owned`: the bound by recorded shares is the program's. The bound by the user's balance holds because the stand-in drops an excessive burn, as SPL Token fails it.
 - `redeem_without_shares_never_succeeds` is the case `shares == 0, assets > 0`.
 
-No rule of this component fails, but redemption is not safe in every state the program reaches. After `process_deposit_exact` the vault can record more assets than it holds, so the last redeemers are refused by SPL Token (protocol, `deposit_exact_stays_backed`). After `process_deposit_with_fee_exact` more shares exist than are recorded, and the excess cannot be redeemed (protocol, `fee_deposit_exact_keeps_supply_equal_to_shares`).
+No rule of this component fails, but redemption is not safe in every state the program reaches. After `process_deposit_with_fee_exact` more shares exist than are recorded, and the excess cannot be redeemed (protocol, `fee_deposit_exact_keeps_supply_equal_to_shares`).
 
 ## Assumptions
 

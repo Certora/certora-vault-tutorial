@@ -210,28 +210,16 @@
       "pre_state": "vault_info.owner != program id",
       "actors": "the caller, who supplies the forged vault and only affects accounts the caller controls"
     },
-    "deposit_exact_books_what_it_moves": {
-      "kind": "genuine issue",
-      "reason": "process_deposit_exact transfers `effect.shares_to_user` tokens but books `effect.assets_to_vault` (deposit component, deposit_exact_credits_tokens_received).",
-      "pre_state": "Vault{shares: 5, assets: 9}; process_deposit_exact(12): assets +10, tokens +6.",
-      "actors": "any signer; no stored authority acts"
-    },
-    "deposit_exact_stays_backed": {
-      "kind": "genuine issue",
-      "reason": "The same wrong amount leaves the vault owing more than it holds.",
-      "pre_state": "Vault{assets: 6}, 9 tokens held; process_deposit_exact(12): assets 18, tokens 17.",
-      "actors": "any signer; no stored authority acts"
-    },
     "deposit_exact_never_lowers_share_price": {
       "kind": "genuine issue",
       "reason": "The exact charge rounds down, so the recorded price falls (deposit component, deposit_exact_charges_full_share_value).",
-      "pre_state": "Vault{shares: 14, assets: 15}; process_deposit_exact(12): 25/26.",
+      "pre_state": "Vault{shares: 14, assets: 104}; process_deposit_exact(9): 15/111, one share worth 7.4 for 7.",
       "actors": "any signer; no stored authority acts"
     },
     "deposit_exact_never_dilutes_holders": {
       "kind": "genuine issue",
-      "reason": "Two causes. The depositor pays one token per share whatever the price (the wrong transfer amount); and the charge the operation computes is itself rounded down. The counterexample shows the second: with 14 shares, 15 assets and amount 12 the right amount is also 11. The first is shown by deposit_exact_books_what_it_moves.",
-      "pre_state": "Vault{shares: 14, assets: 15}; process_deposit_exact(12): 11 shares for 11 tokens, worth 11.8.",
+      "reason": "The charge rounds down (deposit component, deposit_exact_charges_full_share_value).",
+      "pre_state": "Vault{shares: 12, assets: 14}; process_deposit_exact(4): 3 shares, worth 3.5, for 3 tokens.",
       "actors": "any signer; no stored authority acts"
     },
     "fee_deposit_exact_books_what_it_moves": {
@@ -282,10 +270,10 @@
     "optimistic_loop": null
   },
   "last_full_job": {
-    "link": "https://prover.certora.com/output/60724/83f946a86da74cf8a0b9bc5cdcd89a73",
+    "link": "https://prover.certora.com/output/60724/a629ac1d8c164803a4ea2cfcb6f2d624",
     "verdicts": {
       "deposit_books_what_it_moves": "VERIFIED",
-      "deposit_exact_books_what_it_moves": "VIOLATED",
+      "deposit_exact_books_what_it_moves": "VERIFIED",
       "deposit_exact_keeps_configuration": "VERIFIED",
       "deposit_exact_keeps_lamports_and_size": "VERIFIED",
       "deposit_exact_keeps_supply_equal_to_shares": "VERIFIED",
@@ -293,7 +281,7 @@
       "deposit_exact_never_lowers_share_price": "VIOLATED",
       "deposit_exact_refuses_vault_as_user": "VERIFIED",
       "deposit_exact_requires_program_owned_vault": "VIOLATED",
-      "deposit_exact_stays_backed": "VIOLATED",
+      "deposit_exact_stays_backed": "VERIFIED",
       "deposit_exact_uses_recorded_mints_and_signer": "VERIFIED",
       "deposit_exact_uses_recorded_vault_account": "VERIFIED",
       "deposit_keeps_configuration": "VERIFIED",

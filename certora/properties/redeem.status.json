@@ -41,7 +41,7 @@
   "partial": {
     "holder_can_always_redeem_pro_rata": "\"Never returns an error\" is about the program's own checks and arithmetic, with the right accounts, an amount above zero and a sufficient vault balance; a panic would be pruned, and the success probe crosses the stand-ins. It does not follow a sequence of instructions: after process_deposit_with_fee_exact more shares exist than the vault records, and the excess cannot be redeemed (fee component).",
     "redeem_requires_shares_owner_or_delegate": "The program checks the signature. That the signer owns the shares account, or is its delegate, is checked by SPL Token's burn, which the stand-in does not model.",
-    "full_redemption_leaves_no_residue": "One redemption of the whole recorded supply, not a sequence of partial ones. That the payout is within the vault's balance is assumed by the transfer stand-in, not shown, and it is false in states the program reaches: process_deposit_exact leaves a vault recording more than it holds (protocol, deposit_exact_stays_backed, VIOLATED). After process_deposit_with_fee_exact the shares in existence exceed the recorded ones, and the excess cannot be redeemed (protocol, fee_deposit_exact_keeps_supply_equal_to_shares, VIOLATED).",
+    "full_redemption_leaves_no_residue": "One redemption of the whole recorded supply, not a sequence of partial ones. That the payout is within the vault's balance is assumed by the transfer stand-in, not shown, though no handler takes a backed vault to one that records more than it holds (protocol, *_stays_backed, VERIFIED). After process_deposit_with_fee_exact the shares in existence exceed the recorded ones, and the excess cannot be redeemed (protocol, fee_deposit_exact_keeps_supply_equal_to_shares, VIOLATED).",
     "split_redemption_no_gain": "Assumes the two amounts add up within 64 bits and shares > 0; compared with the quote for the sum, which redeem_pays_pro_rata_rounded_down shows the handler pays.",
     "redeem_shares_exact_effects": "That no other vault field changes is checked in the protocol component (redeem_keeps_configuration). That no other token account changes is not asserted.",
     "redeem_rejects_amount_above_supply_or_balance": "The bound by the user's balance is SPL Token's: the stand-in drops a burn above the balance, so that half holds by construction. The bound by Vault.shares is the program's. That a failed call changes nothing is the runtime's rollback.",
@@ -53,7 +53,7 @@
     "optimistic_loop": null
   },
   "last_full_job": {
-    "link": "https://prover.certora.com/output/60724/75932168bfb84455b59fb96ec795605b",
+    "link": "https://prover.certora.com/output/60724/45464f2ad3ba4d6c87061812c9d01f7e",
     "verdicts": {
       "redeem_beyond_shares_errs": "VERIFIED",
       "redeem_burns_shares_redeemed": "VERIFIED",

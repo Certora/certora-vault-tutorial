@@ -61,9 +61,9 @@
   "expected_failures": {
     "update_reward_possible_when_underfunded": {
       "kind": "genuine issue",
-      "reason": "A vault whose account holds fewer tokens than it records can never recognise a reward: the subtraction fails until the balance is made up. The control is reached. process_deposit_exact creates such a vault (protocol component, deposit_exact_stays_backed).",
+      "reason": "A vault whose account holds fewer tokens than it records can never recognise a reward: the subtraction fails until the balance is made up. The control is reached. No handler takes a backed vault to such a state (protocol component, *_stays_backed, all VERIFIED), so it takes a vault created that way, or one left short by the earlier process_deposit_exact.",
       "pre_state": "Vault assets above the token balance; process_update_reward always fails.",
-      "actors": "any depositor through process_deposit_exact; otherwise an external loss"
+      "actors": "whoever creates the vault, by recording more assets than it holds"
     },
     "slash_refuses_vault_as_destination": {
       "kind": "genuine issue",
@@ -101,7 +101,7 @@
     "optimistic_loop": null
   },
   "last_full_job": {
-    "link": "https://prover.certora.com/output/60724/8dec27e466614028a0a607da38c555da",
+    "link": "https://prover.certora.com/output/60724/8148f5e6fefb4cf69d8fcea7964515fe",
     "verdicts": {
       "slash_beyond_surplus_errs": "VERIFIED",
       "slash_checks_assets_mint": "VIOLATED",

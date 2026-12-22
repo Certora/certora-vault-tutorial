@@ -11,14 +11,13 @@ Extra assumptions, each part of the case the rule is about:
 - `refused_when_fee_configured`: rate at most 10000, so the counterexample is a rate a vault can have.
 - `never_errs_when_solvent`: the property's own conditions (at least one share's worth, counters fit).
 
-`deposit_exact_keeps_value_after_donation` is VERIFIED: the exact variant does protect the depositor from a donation, as the README says. With the program's wrong transfer amount the victim pays less than the shares are worth, but the result does not rest on the bug: for `a = floor(s*A/S)` booked for `s` shares, `(A+a)/(S+s) >= a/s`.
-`deposit_exact_gains_nothing_from_empty_update` is VERIFIED partly because of the wrong transfer amount: when the vault books more than it receives, `process_update_reward` fails and the rule drops that run. It does not show the variant safe.
+`deposit_exact_keeps_value_after_donation` is VERIFIED: the exact variant does protect the depositor from a donation, as the README says. For `a = floor(s*A/S)` booked and transferred for `s` shares, `(A+a)/(S+s) >= a/s`.
 `donation_strands_assets_in_empty_vault` starts with the tokens already in the account; it does not perform the transfer.
 `fee_deposit_exact_keeps_value_after_donation` and `fee_deposit_exact_then_redeem_never_profits` are VERIFIED against a record the handler never updated. Do not read them as saying the variant is safe: see `fee_deposit_exact_gains_nothing_from_empty_update`.
 
 ## Findings and who acts
 
-See `deposit.status.json` for the exact list. `*` below stands for the variants marked expected-to-fail there. Any signer, no stored authority: `deposit_exact_credits_tokens_received`, `deposit_exact_then_redeem_never_profits` (one bug), `*_never_captures_earlier_rewards`, `*_keeps_value_after_donation` / `*_loses_under_one_percent_to_donation`, `*_possible_without_shares`, `*_charges_full_share_value`, `deposit*_honours_earlier_quote`, `fee_deposit_exact_agrees_without_fee`, `fee_deposit_exact_gains_nothing_from_empty_update`, `*_refused_when_fee_configured`. The slash admin, acting as designed: `redeem_honours_earlier_quote`. Nobody is harmed: `fee_deposit_exact_rejects_zero`.
+See `deposit.status.json` for the exact list. `*` below stands for the variants marked expected-to-fail there. Any signer, no stored authority: `*_never_captures_earlier_rewards`, `*_keeps_value_after_donation` / `*_loses_under_one_percent_to_donation`, `*_possible_without_shares`, `*_charges_full_share_value`, `deposit*_honours_earlier_quote`, `fee_deposit_exact_agrees_without_fee`, `fee_deposit_exact_gains_nothing_from_empty_update`, `*_refused_when_fee_configured`. The slash admin, acting as designed: `redeem_honours_earlier_quote`. Nobody is harmed: `fee_deposit_exact_rejects_zero`.
 
 Probes: the four `possible_without_shares` are unreachable and their controls `possible_into_empty_vault` are reached by the same handler, accounts and assumptions, with only `assets` different.
 

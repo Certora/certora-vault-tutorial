@@ -10,7 +10,7 @@ Rules drive `process_update_reward` and `process_slash`; `slash_within_surplus_n
 
 ## Findings and who acts
 
-Any depositor, through `process_deposit_exact`, brings about the state of `update_reward_possible_when_underfunded` (`deposit_exact_stays_backed`, protocol). Its control is reached. Anyone, the update needing no signature: `update_reward_credits_once_per_epoch`, a limit the code's own comment says is missing. The slash admin: `slash_refuses_vault_as_destination`, `slash_checks_assets_mint`, `slash_rejects_zero`. Whoever configures the vault: `update_reward_requires_spl_token_account`.
+`update_reward_possible_when_underfunded` needs a vault that records more than it holds. No handler creates one from a backed vault (`*_stays_backed`, protocol, all VERIFIED), so whoever creates the vault acts. Its control is reached. Anyone, the update needing no signature: `update_reward_credits_once_per_epoch`, a limit the code's own comment says is missing. The slash admin: `slash_refuses_vault_as_destination`, `slash_checks_assets_mint`, `slash_rejects_zero`. Whoever configures the vault: `update_reward_requires_spl_token_account`.
 
 ## Assumptions
 

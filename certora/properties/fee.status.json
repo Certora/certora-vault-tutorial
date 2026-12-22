@@ -107,7 +107,7 @@
     "optimistic_loop": null
   },
   "last_full_job": {
-    "link": "https://prover.certora.com/output/60724/8ec767ce55b04fd2bb987f07001e175a",
+    "link": "https://prover.certora.com/output/60724/b4d85ebbf80b4d70a753bc0206fcc89e",
     "verdicts": {
       "collect_fee_pays_stored_fee_once": "VERIFIED",
       "fee_deposit_charges_rate_and_mints_for_rest": "VERIFIED",

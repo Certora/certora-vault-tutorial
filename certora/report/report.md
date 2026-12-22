@@ -1,16 +1,30 @@
 # Formal verification of `programs/vault`
 
-The Certora Solana Prover checked 201 rules for 65 properties. **Two critical bugs let anyone take other holders' funds** (F1 and F2). Redemption, the share-count invariant and the plain deposit's bookkeeping are proved.
+The Certora Solana Prover checked 201 rules for 65 properties. **One critical bug still lets anyone take other holders' funds** (F1). A second one, F2, is fixed and the fix is proved. Redemption, the share-count invariant and the bookkeeping of all deposits but the fee-exact one are proved.
 
 | | Count |
 |---|---|
-| Properties verified | 29 (3 in full, 26 with a stated gap) |
-| Properties with a finding | 29 |
+| Properties verified | 32 (4 in full, 28 with a stated gap) |
+| Properties with a finding | 26 |
 | Properties skipped | 7 |
-| Rules verified | 146 |
-| Rules violated: real issues | 50 |
+| Rules verified | 150 |
+| Rules violated: real issues | 46 |
 | Rules violated: prover limitation | 5 |
 | Timeouts, vacuous rules, errors | 0 |
+
+## Fixed: F2 (critical), exact deposits transferred the wrong amount
+
+`process_deposit_exact` transferred `effect.shares_to_user` tokens instead of `effect.assets_to_vault`. Above a price of one, a depositor paid one token per share, redeemed at the real price and could drain the vault. The handler now transfers `effect.assets_to_vault`.
+
+Every module was proved again on the fixed code. These four rules went from VIOLATED to VERIFIED, and no other verdict changed:
+
+- `deposit_exact_credits_tokens_received`: recorded assets grow by exactly the tokens received
+- `deposit_exact_then_redeem_never_profits`: depositing and redeeming at once never returns more than was paid
+- `deposit_exact_books_what_it_moves`: shares and assets recorded match the shares and tokens that move
+- `deposit_exact_stays_backed`: the vault keeps holding at least what it records
+
+The charge still rounds down by less than one base unit, which is F6. The judges' second-round reviews in `certora/properties/` describe the code before this fix.
+
 
 A violated rule marks something the program does not guarantee. The rules were kept as they are.
 
@@ -27,24 +41,13 @@ A violated rule marks something the program does not guarantee. The rules were k
 Where: `programs/vault/src/operations/vault_exact_deposit_operations.rs (vault_deposit_assets_with_fee_exact)`  
 Rules: `fee_deposit_exact_records_shares_minted`, `fee_deposit_exact_credits_tokens_received`, `fee_deposit_exact_agrees_without_fee`, `fee_deposit_exact_books_what_it_moves`, `fee_deposit_exact_keeps_supply_equal_to_shares`, `fee_deposit_exact_gains_nothing_from_empty_update`
 
-### F2 (critical): Exact deposits transfer the wrong amount, so a depositor can drain the vault
-
-`process_deposit_exact` transfers `effect.shares_to_user` tokens instead of `effect.assets_to_vault`. Once a share is worth more than one token, the depositor pays one token per share and can redeem at the real price. The vault records more than it holds, and `process_update_reward` then fails until the difference is made up.
-
-**Example.** Vault with 6 shares and 15 assets: `process_deposit_exact(12)` takes 4 tokens for 4 shares, and redeeming them pays 10. In a host test on the program's operations, four rounds of 1000 emptied a vault of 1000 shares and 2000 tokens.
-
-**Fix.** Transfer `effect.assets_to_vault`.
-
-Where: `programs/vault/src/processor/deposit_exact.rs`  
-Rules: `deposit_exact_credits_tokens_received`, `deposit_exact_then_redeem_never_profits`, `deposit_exact_books_what_it_moves`, `deposit_exact_stays_backed`, `update_reward_possible_when_underfunded`
-
 ### F3 (medium): A donation before a plain or fee deposit takes part of the victim's payment
 
 Tokens sent to the vault's account count as a reward after the permissionless `process_update_reward`. In a vault with few shares this raises the price of one share so far that a deposit loses up to a whole share's price to rounding, and the holder of the existing shares gains it. The README says exact deposits exist to prevent this; the rules confirm that they do.
 
-**Example.** An attacker holds all 11 shares of a vault with 11 assets, donates 124,402,979 and calls `process_update_reward`. `process_deposit(16,777,206)` mints one share worth 11,765,016: the victim loses 5,012,190 (30%), and the attacker gains it.
+**Example.** An attacker holds all 11 shares of a vault with 11 assets, donates 124,402,979 and calls `process_update_reward`. `process_deposit(16,777,206)` mints one share worth 11,765,016: the victim loses 5,012,190 (30%), and the attacker gains it. (From the run before the F2 fix; this code has not changed. The final job's example loses 2.2%.)
 
-**Fix.** Let the user state a minimum number of shares, seed vaults with dead or virtual shares, or offer only exact deposits, once F1 and F2 are fixed.
+**Fix.** Let the user state a minimum number of shares, seed vaults with dead or virtual shares, or offer only exact deposits, once F1 is fixed.
 
 Where: `programs/vault/src/operations/vault_operations.rs, vault_fee_operations.rs`  
 Rules: `deposit_keeps_value_after_donation`, `fee_deposit_keeps_value_after_donation`, `deposit_loses_under_one_percent_to_donation`, `fee_deposit_loses_under_one_percent_to_donation`
@@ -53,7 +56,7 @@ Rules: `deposit_keeps_value_after_donation`, `fee_deposit_keeps_value_after_dona
 
 Deposits price shares on recorded assets and ignore tokens already waiting in the vault's account. Anyone can deposit, call `process_update_reward` and redeem at once, and leave with a share of a reward that arrived before they did.
 
-**Example.** Vault with 6 shares, 9 assets and a reward waiting: `process_deposit(12)` mints 8 of what are then 14 shares, and the depositor leaves with 8/14 of the reward. Holds for all four deposit variants.
+**Example.** Vault with 6 shares, 9 assets and a reward waiting: with 32 tokens held, `process_deposit(12)` mints 8 of what are then 14 shares, and the depositor leaves with 25: a profit of 13. Holds for all four deposit variants.
 
 **Fix.** Recognise the reward before pricing a deposit, or release rewards over time.
 
@@ -73,9 +76,9 @@ Rules: `deposit_possible_without_shares`, `deposit_exact_possible_without_shares
 
 ### F6 (low): Exact deposits round the charge in the depositor's favour
 
-Both exact operations charge `convert_shares_to_assets` (rounded down) for the shares they give. Each deposit can take just under one base unit from the other holders. The rounded-up version, `convert_shares_to_assets_ceil`, exists and is unused. `deposit_exact_never_dilutes_holders` also fails because of F2, so it needs both fixes.
+Both exact operations charge `convert_shares_to_assets` (rounded down) for the shares they give. Each deposit can take just under one base unit from the other holders. The rounded-up version, `convert_shares_to_assets_ceil`, exists and is unused.
 
-**Example.** Vault with 8 shares and 12 assets: an exact deposit of 5 books 4 assets for 3 shares worth 4.5. (Until F2 is fixed, `process_deposit_exact` takes only 3 tokens.)
+**Example.** Vault with 8 shares and 12 assets: an exact deposit of 5 books 4 assets for 3 shares worth 4.5.
 
 **Fix.** Use `convert_shares_to_assets_ceil` for the charge.
 
@@ -156,6 +159,19 @@ No instruction creates a vault, so nothing checks its configuration, and the han
 Where: `programs/vault/src/loaders/vault_with_fee_loaders.rs, processor/update_reward.rs`  
 Rules: `fee_deposit_requires_separate_fee_account`, `fee_deposit_exact_requires_separate_fee_account`, `update_reward_requires_spl_token_account`, `fee_deposit_refuses_fee_account_as_user`, `fee_deposit_exact_refuses_fee_account_as_user`
 
+### F15 (informational): A vault that holds less than it records can never recognise a reward
+
+The update subtracts recorded assets from the balance and fails when the balance is smaller. Before F2 was fixed, any depositor could cause this. Now every handler keeps a backed vault backed, so it takes a vault created that way, or one the old `process_deposit_exact` left short. Such a vault needs tokens sent to it to make up the difference.
+
+**Needs:** whoever creates the vault: records more assets than it holds.
+
+**Example.** See the counterexample: with the balance below the recorded assets, no call succeeds.
+
+**Fix.** None needed for new vaults. Top up any vault that used the old exact deposit.
+
+Where: `programs/vault/src/operations/vault_operations.rs (vault_update_reward)`  
+Rules: `update_reward_possible_when_underfunded`
+
 ## Findings that only affect the caller
 
 ### F13 (informational): The vault account's owner is never checked
@@ -220,10 +236,10 @@ Every handler must record exactly the tokens and shares it moves, and the vault 
 | Property | Component | Result | Rules | Not checked |
 |---|---|---|---|---|
 | `fee_exact_updates_vault_counters` | fee | Finding F1 | 0 of 2 verified |  |
-| `deposit_exact_credits_exactly_tokens_received` | deposit | Finding F2 | 1 of 2 verified |  |
-| `cpi_amounts_match_booked_effect` | protocol | Finding F1, F2 | 4 of 6 verified | Balances and supply against the recorded counts, assuming the user's account, or a slash's destination, is not the vault's own and the fee account is a separate one. The fee transfer is checked in the fee component (sends_fee_to_fee_account), the amounts the user pays and gets in deposit, fee and redeem. |
+| `deposit_exact_credits_exactly_tokens_received` | deposit | Verified | 2 of 2 verified |  |
+| `cpi_amounts_match_booked_effect` | protocol | Finding F1 | 5 of 6 verified | Balances and supply against the recorded counts, assuming the user's account, or a slash's destination, is not the vault's own and the fee account is a separate one. The fee transfer is checked in the fee component (sends_fee_to_fee_account), the amounts the user pays and gets in deposit, fee and redeem. |
 | `shares_supply_equals_vault_shares` | protocol | Finding F1 | 6 of 7 verified | Slash and update_reward take no shares mint; their instances hold because the mint is not passed. The operation behind collect_fee leaves shares alone (fee component). |
-| `vault_token_balance_backs_recorded_assets_and_fees` | protocol | Finding F2 | 6 of 7 verified | Assuming that the user's token account, or a slash's destination, is not the vault's own. The stored fee is always zero (invariant_rules). collect_fee has no compiled handler. |
+| `vault_token_balance_backs_recorded_assets_and_fees` | protocol | Verified | 7 of 7 verified | Assuming that the user's token account, or a slash's destination, is not the vault's own. The stored fee is always zero (invariant_rules). collect_fee has no compiled handler. |
 | `plain_deposit_exact_effects` | deposit | Verified | 2 of 2 verified | That no other vault field changes is checked by the protocol component (deposit_keeps_configuration, deposit_keeps_lamports_and_size) and by no_stored_fee_deposit in invariant_rules. |
 | `redeem_shares_exact_effects` | redeem | Verified | 3 of 3 verified | That no other vault field changes is checked in the protocol component (redeem_keeps_configuration). That no other token account changes is not asserted. |
 | `slash_exact_effects` | reward_slash | Verified | 2 of 2 verified | Assuming the destination is not the vault's own account for the token half. That the debited account is the recorded one is VIOLATED (protocol, slash_uses_recorded_vault_account); that it is the PDA, and the signer seeds, are not covered. Other vault fields: protocol, slash_keeps_configuration. |
@@ -236,12 +252,12 @@ Only a slash may lower the price of a share, and shares never exceed assets.
 |---|---|---|---|---|
 | `vault_solvency_all_instructions` | invariant_rules | Verified | 9 of 9 verified | The base case is Vault::new: no instruction creates a vault, so a deployment that writes other initial values is outside the proof. collect_fee is checked on the operation vault_collect_fee; its handler is not compiled. That an instruction which would break the invariant fails is what the steps show for successful calls. |
 | `share_price_only_slash_decreases` | protocol | Finding F6 | 7 of 10 verified | never_lowers_share_price reads the recorded counts and holds trivially for process_deposit_with_fee_exact, which records nothing; never_dilutes_holders, on tokens and shares that move, is the one that speaks for it, assuming that the user's account is not the vault's and that the fee account is separate from both. |
-| `exact_deposits_charge_full_share_value` | deposit | Finding F6 | 0 of 2 verified | Checked on the operations, against the assets booked. What the handlers really transfer is checked by deposit_exact_credits_tokens_received and, in the fee component, fee_deposit_exact_credits_tokens_received. |
+| `exact_deposits_charge_full_share_value` | deposit | Finding F6 | 0 of 2 verified | Checked on the operations, against the assets booked. That the handlers transfer what is booked is deposit_exact_credits_tokens_received (VERIFIED) and, in the fee component, fee_deposit_exact_credits_tokens_received (VIOLATED). |
 | `conversion_formulas_match_spec` | deposit | Verified | 6 of 6 verified |  |
 | `redeem_never_exceeds_pro_rata` | redeem | Verified | 2 of 2 verified |  |
 | `split_redemption_no_gain` | redeem | Verified | 1 of 1 verified | Assumes the two amounts add up within 64 bits and shares > 0; compared with the quote for the sum, which redeem_pays_pro_rata_rounded_down shows the handler pays. |
 | `redeem_payout_at_least_amount_when_solvent` | redeem | Verified | 1 of 1 verified |  |
-| `full_redemption_leaves_no_residue` | redeem | Verified | 1 of 1 verified | One redemption of the whole recorded supply, not a sequence of partial ones. That the payout is within the vault's balance is assumed by the transfer stand-in, not shown, and it is false in states the program reaches: process_deposit_exact leaves a vault recording more than it holds (protocol, deposit_exact_stays_backed, VIOLATED). After process_deposit_with_fee_exact the shares in existence exceed the recorded ones, and the excess cannot be redeemed (protocol, fee_deposit_exact_keeps_supply_equal_to_shares, VIOLATED). |
+| `full_redemption_leaves_no_residue` | redeem | Verified | 1 of 1 verified | One redemption of the whole recorded supply, not a sequence of partial ones. That the payout is within the vault's balance is assumed by the transfer stand-in, not shown, though no handler takes a backed vault to one that records more than it holds (protocol, *_stays_backed, VERIFIED). After process_deposit_with_fee_exact the shares in existence exceed the recorded ones, and the excess cannot be redeemed (protocol, fee_deposit_exact_keeps_supply_equal_to_shares, VIOLATED). |
 
 ### Economic attacks on depositors and holders
 
@@ -249,7 +265,7 @@ Nobody gains at others' expense by round trips, donations or timing.
 
 | Property | Component | Result | Rules | Not checked |
 |---|---|---|---|---|
-| `deposit_redeem_round_trip_never_profits` | deposit | Finding F2 | 3 of 4 verified | One deposit and one redemption, not a sequence of deposits. The remaining holders' price is checked in the protocol component (never_dilutes_holders, never_lowers_share_price). |
+| `deposit_redeem_round_trip_never_profits` | deposit | Verified | 4 of 4 verified | One deposit and one redemption, not a sequence of deposits. The remaining holders' price is checked in the protocol component (never_dilutes_holders, never_lowers_share_price). |
 | `deposit_prices_against_unrecognised_rewards` | deposit | Finding F1, F4 | 3 of 8 verified |  |
 | `donation_inflation_against_deposits` | deposit | Finding F3 | 3 of 7 verified | Value loss is checked for a vault at a price of one that holds exactly what it records, the state before any reward or slash. That a donation can make a deposit fail is seen in deposits_live_when_shares_zero_assets_positive for an empty vault only; a deposit worth less than one share is refused at any price (control deposit_errs_below_one_share). |
 | `user_bounded_slippage_on_deposit_and_redeem` | deposit | Finding F8 | 1 of 4 verified | No instruction takes a minimum, so the rules check what one would protect: the quote before a donation or a slash. The fee variants and a price moved by another deposit or redemption are not checked. The "worth at least the payment less one share" bound is checked for process_deposit only, not for the exact or fee variants. That redeeming just before a slash shifts the loss to the holders who stay has no rule: by reading it does, because redemptions pay at the current price with no delay. |
@@ -263,7 +279,7 @@ A valid deposit, redemption, update or slash is not blocked.
 | `deposits_live_when_shares_zero_assets_positive` | deposit | Finding F5 | 5 of 9 verified |  |
 | `deposit_liveness_in_solvent_vault` | deposit | Verified | 3 of 3 verified | Checked on the operations. Account validation and the SPL Token calls of the handlers are outside these rules; the handlers are shown able to succeed only in the model, by the possible_into_empty_vault probes, which cross the stand-ins and the unconstrained PDA. |
 | `holder_can_always_redeem_pro_rata` | redeem | Verified | 4 of 4 verified | "Never returns an error" is about the program's own checks and arithmetic, with the right accounts, an amount above zero and a sufficient vault balance; a panic would be pruned, and the success probe crosses the stand-ins. It does not follow a sequence of instructions: after process_deposit_with_fee_exact more shares exist than the vault records, and the excess cannot be redeemed (fee component). |
-| `update_reward_always_syncable` | reward_slash | Finding F2 | 1 of 2 verified |  |
+| `update_reward_always_syncable` | reward_slash | Finding F15 | 1 of 2 verified |  |
 | `update_reward_liveness` | reward_slash | Verified | 1 of 1 verified | Rules out the program's own arithmetic error. A panic would be pruned, not reported; the operation contains none. |
 | `slash_liveness_when_solvent` | reward_slash | Verified | 3 of 3 verified | The no-error half is on the operation vault_process_slash. The probe slash_of_whole_surplus_possible reaches success of the handler in the model only: it crosses the unconstrained PDA and the transfer stand-in. |
 | `fee_account_state_cannot_block_fee_deposits` | fee | Skipped | none |  |
@@ -284,7 +300,7 @@ Fees are charged at the configured rate, sent to one place and never counted as 
 | `no_fee_is_stored` | invariant_rules | Verified | 9 of 9 verified | The base case is Vault::new: no instruction creates a vault, so a deployment that writes other initial values is outside the proof. collect_fee is checked on the operation vault_collect_fee. |
 | `update_reward_excludes_fee_tokens` | reward_slash | Verified | 1 of 1 verified | The stored fee is always zero (proved by no_stored_fee_* in invariant_rules), so the rule cannot tell a handler that subtracts it from one that does not. By reading, the handler does not subtract it. |
 | `plain_deposit_bypasses_configured_fee` | deposit | Finding F9 | 0 of 2 verified | The rules check the first half, that the call fails. Charging the same fee would also satisfy the property; by reading, neither handler charges any. A design question for the team. |
-| `deposit_variants_agree` | deposit | Finding F1 | 2 of 3 verified | "The same account checks" has no rule comparing them, and by reading it is false: process_deposit lacks the self-transfer check (protocol, deposit_refuses_vault_as_user), and the fee loader derives no PDA where the plain loader does. The rest is compared on the operations: state change and the amounts each asks the handler to move. The movements themselves are checked per handler elsewhere; process_deposit_exact does not move the amount its operation asks for (deposit_exact_credits_tokens_received). |
+| `deposit_variants_agree` | deposit | Finding F1 | 2 of 3 verified | "The same account checks" has no rule comparing them, and by reading it is false: process_deposit lacks the self-transfer check (protocol, deposit_refuses_vault_as_user), and the fee loader derives no PDA where the plain loader does. The rest is compared on the operations: state change and the amounts each asks the handler to move. The movements themselves are checked per handler elsewhere. |
 
 ### Who may act
 
@@ -353,7 +369,7 @@ Descriptions, rule names and each rule's verdict are in `report.json`.
 - Account sizes are assumed: 226 bytes for a vault, 165 for a token account, 82 for the shares mint.
 - The prover treats `Rc::drop_slow` and `drop_in_place` of `AccountInfo` and `Signer` as external, and warns that results depending on them may be unsound. They free memory and compute nothing a rule reads.
 - No sanity failures, no summaries added to CVLR's stock ones, no `optimistic_loop`; loops unrolled twice.
-- The rules were written in one session, and separate agents that had not written them judged each module; all six were accepted in the second round. Those agents are AI reviewers, not human auditors.
+- The rules were written in one session, and separate agents that had not written them judged each module; all six were accepted in the second round, before the F2 fix. The fix and the updated texts were not judged again. Those agents are AI reviewers, not human auditors.
 
 Classes of property that produced none:
 
@@ -364,7 +380,8 @@ Classes of property that produced none:
 
 - `setup` added the CVLR crates to the workspace `Cargo.toml` and `Cargo.lock`; the `certora` and `certora_unit_*` features, optional dependencies and `[package.metadata.certora]` to `programs/vault/Cargo.toml`; and a feature-gated `mod certora;` to `programs/vault/src/lib.rs`.
 - `programs/vault/src/processor/spl_token_utils.rs`: `mock_fn` attributes on the four SPL wrappers, active only with the `certora` feature. The Prover's own model of a CPI moves nothing, so every rule about a token balance or a mint's supply would pass or fail having checked nothing. The stand-ins apply the amount through cvlr_solana::token. Cost: Building the SPL instruction (program id, account order, authority, signer seeds) is not covered. The model checks no owner, mint, delegate, frozen state or signature; a transfer or burn above the balance is dropped rather than returned as an error; accounts with equal keys are a no-op transfer. Every mint, burn and transfer is taken to succeed otherwise.
-- New directory `programs/vault/src/certora/` with the rules. No dependency was moved and the program's logic was not changed.
+- New directory `programs/vault/src/certora/` with the rules. No dependency was moved.
+- `programs/vault/src/processor/deposit_exact.rs`: the F2 fix, the only change to the program's logic.
 
 ## Where the properties came from
 
@@ -379,24 +396,24 @@ One was added locally: `no_fee_is_stored`.
 
 | Component | Rules | Job |
 |---|---|---|
-| deposit | 60 | [report](https://prover.certora.com/output/60724/a69856e9726d40a88400f80f9bf245ad) |
-| fee | 19 | [report](https://prover.certora.com/output/60724/8ec767ce55b04fd2bb987f07001e175a) |
-| redeem | 14 | [report](https://prover.certora.com/output/60724/75932168bfb84455b59fb96ec795605b) |
-| reward_slash | 17 | [report](https://prover.certora.com/output/60724/8dec27e466614028a0a607da38c555da) |
-| protocol | 73 | [report](https://prover.certora.com/output/60724/83f946a86da74cf8a0b9bc5cdcd89a73) |
-| invariant_rules | 18 | [report](https://prover.certora.com/output/60724/778a7455f7614bccb21ef26f55969a85) |
+| deposit | 60 | [report](https://prover.certora.com/output/60724/8e770c6f283a4e0c900ccf0491f4ab61) |
+| fee | 19 | [report](https://prover.certora.com/output/60724/b4d85ebbf80b4d70a753bc0206fcc89e) |
+| redeem | 14 | [report](https://prover.certora.com/output/60724/45464f2ad3ba4d6c87061812c9d01f7e) |
+| reward_slash | 17 | [report](https://prover.certora.com/output/60724/8148f5e6fefb4cf69d8fcea7964515fe) |
+| protocol | 73 | [report](https://prover.certora.com/output/60724/a629ac1d8c164803a4ea2cfcb6f2d624) |
+| invariant_rules | 18 | [report](https://prover.certora.com/output/60724/e7a0c85081da48919102342a9208a4ee) |
 
 ```
 group   2b196795-30ad-460b-9946-d094d8a05214
 budget  500 jobs, 5000 min
-used    23 jobs, 83 min (0 running, counted at 30 min or their time so far)
-left    477 jobs, 4917 min
-  deposit                                         6 jobs     23 min   0 running
-  protocol                                        3 jobs     22 min   0 running
-  redeem                                          3 jobs     13 min   0 running
-  fee                                             4 jobs     11 min   0 running
-  reward_slash                                    4 jobs      7 min   0 running
-  invariant_rules                                 3 jobs      7 min   0 running
+used    29 jobs, 101 min (0 running, counted at 30 min or their time so far)
+left    471 jobs, 4899 min
+  deposit                                         7 jobs     29 min   0 running
+  protocol                                        4 jobs     26 min   0 running
+  redeem                                          4 jobs     15 min   0 running
+  fee                                             5 jobs     14 min   0 running
+  reward_slash                                    5 jobs      9 min   0 running
+  invariant_rules                                 4 jobs      8 min   0 running
 ```
 
 ## Re-running

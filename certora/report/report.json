@@ -3,22 +3,36 @@
   "program": "programs/vault (certora_vault)",
   "summary": {
     "properties": 65,
-    "properties_verified": 29,
-    "properties_verified_without_gap": 3,
-    "properties_with_findings": 29,
+    "properties_verified": 32,
+    "properties_verified_without_gap": 4,
+    "properties_with_findings": 26,
     "properties_prover_limitation_only": 0,
     "properties_skipped": 7,
     "rules": 201,
     "rule_outcomes": {
-      "GOOD": 146,
-      "BAD": 55
+      "GOOD": 150,
+      "BAD": 51
     },
     "expected_failures": {
-      "genuine issue": 50,
+      "genuine issue": 46,
       "prover limitation": 5
     },
     "findings": 14
   },
+  "fixed_findings": [
+    {
+      "id": "F2",
+      "severity": "critical",
+      "title": "Exact deposits transferred the wrong amount",
+      "fix": "process_deposit_exact transfers effect.assets_to_vault",
+      "rules_now_verified": [
+        "deposit_exact_credits_tokens_received",
+        "deposit_exact_then_redeem_never_profits",
+        "deposit_exact_books_what_it_moves",
+        "deposit_exact_stays_backed"
+      ]
+    }
+  ],
   "findings": [
     {
       "id": "F1",
@@ -75,61 +89,14 @@
       ]
     },
     {
-      "id": "F2",
-      "title": "Exact deposits transfer the wrong amount, so a depositor can drain the vault",
-      "severity": "critical",
-      "trust_class": "unprivileged",
-      "location": "programs/vault/src/processor/deposit_exact.rs",
-      "description": "`process_deposit_exact` transfers `effect.shares_to_user` tokens instead of `effect.assets_to_vault`. Once a share is worth more than one token, the depositor pays one token per share and can redeem at the real price. The vault records more than it holds, and `process_update_reward` then fails until the difference is made up.",
-      "scenario": "Vault with 6 shares and 15 assets: `process_deposit_exact(12)` takes 4 tokens for 4 shares, and redeeming them pays 10. In a host test on the program's operations, four rounds of 1000 emptied a vault of 1000 shares and 2000 tokens.",
-      "recommendation": "Transfer `effect.assets_to_vault`.",
-      "rules": [
-        {
-          "rule": "deposit_exact_credits_tokens_received",
-          "component": "deposit",
-          "pre_state": "Vault{shares: 14, assets: 26}; process_deposit_exact(12): assets +11, tokens received +6.",
-          "reason": "process_deposit_exact transfers `effect.shares_to_user` tokens instead of `effect.assets_to_vault`, so above a price of one the vault books more than it receives.",
-          "actors": "any signer; no stored authority acts"
-        },
-        {
-          "rule": "deposit_exact_then_redeem_never_profits",
-          "component": "deposit",
-          "pre_state": "Vault{shares: 6, assets: 15}; process_deposit_exact(12) takes 4 tokens for 4 shares; redeeming them pays 10. Profit 6.",
-          "reason": "Consequence of the wrong transfer amount: the depositor pays one token per share and redeems at the real price, out of other holders' assets.",
-          "actors": "any signer; no stored authority acts"
-        },
-        {
-          "rule": "deposit_exact_books_what_it_moves",
-          "component": "protocol",
-          "pre_state": "Vault{shares: 5, assets: 9}; process_deposit_exact(12): assets +10, tokens +6.",
-          "reason": "process_deposit_exact transfers `effect.shares_to_user` tokens but books `effect.assets_to_vault` (deposit component, deposit_exact_credits_tokens_received).",
-          "actors": "any signer; no stored authority acts"
-        },
-        {
-          "rule": "deposit_exact_stays_backed",
-          "component": "protocol",
-          "pre_state": "Vault{assets: 6}, 9 tokens held; process_deposit_exact(12): assets 18, tokens 17.",
-          "reason": "The same wrong amount leaves the vault owing more than it holds.",
-          "actors": "any signer; no stored authority acts"
-        },
-        {
-          "rule": "update_reward_possible_when_underfunded",
-          "component": "reward_slash",
-          "pre_state": "Vault assets above the token balance; process_update_reward always fails.",
-          "reason": "A vault whose account holds fewer tokens than it records can never recognise a reward: the subtraction fails until the balance is made up. The control is reached. process_deposit_exact creates such a vault (protocol component, deposit_exact_stays_backed).",
-          "actors": "any depositor through process_deposit_exact; otherwise an external loss"
-        }
-      ]
-    },
-    {
       "id": "F3",
       "title": "A donation before a plain or fee deposit takes part of the victim's payment",
       "severity": "medium",
       "trust_class": "unprivileged",
       "location": "programs/vault/src/operations/vault_operations.rs, vault_fee_operations.rs",
       "description": "Tokens sent to the vault's account count as a reward after the permissionless `process_update_reward`. In a vault with few shares this raises the price of one share so far that a deposit loses up to a whole share's price to rounding, and the holder of the existing shares gains it. The README says exact deposits exist to prevent this; the rules confirm that they do.",
-      "scenario": "An attacker holds all 11 shares of a vault with 11 assets, donates 124,402,979 and calls `process_update_reward`. `process_deposit(16,777,206)` mints one share worth 11,765,016: the victim loses 5,012,190 (30%), and the attacker gains it.",
-      "recommendation": "Let the user state a minimum number of shares, seed vaults with dead or virtual shares, or offer only exact deposits, once F1 and F2 are fixed.",
+      "scenario": "An attacker holds all 11 shares of a vault with 11 assets, donates 124,402,979 and calls `process_update_reward`. `process_deposit(16,777,206)` mints one share worth 11,765,016: the victim loses 5,012,190 (30%), and the attacker gains it. (From the run before the F2 fix; this code has not changed. The final job's example loses 2.2%.)",
+      "recommendation": "Let the user state a minimum number of shares, seed vaults with dead or virtual shares, or offer only exact deposits, once F1 is fixed.",
       "rules": [
         {
           "rule": "deposit_keeps_value_after_donation",
@@ -141,21 +108,21 @@
         {
           "rule": "fee_deposit_keeps_value_after_donation",
           "component": "deposit",
-          "pre_state": "Vault{shares: 13, assets: 13}, 13 tokens held; a donation of 7 and update_reward make assets 20; process_deposit_with_fee(6) puts in 6 and mints 3 shares worth 4.",
+          "pre_state": "Vault{shares: 12, assets: 12}, 12 tokens held; a donation of 21 and update_reward make assets 33; process_deposit_with_fee(6) puts in 4 and mints 1 share worth 2.",
           "reason": "As deposit_keeps_value_after_donation.",
           "actors": "any signer; no stored authority acts"
         },
         {
           "rule": "deposit_loses_under_one_percent_to_donation",
           "component": "deposit",
-          "pre_state": "Vault{shares: 11, assets: 11}, 11 tokens held; a donation of 124,402,979 and update_reward; process_deposit(16,777,206) mints 1 share worth 11,765,016. Loss 5,012,190 (30%), gained by the holders of the 11 shares.",
+          "pre_state": "Vault{shares: 11, assets: 11}, 11 tokens held; a donation of 14,680,650 and update_reward; process_deposit(16,777,206) mints 12 shares worth 16,412,800. Loss 364,406 (2.2%; an earlier job on the same code found 30%), gained by the holders of the 11 shares.",
           "reason": "The loss is material when the vault has few shares: whoever holds them donates, the victim loses up to one share's price, and the holder's shares gain it.",
           "actors": "any signer; no stored authority acts"
         },
         {
           "rule": "fee_deposit_loses_under_one_percent_to_donation",
           "component": "deposit",
-          "pre_state": "Vault{shares: 7, assets: 7}, 7 tokens held; a donation of 2,499,994 and update_reward; process_deposit_with_fee(1,000,000) puts in 1,000,000 and mints 2 shares worth 777,778. Loss 22%.",
+          "pre_state": "Vault{shares: 3, assets: 3}, 3 tokens held; a donation of 1,706,780 and update_reward; process_deposit_with_fee(10,488,343) puts in 1,379,218 and mints 2 shares worth 1,234,400. Loss 144,818 (10.5%).",
           "reason": "As deposit_loses_under_one_percent_to_donation.",
           "actors": "any signer; no stored authority acts"
         }
@@ -168,34 +135,34 @@
       "trust_class": "unprivileged",
       "location": "programs/vault/src/processor/update_reward.rs, deposit handlers",
       "description": "Deposits price shares on recorded assets and ignore tokens already waiting in the vault's account. Anyone can deposit, call `process_update_reward` and redeem at once, and leave with a share of a reward that arrived before they did.",
-      "scenario": "Vault with 6 shares, 9 assets and a reward waiting: `process_deposit(12)` mints 8 of what are then 14 shares, and the depositor leaves with 8/14 of the reward. Holds for all four deposit variants.",
+      "scenario": "Vault with 6 shares, 9 assets and a reward waiting: with 32 tokens held, `process_deposit(12)` mints 8 of what are then 14 shares, and the depositor leaves with 25: a profit of 13. Holds for all four deposit variants.",
       "recommendation": "Recognise the reward before pricing a deposit, or release rewards over time.",
       "rules": [
         {
           "rule": "deposit_never_captures_earlier_rewards",
           "component": "deposit",
-          "pre_state": "Vault{shares: 6, assets: 9}, about 2^63 tokens held; process_deposit(12) mints 8 of 14 shares; after update_reward they redeem for 8/14 of the balance.",
+          "pre_state": "Vault{shares: 6, assets: 9}, 32 tokens held; process_deposit(12) mints 8 of 14 shares, update_reward records 44, redeeming them pays 25. Funds 60 to 73.",
           "reason": "Shares are priced on recorded assets, not on the balance, and update_reward is permissionless: a deposit just before it takes a share of rewards that arrived earlier.",
           "actors": "any signer; no stored authority acts"
         },
         {
           "rule": "deposit_exact_never_captures_earlier_rewards",
           "component": "deposit",
-          "pre_state": "Vault{shares: 6, assets: 10}, about 1.3 * 10^19 tokens held; process_deposit_exact(12) mints 7 of 13 shares for 7 tokens; after update_reward they redeem for 7/13 of the balance.",
-          "reason": "Shares are priced on recorded assets, not on the balance, and update_reward is permissionless: a deposit just before it takes a share of rewards that arrived earlier. The exact variant's wrong transfer amount adds to it.",
+          "pre_state": "Vault{shares: 7, assets: 14}, 126 tokens held; process_deposit_exact(15) mints 7 of 14 shares for 14 tokens, update_reward records 140, redeeming them pays 70. Funds 14 to 70.",
+          "reason": "Shares are priced on recorded assets, not on the balance, and update_reward is permissionless: a deposit just before it takes a share of rewards that arrived earlier.",
           "actors": "any signer; no stored authority acts"
         },
         {
           "rule": "fee_deposit_never_captures_earlier_rewards",
           "component": "deposit",
-          "pre_state": "Vault{shares: 6, assets: 13}, a large reward waiting; process_deposit_with_fee(14) mints 3 of 9 shares; after update_reward they redeem for 3/9 of the balance.",
+          "pre_state": "Vault{shares: 6, assets: 13}, 145 tokens held; process_deposit_with_fee(14) mints 3 of 9 shares; after update_reward they are redeemed. Funds 38 to 75.",
           "reason": "Shares are priced on recorded assets, not on the balance, and update_reward is permissionless: a deposit just before it takes a share of rewards that arrived earlier.",
           "actors": "any signer; no stored authority acts"
         },
         {
           "rule": "fee_deposit_exact_never_captures_earlier_rewards",
           "component": "deposit",
-          "pre_state": "Vault{shares: 7, assets: 12}, a large reward waiting; process_deposit_with_fee_exact(6) mints 1 share while 7 stay recorded; after update_reward it redeems for 1/7 of the balance.",
+          "pre_state": "Vault{shares: 7, assets: 12}, 29 tokens held; process_deposit_with_fee_exact(6) mints 1 share while 7 stay recorded; after update_reward it redeems for 1/7 of the balance. Funds 56 to 59.",
           "reason": "Shares are priced on recorded assets, not on the balance, and update_reward is permissionless: a deposit just before it takes a share of rewards that arrived earlier. The variant's missing record adds to it; fee_deposit_exact_gains_nothing_from_empty_update shows that part alone.",
           "actors": "any signer; no stored authority acts"
         }
@@ -247,8 +214,8 @@
       "severity": "low",
       "trust_class": "unprivileged",
       "location": "programs/vault/src/operations/vault_exact_deposit_operations.rs",
-      "description": "Both exact operations charge `convert_shares_to_assets` (rounded down) for the shares they give. Each deposit can take just under one base unit from the other holders. The rounded-up version, `convert_shares_to_assets_ceil`, exists and is unused. `deposit_exact_never_dilutes_holders` also fails because of F2, so it needs both fixes.",
-      "scenario": "Vault with 8 shares and 12 assets: an exact deposit of 5 books 4 assets for 3 shares worth 4.5. (Until F2 is fixed, `process_deposit_exact` takes only 3 tokens.)",
+      "description": "Both exact operations charge `convert_shares_to_assets` (rounded down) for the shares they give. Each deposit can take just under one base unit from the other holders. The rounded-up version, `convert_shares_to_assets_ceil`, exists and is unused.",
+      "scenario": "Vault with 8 shares and 12 assets: an exact deposit of 5 books 4 assets for 3 shares worth 4.5.",
       "recommendation": "Use `convert_shares_to_assets_ceil` for the charge.",
       "rules": [
         {
@@ -268,15 +235,15 @@
         {
           "rule": "deposit_exact_never_lowers_share_price",
           "component": "protocol",
-          "pre_state": "Vault{shares: 14, assets: 15}; process_deposit_exact(12): 25/26.",
+          "pre_state": "Vault{shares: 14, assets: 104}; process_deposit_exact(9): 15/111, one share worth 7.4 for 7.",
           "reason": "The exact charge rounds down, so the recorded price falls (deposit component, deposit_exact_charges_full_share_value).",
           "actors": "any signer; no stored authority acts"
         },
         {
           "rule": "deposit_exact_never_dilutes_holders",
           "component": "protocol",
-          "pre_state": "Vault{shares: 14, assets: 15}; process_deposit_exact(12): 11 shares for 11 tokens, worth 11.8.",
-          "reason": "Two causes. The depositor pays one token per share whatever the price (the wrong transfer amount); and the charge the operation computes is itself rounded down. The counterexample shows the second: with 14 shares, 15 assets and amount 12 the right amount is also 11. The first is shown by deposit_exact_books_what_it_moves.",
+          "pre_state": "Vault{shares: 12, assets: 14}; process_deposit_exact(4): 3 shares, worth 3.5, for 3 tokens.",
+          "reason": "The charge rounds down (deposit component, deposit_exact_charges_full_share_value).",
           "actors": "any signer; no stored authority acts"
         },
         {
@@ -334,14 +301,14 @@
         {
           "rule": "deposit_honours_earlier_quote",
           "component": "deposit",
-          "pre_state": "Vault{shares: 15, assets: 65}; quote for 12 assets: 2 shares. A donation of 1 and update_reward, which also books tokens already waiting, take assets to 138; process_deposit(12) mints 1.",
+          "pre_state": "Vault{shares: 15, assets: 65}; quote for 12 assets: 2 shares. A donation of 1 and update_reward, which also books tokens already waiting, take assets to 109; process_deposit(12) mints 1.",
           "reason": "Nothing in the instruction lets the user state a minimum, so a price change ordered before it is absorbed in full.",
           "actors": "any signer; no stored authority acts"
         },
         {
           "rule": "deposit_exact_honours_earlier_quote",
           "component": "deposit",
-          "pre_state": "Vault{shares: 14, assets: 15}; quote for 12 assets: 11 shares. A donation of 13 and update_reward, which books the balance as it is, take assets to 26; process_deposit_exact(12) mints 6. The vault starts underfunded, 13 tokens held against 15 recorded.",
+          "pre_state": "Vault{shares: 5, assets: 14}; quote for 12 assets: 4 shares. A donation of 1 and update_reward, which also books tokens already waiting, take assets to 35; process_deposit_exact(12) mints 1.",
           "reason": "Nothing in the instruction lets the user state a minimum, so a price change ordered before it is absorbed in full.",
           "actors": "any signer; no stored authority acts"
         },
@@ -522,6 +489,26 @@
       ]
     },
     {
+      "id": "F15",
+      "title": "A vault that holds less than it records can never recognise a reward",
+      "severity": "informational",
+      "trust_class": "trusted_party",
+      "trusted_precondition": "whoever creates the vault: records more assets than it holds",
+      "location": "programs/vault/src/operations/vault_operations.rs (vault_update_reward)",
+      "description": "The update subtracts recorded assets from the balance and fails when the balance is smaller. Before F2 was fixed, any depositor could cause this. Now every handler keeps a backed vault backed, so it takes a vault created that way, or one the old `process_deposit_exact` left short. Such a vault needs tokens sent to it to make up the difference.",
+      "scenario": "See the counterexample: with the balance below the recorded assets, no call succeeds.",
+      "recommendation": "None needed for new vaults. Top up any vault that used the old exact deposit.",
+      "rules": [
+        {
+          "rule": "update_reward_possible_when_underfunded",
+          "component": "reward_slash",
+          "pre_state": "Vault assets above the token balance; process_update_reward always fails.",
+          "reason": "A vault whose account holds fewer tokens than it records can never recognise a reward: the subtraction fails until the balance is made up. The control is reached. No handler takes a backed vault to such a state (protocol component, *_stays_backed, all VERIFIED), so it takes a vault created that way, or one left short by the earlier process_deposit_exact.",
+          "actors": "whoever creates the vault, by recording more assets than it holds"
+        }
+      ]
+    },
+    {
       "id": "F14",
       "title": "A fee-exact deposit of zero succeeds",
       "severity": "informational",
@@ -587,7 +574,7 @@
             "process_deposit_with_fee_exact"
           ],
           "rank": 1,
-          "job": "https://prover.certora.com/output/60724/8ec767ce55b04fd2bb987f07001e175a",
+          "job": "https://prover.certora.com/output/60724/b4d85ebbf80b4d70a753bc0206fcc89e",
           "rules": [
             {
               "rule": "fee_deposit_exact_credits_tokens_received",
@@ -614,12 +601,12 @@
             "process_deposit_exact"
           ],
           "rank": 4,
-          "job": "https://prover.certora.com/output/60724/a69856e9726d40a88400f80f9bf245ad",
+          "job": "https://prover.certora.com/output/60724/8e770c6f283a4e0c900ccf0491f4ab61",
           "rules": [
             {
               "rule": "deposit_exact_credits_tokens_received",
-              "verdict": "VIOLATED",
-              "outcome": "BAD"
+              "verdict": "VERIFIED",
+              "outcome": "GOOD"
             },
             {
               "rule": "deposit_exact_takes_at_most_offered",
@@ -627,10 +614,8 @@
               "outcome": "GOOD"
             }
           ],
-          "status": "FINDING",
-          "findings": [
-            "F2"
-          ]
+          "status": "VERIFIED",
+          "findings": []
         },
         {
           "title": "cpi_amounts_match_booked_effect",
@@ -646,7 +631,7 @@
             "process_slash"
           ],
           "rank": 23,
-          "job": "https://prover.certora.com/output/60724/83f946a86da74cf8a0b9bc5cdcd89a73",
+          "job": "https://prover.certora.com/output/60724/a629ac1d8c164803a4ea2cfcb6f2d624",
           "rules": [
             {
               "rule": "deposit_books_what_it_moves",
@@ -655,8 +640,8 @@
             },
             {
               "rule": "deposit_exact_books_what_it_moves",
-              "verdict": "VIOLATED",
-              "outcome": "BAD"
+              "verdict": "VERIFIED",
+              "outcome": "GOOD"
             },
             {
               "rule": "fee_deposit_books_what_it_moves",
@@ -681,8 +666,7 @@
           ],
           "status": "FINDING",
           "findings": [
-            "F1",
-            "F2"
+            "F1"
           ],
           "not_checked": "Balances and supply against the recorded counts, assuming the user's account, or a slash's destination, is not the vault's own and the fee account is a separate one. The fee transfer is checked in the fee component (sends_fee_to_fee_account), the amounts the user pays and gets in deposit, fee and redeem."
         },
@@ -701,7 +685,7 @@
             "process_slash"
           ],
           "rank": 25,
-          "job": "https://prover.certora.com/output/60724/83f946a86da74cf8a0b9bc5cdcd89a73",
+          "job": "https://prover.certora.com/output/60724/a629ac1d8c164803a4ea2cfcb6f2d624",
           "rules": [
             {
               "rule": "deposit_keeps_supply_equal_to_shares",
@@ -760,7 +744,7 @@
             "process_slash"
           ],
           "rank": 26,
-          "job": "https://prover.certora.com/output/60724/83f946a86da74cf8a0b9bc5cdcd89a73",
+          "job": "https://prover.certora.com/output/60724/a629ac1d8c164803a4ea2cfcb6f2d624",
           "rules": [
             {
               "rule": "deposit_stays_backed",
@@ -769,8 +753,8 @@
             },
             {
               "rule": "deposit_exact_stays_backed",
-              "verdict": "VIOLATED",
-              "outcome": "BAD"
+              "verdict": "VERIFIED",
+              "outcome": "GOOD"
             },
             {
               "rule": "fee_deposit_stays_backed",
@@ -798,10 +782,8 @@
               "outcome": "GOOD"
             }
           ],
-          "status": "FINDING",
-          "findings": [
-            "F2"
-          ],
+          "status": "VERIFIED",
+          "findings": [],
           "not_checked": "Assuming that the user's token account, or a slash's destination, is not the vault's own. The stored fee is always zero (invariant_rules). collect_fee has no compiled handler."
         },
         {
@@ -813,7 +795,7 @@
             "process_deposit"
           ],
           "rank": 33,
-          "job": "https://prover.certora.com/output/60724/a69856e9726d40a88400f80f9bf245ad",
+          "job": "https://prover.certora.com/output/60724/8e770c6f283a4e0c900ccf0491f4ab61",
           "rules": [
             {
               "rule": "deposit_records_amount_and_shares",
@@ -839,7 +821,7 @@
             "process_redeem_shares"
           ],
           "rank": 40,
-          "job": "https://prover.certora.com/output/60724/75932168bfb84455b59fb96ec795605b",
+          "job": "https://prover.certora.com/output/60724/45464f2ad3ba4d6c87061812c9d01f7e",
           "rules": [
             {
               "rule": "redeem_burns_shares_redeemed",
@@ -870,7 +852,7 @@
             "process_slash"
           ],
           "rank": 47,
-          "job": "https://prover.certora.com/output/60724/8dec27e466614028a0a607da38c555da",
+          "job": "https://prover.certora.com/output/60724/8148f5e6fefb4cf69d8fcea7964515fe",
           "rules": [
             {
               "rule": "slash_removes_exact_amount",
@@ -908,7 +890,7 @@
             "process_slash"
           ],
           "rank": 24,
-          "job": "https://prover.certora.com/output/60724/778a7455f7614bccb21ef26f55969a85",
+          "job": "https://prover.certora.com/output/60724/e7a0c85081da48919102342a9208a4ee",
           "rules": [
             {
               "rule": "shares_within_assets_base",
@@ -974,7 +956,7 @@
             "process_update_reward"
           ],
           "rank": 27,
-          "job": "https://prover.certora.com/output/60724/83f946a86da74cf8a0b9bc5cdcd89a73",
+          "job": "https://prover.certora.com/output/60724/a629ac1d8c164803a4ea2cfcb6f2d624",
           "rules": [
             {
               "rule": "deposit_never_lowers_share_price",
@@ -1043,7 +1025,7 @@
             "process_deposit_with_fee_exact"
           ],
           "rank": 18,
-          "job": "https://prover.certora.com/output/60724/a69856e9726d40a88400f80f9bf245ad",
+          "job": "https://prover.certora.com/output/60724/8e770c6f283a4e0c900ccf0491f4ab61",
           "rules": [
             {
               "rule": "deposit_exact_charges_full_share_value",
@@ -1060,7 +1042,7 @@
           "findings": [
             "F6"
           ],
-          "not_checked": "Checked on the operations, against the assets booked. What the handlers really transfer is checked by deposit_exact_credits_tokens_received and, in the fee component, fee_deposit_exact_credits_tokens_received."
+          "not_checked": "Checked on the operations, against the assets booked. That the handlers transfer what is booked is deposit_exact_credits_tokens_received (VERIFIED) and, in the fee component, fee_deposit_exact_credits_tokens_received (VIOLATED)."
         },
         {
           "title": "conversion_formulas_match_spec",
@@ -1069,7 +1051,7 @@
           "component": "deposit",
           "handlers": [],
           "rank": 52,
-          "job": "https://prover.certora.com/output/60724/a69856e9726d40a88400f80f9bf245ad",
+          "job": "https://prover.certora.com/output/60724/8e770c6f283a4e0c900ccf0491f4ab61",
           "rules": [
             {
               "rule": "assets_to_shares_matches_formula",
@@ -1114,7 +1096,7 @@
             "process_redeem_shares"
           ],
           "rank": 41,
-          "job": "https://prover.certora.com/output/60724/75932168bfb84455b59fb96ec795605b",
+          "job": "https://prover.certora.com/output/60724/45464f2ad3ba4d6c87061812c9d01f7e",
           "rules": [
             {
               "rule": "redeem_keeps_price_of_remaining_shares",
@@ -1139,7 +1121,7 @@
             "process_redeem_shares"
           ],
           "rank": 20,
-          "job": "https://prover.certora.com/output/60724/75932168bfb84455b59fb96ec795605b",
+          "job": "https://prover.certora.com/output/60724/45464f2ad3ba4d6c87061812c9d01f7e",
           "rules": [
             {
               "rule": "redeem_split_never_gains",
@@ -1160,7 +1142,7 @@
             "process_redeem_shares"
           ],
           "rank": 59,
-          "job": "https://prover.certora.com/output/60724/75932168bfb84455b59fb96ec795605b",
+          "job": "https://prover.certora.com/output/60724/45464f2ad3ba4d6c87061812c9d01f7e",
           "rules": [
             {
               "rule": "redeem_pays_at_least_one_asset_per_share",
@@ -1180,7 +1162,7 @@
             "process_redeem_shares"
           ],
           "rank": 32,
-          "job": "https://prover.certora.com/output/60724/75932168bfb84455b59fb96ec795605b",
+          "job": "https://prover.certora.com/output/60724/45464f2ad3ba4d6c87061812c9d01f7e",
           "rules": [
             {
               "rule": "redeem_of_last_shares_empties_vault",
@@ -1190,7 +1172,7 @@
           ],
           "status": "VERIFIED",
           "findings": [],
-          "not_checked": "One redemption of the whole recorded supply, not a sequence of partial ones. That the payout is within the vault's balance is assumed by the transfer stand-in, not shown, and it is false in states the program reaches: process_deposit_exact leaves a vault recording more than it holds (protocol, deposit_exact_stays_backed, VIOLATED). After process_deposit_with_fee_exact the shares in existence exceed the recorded ones, and the excess cannot be redeemed (protocol, fee_deposit_exact_keeps_supply_equal_to_shares, VIOLATED)."
+          "not_checked": "One redemption of the whole recorded supply, not a sequence of partial ones. That the payout is within the vault's balance is assumed by the transfer stand-in, not shown, though no handler takes a backed vault to one that records more than it holds (protocol, *_stays_backed, VERIFIED). After process_deposit_with_fee_exact the shares in existence exceed the recorded ones, and the excess cannot be redeemed (protocol, fee_deposit_exact_keeps_supply_equal_to_shares, VIOLATED)."
         }
       ]
     },
@@ -1211,7 +1193,7 @@
             "process_redeem_shares"
           ],
           "rank": 15,
-          "job": "https://prover.certora.com/output/60724/a69856e9726d40a88400f80f9bf245ad",
+          "job": "https://prover.certora.com/output/60724/8e770c6f283a4e0c900ccf0491f4ab61",
           "rules": [
             {
               "rule": "deposit_then_redeem_never_profits",
@@ -1220,8 +1202,8 @@
             },
             {
               "rule": "deposit_exact_then_redeem_never_profits",
-              "verdict": "VIOLATED",
-              "outcome": "BAD"
+              "verdict": "VERIFIED",
+              "outcome": "GOOD"
             },
             {
               "rule": "fee_deposit_then_redeem_never_profits",
@@ -1234,10 +1216,8 @@
               "outcome": "GOOD"
             }
           ],
-          "status": "FINDING",
-          "findings": [
-            "F2"
-          ],
+          "status": "VERIFIED",
+          "findings": [],
           "not_checked": "One deposit and one redemption, not a sequence of deposits. The remaining holders' price is checked in the protocol component (never_dilutes_holders, never_lowers_share_price)."
         },
         {
@@ -1252,7 +1232,7 @@
             "process_deposit_with_fee_exact"
           ],
           "rank": 12,
-          "job": "https://prover.certora.com/output/60724/a69856e9726d40a88400f80f9bf245ad",
+          "job": "https://prover.certora.com/output/60724/8e770c6f283a4e0c900ccf0491f4ab61",
           "rules": [
             {
               "rule": "deposit_never_captures_earlier_rewards",
@@ -1313,7 +1293,7 @@
             "process_deposit_with_fee_exact"
           ],
           "rank": 11,
-          "job": "https://prover.certora.com/output/60724/a69856e9726d40a88400f80f9bf245ad",
+          "job": "https://prover.certora.com/output/60724/8e770c6f283a4e0c900ccf0491f4ab61",
           "rules": [
             {
               "rule": "deposit_keeps_value_after_donation",
@@ -1370,7 +1350,7 @@
             "process_redeem_shares"
           ],
           "rank": 3,
-          "job": "https://prover.certora.com/output/60724/a69856e9726d40a88400f80f9bf245ad",
+          "job": "https://prover.certora.com/output/60724/8e770c6f283a4e0c900ccf0491f4ab61",
           "rules": [
             {
               "rule": "deposit_honours_earlier_quote",
@@ -1417,7 +1397,7 @@
             "process_deposit_with_fee_exact"
           ],
           "rank": 2,
-          "job": "https://prover.certora.com/output/60724/a69856e9726d40a88400f80f9bf245ad",
+          "job": "https://prover.certora.com/output/60724/8e770c6f283a4e0c900ccf0491f4ab61",
           "rules": [
             {
               "rule": "deposit_possible_without_shares",
@@ -1480,7 +1460,7 @@
             "process_deposit_exact"
           ],
           "rank": 55,
-          "job": "https://prover.certora.com/output/60724/a69856e9726d40a88400f80f9bf245ad",
+          "job": "https://prover.certora.com/output/60724/8e770c6f283a4e0c900ccf0491f4ab61",
           "rules": [
             {
               "rule": "deposit_never_errs_when_solvent",
@@ -1511,7 +1491,7 @@
             "process_redeem_shares"
           ],
           "rank": 17,
-          "job": "https://prover.certora.com/output/60724/75932168bfb84455b59fb96ec795605b",
+          "job": "https://prover.certora.com/output/60724/45464f2ad3ba4d6c87061812c9d01f7e",
           "rules": [
             {
               "rule": "redeem_within_shares_never_errs",
@@ -1547,7 +1527,7 @@
             "process_update_reward"
           ],
           "rank": 6,
-          "job": "https://prover.certora.com/output/60724/8dec27e466614028a0a607da38c555da",
+          "job": "https://prover.certora.com/output/60724/8148f5e6fefb4cf69d8fcea7964515fe",
           "rules": [
             {
               "rule": "update_reward_possible_when_underfunded",
@@ -1562,7 +1542,7 @@
           ],
           "status": "FINDING",
           "findings": [
-            "F2"
+            "F15"
           ]
         },
         {
@@ -1574,7 +1554,7 @@
             "process_update_reward"
           ],
           "rank": 61,
-          "job": "https://prover.certora.com/output/60724/8dec27e466614028a0a607da38c555da",
+          "job": "https://prover.certora.com/output/60724/8148f5e6fefb4cf69d8fcea7964515fe",
           "rules": [
             {
               "rule": "update_reward_never_overflows_when_funded",
@@ -1595,7 +1575,7 @@
             "process_slash"
           ],
           "rank": 62,
-          "job": "https://prover.certora.com/output/60724/8dec27e466614028a0a607da38c555da",
+          "job": "https://prover.certora.com/output/60724/8148f5e6fefb4cf69d8fcea7964515fe",
           "rules": [
             {
               "rule": "slash_within_surplus_never_errs",
@@ -1627,7 +1607,7 @@
             "process_deposit_with_fee_exact"
           ],
           "rank": 13,
-          "job": "https://prover.certora.com/output/60724/8ec767ce55b04fd2bb987f07001e175a",
+          "job": "https://prover.certora.com/output/60724/b4d85ebbf80b4d70a753bc0206fcc89e",
           "status": "SKIPPED",
           "skip_reason": "Whether a closed, frozen or re-created fee account blocks the deposit is decided inside SPL Token, which the stand-ins do not model (no frozen state, no mint, no closed account). By reading: both handlers transfer the fee unconditionally, even when it is 0, so a fee account SPL Token refuses blocks every fee deposit. The fee account is configured by a trusted party.",
           "rules": []
@@ -1642,7 +1622,7 @@
             "process_deposit_with_fee_exact"
           ],
           "rank": 16,
-          "job": "https://prover.certora.com/output/60724/8ec767ce55b04fd2bb987f07001e175a",
+          "job": "https://prover.certora.com/output/60724/b4d85ebbf80b4d70a753bc0206fcc89e",
           "status": "SKIPPED",
           "skip_reason": "No compiled instruction collects a fee: processor/collect_fee.rs is not declared in processor/mod.rs, so there is no handler to drive. Listed as an observation in the report. The operation is checked under collect_fee_pays_exact_fee_amount_and_resets.",
           "rules": []
@@ -1663,7 +1643,7 @@
             "process_deposit_with_fee_exact"
           ],
           "rank": 10,
-          "job": "https://prover.certora.com/output/60724/8ec767ce55b04fd2bb987f07001e175a",
+          "job": "https://prover.certora.com/output/60724/b4d85ebbf80b4d70a753bc0206fcc89e",
           "rules": [
             {
               "rule": "fee_deposit_sends_fee_to_fee_account",
@@ -1694,7 +1674,7 @@
             "process_deposit_with_fee"
           ],
           "rank": 38,
-          "job": "https://prover.certora.com/output/60724/8ec767ce55b04fd2bb987f07001e175a",
+          "job": "https://prover.certora.com/output/60724/b4d85ebbf80b4d70a753bc0206fcc89e",
           "rules": [
             {
               "rule": "fee_deposit_charges_rate_and_mints_for_rest",
@@ -1726,7 +1706,7 @@
             "process_deposit_with_fee_exact"
           ],
           "rank": 48,
-          "job": "https://prover.certora.com/output/60724/8ec767ce55b04fd2bb987f07001e175a",
+          "job": "https://prover.certora.com/output/60724/b4d85ebbf80b4d70a753bc0206fcc89e",
           "rules": [
             {
               "rule": "fee_deposit_keeps_fee_out_of_assets",
@@ -1753,7 +1733,7 @@
             "process_deposit_with_fee_exact"
           ],
           "rank": 56,
-          "job": "https://prover.certora.com/output/60724/8ec767ce55b04fd2bb987f07001e175a",
+          "job": "https://prover.certora.com/output/60724/b4d85ebbf80b4d70a753bc0206fcc89e",
           "rules": [
             {
               "rule": "fee_variants_charge_same_fee",
@@ -1815,7 +1795,7 @@
           "component": "fee",
           "handlers": [],
           "rank": 58,
-          "job": "https://prover.certora.com/output/60724/8ec767ce55b04fd2bb987f07001e175a",
+          "job": "https://prover.certora.com/output/60724/b4d85ebbf80b4d70a753bc0206fcc89e",
           "rules": [
             {
               "rule": "collect_fee_pays_stored_fee_once",
@@ -1837,7 +1817,7 @@
             "process_deposit_with_fee_exact"
           ],
           "rank": 63,
-          "job": "https://prover.certora.com/output/60724/8ec767ce55b04fd2bb987f07001e175a",
+          "job": "https://prover.certora.com/output/60724/b4d85ebbf80b4d70a753bc0206fcc89e",
           "rules": [
             {
               "rule": "fee_deposit_refuses_rate_above_one",
@@ -1879,7 +1859,7 @@
             "process_slash"
           ],
           "rank": null,
-          "job": "https://prover.certora.com/output/60724/778a7455f7614bccb21ef26f55969a85",
+          "job": "https://prover.certora.com/output/60724/e7a0c85081da48919102342a9208a4ee",
           "rules": [
             {
               "rule": "no_stored_fee_base",
@@ -1940,7 +1920,7 @@
             "process_update_reward"
           ],
           "rank": 57,
-          "job": "https://prover.certora.com/output/60724/8dec27e466614028a0a607da38c555da",
+          "job": "https://prover.certora.com/output/60724/8148f5e6fefb4cf69d8fcea7964515fe",
           "rules": [
             {
               "rule": "update_reward_records_balance_without_fee",
@@ -1962,7 +1942,7 @@
             "process_deposit_exact"
           ],
           "rank": 7,
-          "job": "https://prover.certora.com/output/60724/a69856e9726d40a88400f80f9bf245ad",
+          "job": "https://prover.certora.com/output/60724/8e770c6f283a4e0c900ccf0491f4ab61",
           "rules": [
             {
               "rule": "deposit_refused_when_fee_configured",
@@ -1993,7 +1973,7 @@
             "process_deposit_with_fee_exact"
           ],
           "rank": 53,
-          "job": "https://prover.certora.com/output/60724/a69856e9726d40a88400f80f9bf245ad",
+          "job": "https://prover.certora.com/output/60724/8e770c6f283a4e0c900ccf0491f4ab61",
           "rules": [
             {
               "rule": "exact_deposit_agrees_with_plain",
@@ -2015,7 +1995,7 @@
           "findings": [
             "F1"
           ],
-          "not_checked": "\"The same account checks\" has no rule comparing them, and by reading it is false: process_deposit lacks the self-transfer check (protocol, deposit_refuses_vault_as_user), and the fee loader derives no PDA where the plain loader does. The rest is compared on the operations: state change and the amounts each asks the handler to move. The movements themselves are checked per handler elsewhere; process_deposit_exact does not move the amount its operation asks for (deposit_exact_credits_tokens_received)."
+          "not_checked": "\"The same account checks\" has no rule comparing them, and by reading it is false: process_deposit lacks the self-transfer check (protocol, deposit_refuses_vault_as_user), and the fee loader derives no PDA where the plain loader does. The rest is compared on the operations: state change and the amounts each asks the handler to move. The movements themselves are checked per handler elsewhere."
         }
       ]
     },
@@ -2032,7 +2012,7 @@
             "process_slash"
           ],
           "rank": 39,
-          "job": "https://prover.certora.com/output/60724/8dec27e466614028a0a607da38c555da",
+          "job": "https://prover.certora.com/output/60724/8148f5e6fefb4cf69d8fcea7964515fe",
           "rules": [
             {
               "rule": "slash_requires_slash_admin",
@@ -2053,7 +2033,7 @@
             "process_redeem_shares"
           ],
           "rank": 19,
-          "job": "https://prover.certora.com/output/60724/75932168bfb84455b59fb96ec795605b",
+          "job": "https://prover.certora.com/output/60724/45464f2ad3ba4d6c87061812c9d01f7e",
           "rules": [
             {
               "rule": "redeem_requires_authority_signature",
@@ -2074,7 +2054,7 @@
             "process_update_reward"
           ],
           "rank": 21,
-          "job": "https://prover.certora.com/output/60724/8dec27e466614028a0a607da38c555da",
+          "job": "https://prover.certora.com/output/60724/8148f5e6fefb4cf69d8fcea7964515fe",
           "rules": [
             {
               "rule": "update_reward_credits_once_per_epoch",
@@ -2096,7 +2076,7 @@
             "process_slash"
           ],
           "rank": 46,
-          "job": "https://prover.certora.com/output/60724/8dec27e466614028a0a607da38c555da",
+          "job": "https://prover.certora.com/output/60724/8148f5e6fefb4cf69d8fcea7964515fe",
           "rules": [
             {
               "rule": "slash_moves_exact_amount",
@@ -2134,7 +2114,7 @@
             "process_slash"
           ],
           "rank": 5,
-          "job": "https://prover.certora.com/output/60724/83f946a86da74cf8a0b9bc5cdcd89a73",
+          "job": "https://prover.certora.com/output/60724/a629ac1d8c164803a4ea2cfcb6f2d624",
           "rules": [
             {
               "rule": "deposit_requires_program_owned_vault",
@@ -2193,7 +2173,7 @@
             "process_slash"
           ],
           "rank": 28,
-          "job": "https://prover.certora.com/output/60724/83f946a86da74cf8a0b9bc5cdcd89a73",
+          "job": "https://prover.certora.com/output/60724/a629ac1d8c164803a4ea2cfcb6f2d624",
           "rules": [
             {
               "rule": "deposit_uses_recorded_vault_account",
@@ -2276,7 +2256,7 @@
             "process_slash"
           ],
           "rank": 35,
-          "job": "https://prover.certora.com/output/60724/83f946a86da74cf8a0b9bc5cdcd89a73",
+          "job": "https://prover.certora.com/output/60724/a629ac1d8c164803a4ea2cfcb6f2d624",
           "rules": [
             {
               "rule": "deposit_uses_recorded_vault_account",
@@ -2359,7 +2339,7 @@
             "process_slash"
           ],
           "rank": 22,
-          "job": "https://prover.certora.com/output/60724/83f946a86da74cf8a0b9bc5cdcd89a73",
+          "job": "https://prover.certora.com/output/60724/a629ac1d8c164803a4ea2cfcb6f2d624",
           "rules": [
             {
               "rule": "redeem_uses_recorded_vault_account",
@@ -2441,7 +2421,7 @@
             "process_redeem_shares"
           ],
           "rank": 36,
-          "job": "https://prover.certora.com/output/60724/83f946a86da74cf8a0b9bc5cdcd89a73",
+          "job": "https://prover.certora.com/output/60724/a629ac1d8c164803a4ea2cfcb6f2d624",
           "rules": [
             {
               "rule": "deposit_uses_recorded_mints_and_signer",
@@ -2488,7 +2468,7 @@
             "process_slash"
           ],
           "rank": 37,
-          "job": "https://prover.certora.com/output/60724/83f946a86da74cf8a0b9bc5cdcd89a73",
+          "job": "https://prover.certora.com/output/60724/a629ac1d8c164803a4ea2cfcb6f2d624",
           "rules": [
             {
               "rule": "deposit_uses_recorded_vault_account",
@@ -2580,7 +2560,7 @@
             "process_redeem_shares"
           ],
           "rank": 34,
-          "job": "https://prover.certora.com/output/60724/83f946a86da74cf8a0b9bc5cdcd89a73",
+          "job": "https://prover.certora.com/output/60724/a629ac1d8c164803a4ea2cfcb6f2d624",
           "rules": [
             {
               "rule": "deposit_refuses_vault_as_user",
@@ -2634,7 +2614,7 @@
             "process_deposit_with_fee_exact"
           ],
           "rank": 49,
-          "job": "https://prover.certora.com/output/60724/8ec767ce55b04fd2bb987f07001e175a",
+          "job": "https://prover.certora.com/output/60724/b4d85ebbf80b4d70a753bc0206fcc89e",
           "rules": [
             {
               "rule": "fee_deposit_requires_separate_fee_account",
@@ -2662,7 +2642,7 @@
             "process_slash"
           ],
           "rank": 8,
-          "job": "https://prover.certora.com/output/60724/8dec27e466614028a0a607da38c555da",
+          "job": "https://prover.certora.com/output/60724/8148f5e6fefb4cf69d8fcea7964515fe",
           "rules": [
             {
               "rule": "slash_refuses_vault_as_destination",
@@ -2685,7 +2665,7 @@
             "process_slash"
           ],
           "rank": 65,
-          "job": "https://prover.certora.com/output/60724/8dec27e466614028a0a607da38c555da",
+          "job": "https://prover.certora.com/output/60724/8148f5e6fefb4cf69d8fcea7964515fe",
           "rules": [
             {
               "rule": "slash_checks_assets_mint",
@@ -2708,7 +2688,7 @@
             "process_update_reward"
           ],
           "rank": 44,
-          "job": "https://prover.certora.com/output/60724/8dec27e466614028a0a607da38c555da",
+          "job": "https://prover.certora.com/output/60724/8148f5e6fefb4cf69d8fcea7964515fe",
           "rules": [
             {
               "rule": "update_reward_requires_spl_token_account",
@@ -2729,7 +2709,7 @@
           "component": "protocol",
           "handlers": [],
           "rank": 29,
-          "job": "https://prover.certora.com/output/60724/83f946a86da74cf8a0b9bc5cdcd89a73",
+          "job": "https://prover.certora.com/output/60724/a629ac1d8c164803a4ea2cfcb6f2d624",
           "status": "SKIPPED",
           "skip_reason": "Mint, owner, delegate and close authority of the vault's token accounts are set when a vault is created, which no instruction does, and changed only through SPL Token under the PDA's signature. The program signs only transfers and mints (by reading; the stand-ins replace the calls).",
           "rules": []
@@ -2743,7 +2723,7 @@
             "process_redeem_shares"
           ],
           "rank": 43,
-          "job": "https://prover.certora.com/output/60724/75932168bfb84455b59fb96ec795605b",
+          "job": "https://prover.certora.com/output/60724/45464f2ad3ba4d6c87061812c9d01f7e",
           "status": "SKIPPED",
           "skip_reason": "The program does not check that the vault is writable, and the runtime is what enforces it: a transaction that changes a read-only account fails as a whole. The prover does not model that check, so a rule would only show a violation the runtime excludes.",
           "rules": []
@@ -2769,7 +2749,7 @@
             "process_slash"
           ],
           "rank": 30,
-          "job": "https://prover.certora.com/output/60724/83f946a86da74cf8a0b9bc5cdcd89a73",
+          "job": "https://prover.certora.com/output/60724/a629ac1d8c164803a4ea2cfcb6f2d624",
           "rules": [
             {
               "rule": "deposit_keeps_configuration",
@@ -2826,7 +2806,7 @@
             "process_slash"
           ],
           "rank": 31,
-          "job": "https://prover.certora.com/output/60724/83f946a86da74cf8a0b9bc5cdcd89a73",
+          "job": "https://prover.certora.com/output/60724/a629ac1d8c164803a4ea2cfcb6f2d624",
           "rules": [
             {
               "rule": "deposit_keeps_lamports_and_size",
@@ -2877,7 +2857,7 @@
             "process_update_reward"
           ],
           "rank": 60,
-          "job": "https://prover.certora.com/output/60724/8dec27e466614028a0a607da38c555da",
+          "job": "https://prover.certora.com/output/60724/8148f5e6fefb4cf69d8fcea7964515fe",
           "rules": [
             {
               "rule": "update_reward_only_raises_assets",
@@ -2906,7 +2886,7 @@
             "process_deposit_with_fee_exact"
           ],
           "rank": 50,
-          "job": "https://prover.certora.com/output/60724/a69856e9726d40a88400f80f9bf245ad",
+          "job": "https://prover.certora.com/output/60724/8e770c6f283a4e0c900ccf0491f4ab61",
           "rules": [
             {
               "rule": "deposit_rejects_zero",
@@ -2963,7 +2943,7 @@
             "process_redeem_shares"
           ],
           "rank": 42,
-          "job": "https://prover.certora.com/output/60724/75932168bfb84455b59fb96ec795605b",
+          "job": "https://prover.certora.com/output/60724/45464f2ad3ba4d6c87061812c9d01f7e",
           "rules": [
             {
               "rule": "redeem_refuses_more_than_recorded_or_owned",
@@ -2984,7 +2964,7 @@
             "process_redeem_shares"
           ],
           "rank": 64,
-          "job": "https://prover.certora.com/output/60724/75932168bfb84455b59fb96ec795605b",
+          "job": "https://prover.certora.com/output/60724/45464f2ad3ba4d6c87061812c9d01f7e",
           "rules": [
             {
               "rule": "redeem_without_shares_never_succeeds",
@@ -3010,7 +2990,7 @@
             "process_slash"
           ],
           "rank": 66,
-          "job": "https://prover.certora.com/output/60724/8dec27e466614028a0a607da38c555da",
+          "job": "https://prover.certora.com/output/60724/8148f5e6fefb4cf69d8fcea7964515fe",
           "rules": [
             {
               "rule": "slash_rejects_zero",
@@ -3036,7 +3016,7 @@
           "component": "protocol",
           "handlers": [],
           "rank": 9,
-          "job": "https://prover.certora.com/output/60724/83f946a86da74cf8a0b9bc5cdcd89a73",
+          "job": "https://prover.certora.com/output/60724/a629ac1d8c164803a4ea2cfcb6f2d624",
           "status": "SKIPPED",
           "skip_reason": "The crate has no entrypoint and no dispatcher, so there is nothing to drive. Listed as an observation in the report.",
           "rules": []
@@ -3048,7 +3028,7 @@
           "component": "protocol",
           "handlers": [],
           "rank": 14,
-          "job": "https://prover.certora.com/output/60724/83f946a86da74cf8a0b9bc5cdcd89a73",
+          "job": "https://prover.certora.com/output/60724/a629ac1d8c164803a4ea2cfcb6f2d624",
           "status": "SKIPPED",
           "skip_reason": "No instruction creates a vault.",
           "rules": []
@@ -3060,7 +3040,7 @@
           "component": "protocol",
           "handlers": [],
           "rank": 45,
-          "job": "https://prover.certora.com/output/60724/83f946a86da74cf8a0b9bc5cdcd89a73",
+          "job": "https://prover.certora.com/output/60724/a629ac1d8c164803a4ea2cfcb6f2d624",
           "status": "SKIPPED",
           "skip_reason": "No instruction creates a vault. The constructor Vault::new is the base case of the shared invariants.",
           "rules": []
@@ -3077,7 +3057,7 @@
     "Account sizes are assumed: 226 bytes for a vault, 165 for a token account, 82 for the shares mint.",
     "The prover treats `Rc::drop_slow` and `drop_in_place` of `AccountInfo` and `Signer` as external, and warns that results depending on them may be unsound. They free memory and compute nothing a rule reads.",
     "No sanity failures, no summaries added to CVLR's stock ones, no `optimistic_loop`; loops unrolled twice.",
-    "The rules were written in one session, and separate agents that had not written them judged each module; all six were accepted in the second round. Those agents are AI reviewers, not human auditors."
+    "The rules were written in one session, and separate agents that had not written them judged each module; all six were accepted in the second round, before the F2 fix. The fix and the updated texts were not judged again. Those agents are AI reviewers, not human auditors."
   ],
   "classes_without_property": [
     "Lifecycle, closing and resizing accounts, undeclared accounts: the program has no such instruction or access.",
@@ -3094,15 +3074,16 @@
   "crate_changes": [
     "`setup` added the CVLR crates to the workspace `Cargo.toml` and `Cargo.lock`; the `certora` and `certora_unit_*` features, optional dependencies and `[package.metadata.certora]` to `programs/vault/Cargo.toml`; and a feature-gated `mod certora;` to `programs/vault/src/lib.rs`.",
     "`programs/vault/src/processor/spl_token_utils.rs`: `mock_fn` attributes on the four SPL wrappers, active only with the `certora` feature. The Prover's own model of a CPI moves nothing, so every rule about a token balance or a mint's supply would pass or fail having checked nothing. The stand-ins apply the amount through cvlr_solana::token. Cost: Building the SPL instruction (program id, account order, authority, signer seeds) is not covered. The model checks no owner, mint, delegate, frozen state or signature; a transfer or burn above the balance is dropped rather than returned as an error; accounts with equal keys are a no-op transfer. Every mint, burn and transfer is taken to succeed otherwise.",
-    "New directory `programs/vault/src/certora/` with the rules. No dependency was moved and the program's logic was not changed."
+    "New directory `programs/vault/src/certora/` with the rules. No dependency was moved.",
+    "`programs/vault/src/processor/deposit_exact.rs`: the F2 fix, the only change to the program's logic."
   ],
   "jobs": {
-    "deposit": "https://prover.certora.com/output/60724/a69856e9726d40a88400f80f9bf245ad",
-    "fee": "https://prover.certora.com/output/60724/8ec767ce55b04fd2bb987f07001e175a",
-    "redeem": "https://prover.certora.com/output/60724/75932168bfb84455b59fb96ec795605b",
-    "reward_slash": "https://prover.certora.com/output/60724/8dec27e466614028a0a607da38c555da",
-    "protocol": "https://prover.certora.com/output/60724/83f946a86da74cf8a0b9bc5cdcd89a73",
-    "invariant_rules": "https://prover.certora.com/output/60724/778a7455f7614bccb21ef26f55969a85"
+    "deposit": "https://prover.certora.com/output/60724/8e770c6f283a4e0c900ccf0491f4ab61",
+    "fee": "https://prover.certora.com/output/60724/b4d85ebbf80b4d70a753bc0206fcc89e",
+    "redeem": "https://prover.certora.com/output/60724/45464f2ad3ba4d6c87061812c9d01f7e",
+    "reward_slash": "https://prover.certora.com/output/60724/8148f5e6fefb4cf69d8fcea7964515fe",
+    "protocol": "https://prover.certora.com/output/60724/a629ac1d8c164803a4ea2cfcb6f2d624",
+    "invariant_rules": "https://prover.certora.com/output/60724/e7a0c85081da48919102342a9208a4ee"
   },
   "settings": {
     "deposit": {
@@ -3149,5 +3130,5 @@
       "no_fee_is_stored"
     ]
   },
-  "prover_budget": "group   2b196795-30ad-460b-9946-d094d8a05214\nbudget  500 jobs, 5000 min\nused    23 jobs, 83 min (0 running, counted at 30 min or their time so far)\nleft    477 jobs, 4917 min\n  deposit                                         6 jobs     23 min   0 running\n  protocol                                        3 jobs     22 min   0 running\n  redeem                                          3 jobs     13 min   0 running\n  fee                                             4 jobs     11 min   0 running\n  reward_slash                                    4 jobs      7 min   0 running\n  invariant_rules                                 3 jobs      7 min   0 running"
+  "prover_budget": "group   2b196795-30ad-460b-9946-d094d8a05214\nbudget  500 jobs, 5000 min\nused    29 jobs, 101 min (0 running, counted at 30 min or their time so far)\nleft    471 jobs, 4899 min\n  deposit                                         7 jobs     29 min   0 running\n  protocol                                        4 jobs     26 min   0 running\n  redeem                                          4 jobs     15 min   0 running\n  fee                                             5 jobs     14 min   0 running\n  reward_slash                                    5 jobs      9 min   0 running\n  invariant_rules                                 4 jobs      8 min   0 running"
 }

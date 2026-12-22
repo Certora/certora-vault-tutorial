@@ -7,7 +7,7 @@
 
 Each step assumes only the invariant it proves, plus the account sizes below.
 
-These invariants compare recorded counts only. `process_deposit_with_fee_exact` writes neither count, so its steps hold trivially while it mints shares and takes assets; `process_deposit_exact` receives fewer tokens than it records. Both faults are invisible here and are reported by the `deposit`, `fee` and `protocol` components.
+These invariants compare recorded counts only. `process_deposit_with_fee_exact` writes neither count, so its steps hold trivially while it mints shares and takes assets. That fault is invisible here and is reported by the `deposit`, `fee` and `protocol` components.
 
 ## Assumptions
 

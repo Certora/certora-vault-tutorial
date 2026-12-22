@@ -92,9 +92,9 @@
     "donation_inflation_against_deposits": "Value loss is checked for a vault at a price of one that holds exactly what it records, the state before any reward or slash. That a donation can make a deposit fail is seen in deposits_live_when_shares_zero_assets_positive for an empty vault only; a deposit worth less than one share is refused at any price (control deposit_errs_below_one_share).",
     "deposit_redeem_round_trip_never_profits": "One deposit and one redemption, not a sequence of deposits. The remaining holders' price is checked in the protocol component (never_dilutes_holders, never_lowers_share_price).",
     "plain_deposit_bypasses_configured_fee": "The rules check the first half, that the call fails. Charging the same fee would also satisfy the property; by reading, neither handler charges any. A design question for the team.",
-    "exact_deposits_charge_full_share_value": "Checked on the operations, against the assets booked. What the handlers really transfer is checked by deposit_exact_credits_tokens_received and, in the fee component, fee_deposit_exact_credits_tokens_received.",
+    "exact_deposits_charge_full_share_value": "Checked on the operations, against the assets booked. That the handlers transfer what is booked is deposit_exact_credits_tokens_received (VERIFIED) and, in the fee component, fee_deposit_exact_credits_tokens_received (VIOLATED).",
     "plain_deposit_exact_effects": "That no other vault field changes is checked by the protocol component (deposit_keeps_configuration, deposit_keeps_lamports_and_size) and by no_stored_fee_deposit in invariant_rules.",
-    "deposit_variants_agree": "\"The same account checks\" has no rule comparing them, and by reading it is false: process_deposit lacks the self-transfer check (protocol, deposit_refuses_vault_as_user), and the fee loader derives no PDA where the plain loader does. The rest is compared on the operations: state change and the amounts each asks the handler to move. The movements themselves are checked per handler elsewhere; process_deposit_exact does not move the amount its operation asks for (deposit_exact_credits_tokens_received).",
+    "deposit_variants_agree": "\"The same account checks\" has no rule comparing them, and by reading it is false: process_deposit lacks the self-transfer check (protocol, deposit_refuses_vault_as_user), and the fee loader derives no PDA where the plain loader does. The rest is compared on the operations: state change and the amounts each asks the handler to move. The movements themselves are checked per handler elsewhere.",
     "deposit_liveness_in_solvent_vault": "Checked on the operations. Account validation and the SPL Token calls of the handlers are outside these rules; the handlers are shown able to succeed only in the model, by the possible_into_empty_vault probes, which cross the stand-ins and the unconstrained PDA."
   },
   "expected_failures": {
@@ -125,13 +125,13 @@
     "deposit_honours_earlier_quote": {
       "kind": "genuine issue",
       "reason": "Nothing in the instruction lets the user state a minimum, so a price change ordered before it is absorbed in full.",
-      "pre_state": "Vault{shares: 15, assets: 65}; quote for 12 assets: 2 shares. A donation of 1 and update_reward, which also books tokens already waiting, take assets to 138; process_deposit(12) mints 1.",
+      "pre_state": "Vault{shares: 15, assets: 65}; quote for 12 assets: 2 shares. A donation of 1 and update_reward, which also books tokens already waiting, take assets to 109; process_deposit(12) mints 1.",
       "actors": "any signer; no stored authority acts"
     },
     "deposit_exact_honours_earlier_quote": {
       "kind": "genuine issue",
       "reason": "Nothing in the instruction lets the user state a minimum, so a price change ordered before it is absorbed in full.",
-      "pre_state": "Vault{shares: 14, assets: 15}; quote for 12 assets: 11 shares. A donation of 13 and update_reward, which books the balance as it is, take assets to 26; process_deposit_exact(12) mints 6. The vault starts underfunded, 13 tokens held against 15 recorded.",
+      "pre_state": "Vault{shares: 5, assets: 14}; quote for 12 assets: 4 shares. A donation of 1 and update_reward, which also books tokens already waiting, take assets to 35; process_deposit_exact(12) mints 1.",
       "actors": "any signer; no stored authority acts"
     },
     "redeem_honours_earlier_quote": {
@@ -139,18 +139,6 @@
       "reason": "Nothing in the instruction lets the user state a minimum, so a price change ordered before it is absorbed in full.",
       "pre_state": "Vault{shares: 1, assets: 2}; quote for 1 share: 2 assets. slash(1), then process_redeem_shares(1) pays 1.",
       "actors": "the slash admin, using the slash as designed"
-    },
-    "deposit_exact_credits_tokens_received": {
-      "kind": "genuine issue",
-      "reason": "process_deposit_exact transfers `effect.shares_to_user` tokens instead of `effect.assets_to_vault`, so above a price of one the vault books more than it receives.",
-      "pre_state": "Vault{shares: 14, assets: 26}; process_deposit_exact(12): assets +11, tokens received +6.",
-      "actors": "any signer; no stored authority acts"
-    },
-    "deposit_exact_then_redeem_never_profits": {
-      "kind": "genuine issue",
-      "reason": "Consequence of the wrong transfer amount: the depositor pays one token per share and redeems at the real price, out of other holders' assets.",
-      "pre_state": "Vault{shares: 6, assets: 15}; process_deposit_exact(12) takes 4 tokens for 4 shares; redeeming them pays 10. Profit 6.",
-      "actors": "any signer; no stored authority acts"
     },
     "deposit_refused_when_fee_configured": {
       "kind": "genuine issue",
@@ -173,43 +161,43 @@
     "fee_deposit_keeps_value_after_donation": {
       "kind": "genuine issue",
       "reason": "As deposit_keeps_value_after_donation.",
-      "pre_state": "Vault{shares: 13, assets: 13}, 13 tokens held; a donation of 7 and update_reward make assets 20; process_deposit_with_fee(6) puts in 6 and mints 3 shares worth 4.",
+      "pre_state": "Vault{shares: 12, assets: 12}, 12 tokens held; a donation of 21 and update_reward make assets 33; process_deposit_with_fee(6) puts in 4 and mints 1 share worth 2.",
       "actors": "any signer; no stored authority acts"
     },
     "deposit_loses_under_one_percent_to_donation": {
       "kind": "genuine issue",
       "reason": "The loss is material when the vault has few shares: whoever holds them donates, the victim loses up to one share's price, and the holder's shares gain it.",
-      "pre_state": "Vault{shares: 11, assets: 11}, 11 tokens held; a donation of 124,402,979 and update_reward; process_deposit(16,777,206) mints 1 share worth 11,765,016. Loss 5,012,190 (30%), gained by the holders of the 11 shares.",
+      "pre_state": "Vault{shares: 11, assets: 11}, 11 tokens held; a donation of 14,680,650 and update_reward; process_deposit(16,777,206) mints 12 shares worth 16,412,800. Loss 364,406 (2.2%; an earlier job on the same code found 30%), gained by the holders of the 11 shares.",
       "actors": "any signer; no stored authority acts"
     },
     "fee_deposit_loses_under_one_percent_to_donation": {
       "kind": "genuine issue",
       "reason": "As deposit_loses_under_one_percent_to_donation.",
-      "pre_state": "Vault{shares: 7, assets: 7}, 7 tokens held; a donation of 2,499,994 and update_reward; process_deposit_with_fee(1,000,000) puts in 1,000,000 and mints 2 shares worth 777,778. Loss 22%.",
+      "pre_state": "Vault{shares: 3, assets: 3}, 3 tokens held; a donation of 1,706,780 and update_reward; process_deposit_with_fee(10,488,343) puts in 1,379,218 and mints 2 shares worth 1,234,400. Loss 144,818 (10.5%).",
       "actors": "any signer; no stored authority acts"
     },
     "deposit_never_captures_earlier_rewards": {
       "kind": "genuine issue",
       "reason": "Shares are priced on recorded assets, not on the balance, and update_reward is permissionless: a deposit just before it takes a share of rewards that arrived earlier.",
-      "pre_state": "Vault{shares: 6, assets: 9}, about 2^63 tokens held; process_deposit(12) mints 8 of 14 shares; after update_reward they redeem for 8/14 of the balance.",
+      "pre_state": "Vault{shares: 6, assets: 9}, 32 tokens held; process_deposit(12) mints 8 of 14 shares, update_reward records 44, redeeming them pays 25. Funds 60 to 73.",
       "actors": "any signer; no stored authority acts"
     },
     "deposit_exact_never_captures_earlier_rewards": {
       "kind": "genuine issue",
-      "reason": "Shares are priced on recorded assets, not on the balance, and update_reward is permissionless: a deposit just before it takes a share of rewards that arrived earlier. The exact variant's wrong transfer amount adds to it.",
-      "pre_state": "Vault{shares: 6, assets: 10}, about 1.3 * 10^19 tokens held; process_deposit_exact(12) mints 7 of 13 shares for 7 tokens; after update_reward they redeem for 7/13 of the balance.",
+      "reason": "Shares are priced on recorded assets, not on the balance, and update_reward is permissionless: a deposit just before it takes a share of rewards that arrived earlier.",
+      "pre_state": "Vault{shares: 7, assets: 14}, 126 tokens held; process_deposit_exact(15) mints 7 of 14 shares for 14 tokens, update_reward records 140, redeeming them pays 70. Funds 14 to 70.",
       "actors": "any signer; no stored authority acts"
     },
     "fee_deposit_never_captures_earlier_rewards": {
       "kind": "genuine issue",
       "reason": "Shares are priced on recorded assets, not on the balance, and update_reward is permissionless: a deposit just before it takes a share of rewards that arrived earlier.",
-      "pre_state": "Vault{shares: 6, assets: 13}, a large reward waiting; process_deposit_with_fee(14) mints 3 of 9 shares; after update_reward they redeem for 3/9 of the balance.",
+      "pre_state": "Vault{shares: 6, assets: 13}, 145 tokens held; process_deposit_with_fee(14) mints 3 of 9 shares; after update_reward they are redeemed. Funds 38 to 75.",
       "actors": "any signer; no stored authority acts"
     },
     "fee_deposit_exact_never_captures_earlier_rewards": {
       "kind": "genuine issue",
       "reason": "Shares are priced on recorded assets, not on the balance, and update_reward is permissionless: a deposit just before it takes a share of rewards that arrived earlier. The variant's missing record adds to it; fee_deposit_exact_gains_nothing_from_empty_update shows that part alone.",
-      "pre_state": "Vault{shares: 7, assets: 12}, a large reward waiting; process_deposit_with_fee_exact(6) mints 1 share while 7 stay recorded; after update_reward it redeems for 1/7 of the balance.",
+      "pre_state": "Vault{shares: 7, assets: 12}, 29 tokens held; process_deposit_with_fee_exact(6) mints 1 share while 7 stay recorded; after update_reward it redeems for 1/7 of the balance. Funds 56 to 59.",
       "actors": "any signer; no stored authority acts"
     },
     "deposit_exact_charges_full_share_value": {
@@ -248,14 +236,14 @@
     "optimistic_loop": null
   },
   "last_full_job": {
-    "link": "https://prover.certora.com/output/60724/a69856e9726d40a88400f80f9bf245ad",
+    "link": "https://prover.certora.com/output/60724/8e770c6f283a4e0c900ccf0491f4ab61",
     "verdicts": {
       "assets_to_shares_is_monotone": "VERIFIED",
       "assets_to_shares_matches_formula": "VERIFIED",
       "conversion_round_trip_never_gains": "VERIFIED",
       "deposit_errs_below_one_share": "VERIFIED",
       "deposit_exact_charges_full_share_value": "VIOLATED",
-      "deposit_exact_credits_tokens_received": "VIOLATED",
+      "deposit_exact_credits_tokens_received": "VERIFIED",
       "deposit_exact_gains_nothing_from_empty_update": "VERIFIED",
       "deposit_exact_honours_earlier_quote": "VIOLATED",
       "deposit_exact_keeps_value_after_donation": "VERIFIED",
@@ -268,7 +256,7 @@
       "deposit_exact_rejects_zero": "VERIFIED",
       "deposit_exact_takes_at_most_offered": "VERIFIED",
       "deposit_exact_takes_nothing_for_no_shares": "VERIFIED",
-      "deposit_exact_then_redeem_never_profits": "VIOLATED",
+      "deposit_exact_then_redeem_never_profits": "VERIFIED",
       "deposit_gains_nothing_from_empty_update": "VERIFIED",
       "deposit_honours_earlier_quote": "VIOLATED",
       "deposit_keeps_value_after_donation": "VIOLATED",
