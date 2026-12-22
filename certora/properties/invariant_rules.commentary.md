@@ -328,3 +328,17 @@ job limit:
 `status.json` now records the second of these as `last_full_job`. Both runs took most of an hour on
 the 16-account array; under the earlier 25-minute limit the same rules timed out in one of two
 attempts. Unit total: 5 jobs.
+
+## Orchestrator note (barrier after Phase 6 round 2)
+
+The barrier changed `invariants/pda.rs` once more: the stand-in now returns only
+`Ok(arbitrary address)` (its `Err` branch still let `SlashContext::validate` and
+`DepositContext::validate` read as succeeding without doing anything; see the file's header). This
+module's source is unchanged. The seven steps were re-run in full on that final shared code, under a
+90-minute job limit:
+
+https://prover.certora.com/output/60724/5347e7b11e7f4b5a9689d2b68e13b614?anonymousKey=3a00539623345cb8cfcf5c1dbc9519b8bb5ae874
+
+FINISHED, 7 VERIFIED. `status.json` records this job as `last_full_job`. With the false success
+gone, the vacuity verdicts of the `process_deposit`, `process_deposit_exact` and `process_slash`
+steps no longer can be met by a do-nothing path. Unit total: 6 jobs, 130 prover minutes.

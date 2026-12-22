@@ -682,3 +682,18 @@ None that block this module. For the report (Phase 7), not requests:
 3. `vault_solvent` is assumed on failing rules whose vault may be a forged account (failure 9).
    That is harmless for a failing rule, but the report should not read it as "the invariant
    constrains forged vaults": it does not.
+
+
+## Orchestrator note (barrier after round 2)
+
+After this module's round-2 full run (https://prover.certora.com/output/60724/2783f67a93a24978a37be91c198be211?anonymousKey=3b32e094c551799a90abf74901eab8a8c2b6e412) and its judge's ACCEPT, the barrier changed one shared
+file: `invariants/pda.rs` now returns only `Ok(arbitrary address)` (see its header and the last
+entry of `certora/analysis/source_edits.json`). The module itself is unchanged. It was re-run in
+full against the new shared code:
+
+https://prover.certora.com/output/60724/f33a19f5b5854c64aa42040b378eb7b8?anonymousKey=ffbfa8c4975853be161683b939b9fa44ea5ddce9
+
+FINISHED; every rule has the same verdict as in the round-2 full run (compared rule by rule:
+67 rules, no difference). `status.json` records this job as `last_full_job`. Where the
+text above says a witness or a check "crosses the PDA stand-in", read the stand-in as it is now:
+it returns an arbitrary address and never fails.

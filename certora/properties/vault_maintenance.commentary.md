@@ -1,10 +1,10 @@
-# vault_maintenance: commentary (round 2)
+# vault_maintenance: commentary (round 3, final)
 
 Module: `programs/vault/src/certora/specs/vault_maintenance.rs`
 sha256 of the module as handed over and as checked by the last full job:
-`6f53f1887eefc89e11098531b55aaba501e73d662ba7395a199fadc2204365ca`
-(binary of that job: `.certora_internal/26_12_22_01_54_03_51049507c4/certora_vault.so`, sha256
-`50a55dfa942826d6fe38521866a9b42696223d75711d86e27ef37357a61202d3`).
+`800960cfe2520f95c13dac42c53d86c037fbbdbde69543a231a9f3e13c893c12`
+(binary of that job: `.certora_internal/26_12_22_04_10_51_7678094c45/certora_vault.so`, sha256
+`a445cfaabb2f2f56a5863d5d480e6ecd5a5bb50d56ab89dcb18e647d1983c1a5`).
 Built with `--features certora,certora_unit_vault_maintenance`, cvlr 0.6.4 / cvlr-solana 0.4.7.
 Settings: `loop_iter` 2, `optimistic_loop` off, `rule_sanity: basic`, job limit 3600 s (read from the
 last job's `run.conf`). No summary file was written
@@ -12,38 +12,35 @@ last job's `run.conf`). No summary file was written
 
 ## Read this first
 
-1. **The last full job gives every rule a verdict** (17 rules, no TIMEOUT, no SANITY_FAILED):
-   13 VERIFIED, 4 VIOLATED. The four VIOLATED rules are the expected failures: two `genuine issue`
-   (the just-in-time deposit), two `prover limitation` (the strict "exactly `amount`" slash rules).
-2. **The barrier's PDA stand-in did not remove the false success of `process_slash`.** The two
-   strict slash rules the round-1 judge expected to verify are VIOLATED again, on the new build, by
-   the same kind of path: a failed derivation whose error reads as `Ok(())`. The round-1 diagnosis
-   (mine, accepted by the judge) blamed a malformed result of the old summary; that was incomplete.
-   The stand-in now returns the well-formed `Err(PubkeyError::InvalidSeeds)` and the handler still
-   reads as succeeding. Evidence and a new request are below ("The model's spurious success",
-   "Rebuttals to the round-1 judge", "Requests for the barrier"). It affects every handler whose
-   context calls `check_vault` (`process_slash`, `process_deposit`, `process_deposit_exact`), so it
-   concerns other components too.
-3. **The two `prover limitation` entries are for rules that have a status (VIOLATED) in the last
-   full job.** The brief says "no `prover limitation` entry for a rule that has a verdict" and also
-   "values the program cannot produce → mark the rule expected-to-fail `prover limitation`". I read
-   the first sentence as being about rules without a counterexample (timeouts) and followed the
-   second: the status is VIOLATED, the marking says the violation is the model's, not the
-   program's. If the orchestrator reads it the other way, the entries to change are
-   `rule_slash_assets_decrease_by_amount` and `rule_slash_destination_receives_amount`.
-4. **The three-handler rule of the sequence timed out again** (60 minutes, exact-length array) and
-   is not in the module, as the judge prescribed for that case. The sequence is instead split at the
-   state the first two handlers leave; all three resulting handler-level rules have verdicts.
-5. **`vault_solvent` re-run** (orchestrator's job on this shared code,
-   https://prover.certora.com/output/60724/2c3643c9803e46768de08f42feabb304?anonymousKey=ec9f6a78fba2b43e59f5e51854a40152f5ebd35f ),
-   read once with `wait --for 1` before hand-over: FINISHED, all seven steps VERIFIED
-   (`rule_vault_solvent_process_deposit`, `_process_deposit_exact`, `_process_deposit_with_fee`,
-   `_process_deposit_with_fee_exact`, `_process_redeem_shares`, `_process_slash`,
-   `_process_update_reward`).
+1. **`vault_solvent` re-run: FINISHED, all seven steps VERIFIED.** The orchestrator's re-run of the
+   shared invariant on the round-3 shared code,
+   https://prover.certora.com/output/60724/5347e7b11e7f4b5a9689d2b68e13b614?anonymousKey=3a00539623345cb8cfcf5c1dbc9519b8bb5ae874 ,
+   read with `wait --for 1` at hand-over (04:31 UTC on 2026-12-22; two earlier reads, at 04:26 and
+   04:28, printed `RUNNING`): `rule_vault_solvent_process_deposit`, `_process_deposit_exact`,
+   `_process_deposit_with_fee`, `_process_deposit_with_fee_exact`, `_process_redeem_shares`,
+   `_process_slash`, `_process_update_reward`, each VERIFIED. One rule of this module assumes
+   `vault_solvent`: `rule_jit_deposit_cannot_capture_reward_accounting` (VIOLATED, a finding; no
+   VERIFIED verdict of this module rests on the invariant).
+2. **Outcome V of the round-2 judge's plan.** Step 1 (module unchanged, sha256 `6f53f188...`, one
+   `--rule` job on the three strict slash rules and the witness): all four VERIFIED, none
+   SANITY_FAILED, the witness reached. Step 2 was carried out as prescribed for that outcome: the
+   two weaker companion rules, both `prover limitation` markings and the `partial` entry of
+   `slash_removes_exactly_the_amount` are deleted; the fifteen remaining rule bodies are verbatim
+   (compared mechanically against the round-2 module); comments and texts were edited as T1-T4 and
+   notes A-D say.
+3. **The last full job gives every rule a verdict** (15 rules, no TIMEOUT, no SANITY_FAILED):
+   13 VERIFIED, 2 VIOLATED. The two VIOLATED rules are the two expected failures, both
+   `genuine issue` (the just-in-time deposit). There is no `prover limitation` entry any more.
+4. **Nothing went differently from the judge's plan.** The rules through `process_deposit` kept
+   their verdicts on the new stand-in (`rule_jit_reward_booked_after_deposit_was_held_before_it`
+   VERIFIED, the reachability rule reached), so both `genuine issue` markings keep their link to the
+   deposit. The three-handler sequence rule was not attempted again.
+5. **The model's false success of a handler that calls `check_vault` is gone** (history and what it
+   means for earlier verdicts of other components: section "History" below).
 
-## Result (last full job, round-2 job 5)
+## Result (last full job, round-3 job 2)
 
-https://prover.certora.com/output/60724/84d283deec0f4cfca560af67770a76cc?anonymousKey=1fe855ab2fbc2e52e1c64ed3935eb493a5821826
+https://prover.certora.com/output/60724/b978442bd04946f0ae90e7d27ea2327a?anonymousKey=79e74456fb5ec387d5019ac8d93f40f248a1963e
 
 | property | rule | drives | status | reading |
 |---|---|---|---|---|
@@ -56,18 +53,15 @@ https://prover.certora.com/output/60724/84d283deec0f4cfca560af67770a76cc?anonymo
 | | `rule_jit_deposit_cannot_capture_reward_accounting` | `crate::operations::vault_deposit_assets`, `crate::operations::vault_update_reward`, `crate::operations::vault_redeem_shares` | VIOLATED | expected failure, **genuine issue**; accounting functions, not the handlers |
 | slash_only_by_slash_admin | `rule_slash_authority_is_signer` | `crate::processor::process_slash` | VERIFIED | |
 | | `rule_slash_authority_is_slash_admin` | `crate::processor::process_slash` | VERIFIED | |
-| slash_removes_exactly_the_amount | `rule_slash_assets_decrease_by_amount` | `crate::processor::process_slash` | VIOLATED | expected failure, **prover limitation** |
-| | `rule_slash_shares_unchanged` | `crate::processor::process_slash` | VERIFIED | |
-| | `rule_slash_destination_receives_amount` | `crate::processor::process_slash` | VIOLATED | expected failure, **prover limitation** |
-| | `rule_slash_assets_unchanged_or_decrease_by_amount` | `crate::processor::process_slash` | VERIFIED | weaker than the property, beside the strict rule |
-| | `rule_slash_books_and_pays_amount_or_changes_nothing` | `crate::processor::process_slash` | VERIFIED | weaker than the property in one alternative, beside the strict rules |
+| slash_removes_exactly_the_amount | `rule_slash_assets_decrease_by_amount` | `crate::processor::process_slash` | VERIFIED | the property's first conjunct, as stated |
+| | `rule_slash_shares_unchanged` | `crate::processor::process_slash` | VERIFIED | the second conjunct, as stated |
+| | `rule_slash_destination_receives_amount` | `crate::processor::process_slash` | VERIFIED | the third conjunct, as stated |
 | | `rule_slash_can_book_and_pay_a_nonzero_amount` | `crate::processor::process_slash` | VERIFIED | `satisfy` rule: VERIFIED means reached |
-| | `rule_slash_accounting_assets_decrease_by_amount` | `crate::operations::vault_process_slash` | VERIFIED | accounting function, not the handler |
-| | `rule_slash_accounting_transfers_exactly_amount` | `crate::operations::vault_process_slash` | VERIFIED | accounting function, not the handler |
+| | `rule_slash_accounting_assets_decrease_by_amount` | `crate::operations::vault_process_slash` | VERIFIED | supporting rule; accounting function, not the handler |
+| | `rule_slash_accounting_transfers_exactly_amount` | `crate::operations::vault_process_slash` | VERIFIED | supporting rule; accounting function, not the handler |
 
 Every rule calls the program's own function. The module defines no function of its own: no helper,
-no stand-in, no `Nondet`/`CvlrLog` impl (the diagnostic functions of job 3 were removed before the
-last job).
+no stand-in, no `Nondet`/`CvlrLog` impl.
 
 ## What every handler-level verdict rests on
 
@@ -79,9 +73,6 @@ last job).
   and `.unwrap()`ed, the post-state is read the same way, `core::mem::forget(account_array)` is the
   last line. Success implies: in the verified build the program's `require*!` guards panic
   (`utils/guards.rs` under `certora`), and a path that panics or returns `Err` is pruned.
-  Round 1 used the 16-account array of `cvlr_deserialize_nondet_accounts`; `process_update_reward`
-  reads accounts 0-1 and `process_slash` accounts 0-5 through `next_account_info` and nothing
-  further, so the change removes only accounts no handler reads.
 * **The verified build is not the shipped binary in three places.**
   1. The token functions of `processor/spl_token_utils.rs` are empty stubs in the shipped source
      (`spl_token_account_amount` returns `Ok(0)`, the transfers, mint and burn return `Ok(())` and
@@ -89,15 +80,19 @@ last job).
      `invariants/cpi.rs`, built on the cvlr-solana 0.4.7 token models. Every verdict about a token
      balance is about the build with those stand-ins. The models perform none of the Token
      program's checks (owner, authority, signer, mint match), treat a transfer between equal keys as
-     a no-op, and drop executions with an insufficient source balance; since the barrier the two
-     transfer stand-ins assume the source covers the amount also for equal keys.
+     a no-op, and drop executions with an insufficient source balance; the two transfer stand-ins
+     assume the source covers the amount also for equal keys.
   2. The two PDA derivations (`crate::state::create_vault_assets_account_address`,
      `create_vault_shares_mint_address`) are replaced (`cvlr::mock_fn`, `invariants/pda.rs`; the
-     `programs/vault/src/state.rs` entry of `certora/analysis/source_edits.json`) by a stand-in that returns `Ok` of
-     an arbitrary address or `Err(PubkeyError::InvalidSeeds)`, independent of its arguments. Cost:
-     the PDA checks of `SlashContext`/`DepositContext` accept or refuse any account, so no rule
-     rests on which address is derived, and a reachability witness through `check_vault` is a
-     success for some derived address, not for the real one.
+     `state.rs` and `invariants/pda.rs` entries of `certora/analysis/source_edits.json`) by a
+     stand-in that returns `Ok` of an arbitrary address, independent of its arguments and of every
+     other call. A derivation that fails is not an execution of the verified build: in the program
+     it makes the handler return `Err`, and that path is pruned like any failing `require*!`. Cost:
+     the PDA checks of `SlashContext`/`DepositContext` accept or refuse ANY account (the key
+     comparison after the derivation decides), so no rule rests on which address is derived, and a
+     reachability witness through `check_vault` is a success for some derived address, not shown
+     for the canonical one; a rule "a failed derivation returns `Err`" could not be stated (this
+     module has none).
   3. `mul_div_floor`/`mul_div_ceil` are the program's `math_certora` versions
      (`NativeInt::muldiv`), which return 0 on a zero divisor where the native code returns
      `Err(MathOverflow)`. No verdict of this module goes through a zero divisor (said per rule
@@ -110,93 +105,78 @@ last job).
   a `u64` sum or difference in a rule would panic and prune exactly the executions an "exactly
   `amount`" assertion must see. Every operand is a `u64` converted with `NativeInt::from`, so no
   intermediate comes near `2^256`.
-* **Model limit (judge's Commentary 6):** two account positions that hold the same key share no data
-  in the model. It matters to no assertion here (the rules that distinguish "the destination" or
-  "the depositor's account" from the vault assets account compare keys, as the stand-ins and the
-  program's `SelfTransfer` guard do), but "account 1" and "account 2" should not be read as distinct
-  accounts whenever only their positions differ.
+* **Model limit:** two account positions that hold the same key share no data in the model. It
+  matters to no assertion here (the rules that distinguish "the destination" or "the depositor's
+  account" from the vault assets account compare keys, as the stand-ins and the program's
+  `SelfTransfer` guard do), but "account 1" and "account 2" should not be read as distinct accounts
+  whenever only their positions differ.
+* **Beside every VERIFIED verdict through `process_slash` and `process_deposit` (judge's
+  Commentary C):** the PDA check accepts any account under the stand-in, and a failed derivation is
+  pruned like any failing check. So "the vault assets account" in the slash rules is account 1 AS
+  PASSED, and "the vault" is account 0 as passed. What that leaves open is carried by `protocol`'s
+  rules. Their statuses are the same in its accepted round-2 hand-over (job
+  https://prover.certora.com/output/60724/2783f67a93a24978a37be91c198be211?anonymousKey=3b32e094c551799a90abf74901eab8a8c2b6e412 )
+  and in `protocol.status.json` as it stands at this hand-over, after the orchestrator's re-run of
+  the unchanged module on the round-3 `pda.rs` (job
+  https://prover.certora.com/output/60724/f33a19f5b5854c64aa42040b378eb7b8?anonymousKey=ffbfa8c4975853be161683b939b9fa44ea5ddce9 ;
+  I read the status file, not the job):
+  `rule_vault_owned_by_program_process_slash` VIOLATED (genuine issue: no handler compares the
+  vault account's owner with the program id), `rule_own_accounts_process_slash_vault_assets`
+  VIOLATED (prover limitation: unprovable under the PDA stand-in, not shown to be a defect),
+  `rule_assets_track_tokens_process_slash` VIOLATED (genuine issue: a destination equal to the
+  vault assets account).
 
-## The model's spurious success of a handler that calls `check_vault`
+## History: the false success of a handler that calls `check_vault` (judge's Commentary D)
 
-This is behind both `prover limitation` markings and behind two guards in the sequence rules, so it
-is described once.
+It no longer exists in the verified build. It is recorded once, because verdicts of earlier rounds,
+of this and of other components, were produced with it.
 
-**What happens in the model.** `VaultAssetsAccount::check_vault` (and `VaultSharesMint::check_vault`)
-do `let expected_pk = create_vault_..._address(vault_pk, vault)?;`. When the stand-in returns
-`Err(PubkeyError::InvalidSeeds)`, the `?` converts the `PubkeyError` to a `ProgramError`
-(`solana_program`'s `From<PubkeyError> for ProgramError`, a three-arm `match`). In the binary of
-round-2 job 1 (`.certora_internal/26_12_22_00_38_47_177672610d/certora_vault.so`),
-`SlashContext::validate` at 0x52a0-0x5310 reads the result's tag byte (`ldxb r1, [r10 - 0x40]`), on
-the error side reads the error byte (`ldxb r1, [r10 - 0x3f]`), shifts it left by 3, adds
-`0x15208` and loads the `ProgramError` tag from there (`ldxdw r1, [r2 + 0x0]`): a table in
-`.rodata` holding `0x800000000000000c`, `0x800000000000000d`, `0x8000000000000011`
-(`MaxSeedLengthExceeded`, `InvalidSeeds`, `IllegalOwner`). The stand-in (`arbitrary_derivation`,
-0x8b68) writes the error byte as the constant 1 (`stb [r7 + 0x0], 0x1`). The value the prover gives
-the loaded tag is not the table's: it can be the bit pattern `Result<(), ProgramError>` uses for
-`Ok(())`. `process_slash` (0x7fe8-0x8040) copies that word into its own result, and the rule's
-`.unwrap()` takes it for a success. Which of the two loads the prover leaves unconstrained (the
-error byte read back from the stack, or the table in read-only data) was not separated.
+**What rounds 1 and 2 found.** `VaultAssetsAccount::check_vault` and `VaultSharesMint::check_vault`
+do `let expected_pk = create_vault_..._address(vault_pk, vault)?;`. Round 1: the setup's summary of
+`Pubkey::create_program_address` returned a result with arbitrary discriminant and error bytes, and
+the handler could read as succeeding from its validation having done nothing (job
+`1ab647a8a1604d3c94d850842570aad2`). The barrier after round 1 replaced the derivations by a
+stand-in returning `Ok(arbitrary address)` or the well-formed `Err(PubkeyError::InvalidSeeds)`.
+Round 2 showed the false success survived: when the stand-in returned `Err`, the `?` converted the
+`PubkeyError` to a `ProgramError` through a compiled lookup (error byte, shifted, indexing a
+three-entry table in `.rodata`: `MaxSeedLengthExceeded`, `InvalidSeeds`, `IllegalOwner`), and the
+value the prover gave that load could be the bit pattern of `Ok(())`. `process_slash` returned out
+of `SlashContext::validate`, having slashed nothing, and `.unwrap()` took it for a success. Which
+of the two loads the prover left unconstrained (the error byte read back from the stack, or the
+table) was never separated. In the program that path returns `Err(ProgramError::InvalidSeeds)`.
 
-**In the program** that path returns `Err(ProgramError::InvalidSeeds)` from `check_vault`, and
-`process_slash` returns it.
+**Evidence (round 2).** Counterexamples of `rule_slash_assets_decrease_by_amount` and
+`rule_slash_destination_receives_amount` in round-2 jobs 1 and 5: trace `process_slash` →
+`SlashContext::load` → `SlashContext::validate` → `CVT_nondet_u64: '0'` (the stand-in's `Err`
+branch), no "transferring assets from vault" line, `amount` 1, recorded assets 227 → 227 (job 1:
+23813 → 23813), destination 9083 → 9083 (job 1: 7977 → 7977). A diagnostic of round-2 job 3
+(`probe_pda_derivation_error_reads_as_error`: a function that can only return through `?` on a
+failed derivation, asserted to return `Err`) was VIOLATED with `reads_as_error: '0'`. The
+disassembly (`SlashContext::validate` 0x52a0-0x5310 in the job-5 binary) was checked by the round-2
+judge.
 
-**Evidence.**
-* Counterexamples of the two strict slash rules (round-2 job 1 and the last full job, same shape):
-  the call trace is `process_slash` → `SlashContext::load` → `SlashContext::validate` →
-  `CVT_nondet_u64: '0'` (the stand-in's `nondet::<bool>()`, which is `cvlr_nondet_u64() > 0`, so 0
-  selects its `Err` branch: `jeq r0, 0x0` at 0x8b88 in the compiled stand-in) and then the rule's
-  post-state read. No "transferring assets from vault" line. With `amount` 1 the recorded assets are
-  unchanged (227 → 227) and the destination balance is unchanged (9083 → 9083). A real slash of 1
-  changes both.
-* Probe, round-2 job 3 (`probe_pda_derivation_error_reads_as_error`, VIOLATED, removed from the
-  module afterwards because it is a rule about the model, not about a property):
+**Which handlers it affected:** those whose context calls `check_vault`: `process_slash`,
+`process_deposit`, `process_deposit_exact`. Not `process_update_reward`, not
+`process_redeem_shares`.
 
-  ```rust
-  #[inline(never)]
-  fn probe_derivation_error_path(
-      vault_pk: &solana_program::pubkey::Pubkey,
-      vault: &Vault,
-  ) -> solana_program::entrypoint::ProgramResult {
-      let _expected_pk = crate::state::create_vault_assets_account_address(vault_pk, vault)?;
-      panic!()
-  }
+**What it means for verdicts recorded before the round-2 barrier.** The false success changed no
+account. It was an over-approximation, so it could not make a VERIFIED assertion wrong. But (a) a
+rule of the form "a success moved exactly X" through one of those handlers could be VIOLATED by it
+alone; (b) the vacuity check of a VERIFIED rule through one of those handlers could be met by that
+no-op alone, so the verdict was no evidence that the real success path was reachable; (c) a probe
+`cvlr_satisfy!(result.is_ok())` through one of them could be reached by it.
 
-  #[rule]
-  pub fn probe_pda_derivation_error_reads_as_error() {
-      let vault: &mut Vault = alloc_mut_ref_havoced();
-      let account_array = crate::certora_handler_accounts!(process_update_reward);
-      let accounts: &[AccountInfo] = &account_array[..];
-      let result = probe_derivation_error_path(accounts[0].key, vault);
-      let reads_as_error: bool = result.is_err();
-      clog!(reads_as_error);
-      cvlr_assert!(reads_as_error);
-      core::mem::forget(account_array);
-  }
-  ```
-
-  The function can only return through `?` on a failed derivation (the other path panics), so in the
-  program it only returns `Err`. Counterexample: the stand-in's `CVT_nondet_u64: '0'`, then
-  `reads_as_error: '0'`. Its compiled body (job 3 binary, 0x8bf0-0x8c60) is the same
-  read-byte / shift / table-load sequence as in `SlashContext::validate`.
-* A second diagnostic in the same job (`probe_pubkey_error_conversion_is_exact`: the conversion on a
-  `PubkeyError` chosen at run time between two variants and passed in a register) was VERIFIED, but
-  its compiled body is a compare-and-select with no table (0x8c70-0x8ca8), so it says nothing about
-  the table load. It is recorded so that nobody reads it as clearing the conversion.
-
-**What it does and does not affect.** The spurious success changes no account. So:
-* a rule whose assertion a no-op also satisfies is unaffected (`unchanged`, an invariant, an
-  authority check that precedes the derivation, "either nothing or exactly `amount`");
-* a rule that says "a success moved exactly X" is VIOLATED by it (the two strict slash rules);
-* the vacuity check of a `process_slash` or `process_deposit` rule can be met by the spurious path
-  alone, so a VERIFIED verdict there is no evidence that the real success path is reachable; and a
-  reachability probe of the form `cvlr_satisfy!(result.is_ok())` through these handlers can be
-  reached by it. This module's two probes therefore require an effect only a real success has
-  (recorded assets lower and destination higher; shares minted and assets booked).
+**How it was removed, and that it is gone.** At the barrier after round 2 the failing branch of the
+stand-in was removed (`invariants/pda.rs` returns only `Ok(arbitrary address)`; my round-2 request
+1, endorsed by the round-2 judge). The conversion code is then unreachable. The round-3 runs show
+it gone: on the unchanged round-2 module, `rule_slash_assets_decrease_by_amount` and
+`rule_slash_destination_receives_amount`, VIOLATED in round-2 jobs 1 and 5, are VERIFIED (round-3
+job 1), and again in the last full job.
 
 ## Property `update_reward_books_the_vault_balance`
 
 Three rules, one per conjunct, all on `crate::processor::process_update_reward` (accounts: 0 vault,
-1 vault assets account), kept verbatim from round 1 except for the account array. **No assumption.**
+1 vault assets account), bodies verbatim since round 2 (judged for good). **No assumption.**
 
 * `rule_update_reward_assets_equal_vault_assets_account_balance`: after a successful call, the
   vault's `num_assets()` equals `spl_token_account_get_amount(&accounts[1])` read after the call.
@@ -206,44 +186,54 @@ Three rules, one per conjunct, all on `crate::processor::process_update_reward` 
 * `rule_update_reward_assets_not_lower`: `post_assets >= pre_assets`.
 * `rule_update_reward_shares_unchanged`: `post_shares == pre_shares`.
 
-`UpdateRewardContext` has no PDA check, so neither the derivation stand-in nor the spurious success
-is on these rules' paths, and `vault_update_reward` calls no `mul_div`, so no zero-divisor path.
+`UpdateRewardContext` has no PDA check, so the derivation stand-in is not on these rules' paths,
+and `vault_update_reward` calls no `mul_div`, so no zero-divisor path. All three VERIFIED.
 
-**Beside the first verdict (judge's Commentary 1):** it is about the build in which
-`spl_token_account_amount` is the cvlr-solana accessor. In the shipped source that function returns
-`Ok(0)`, so the shipped `process_update_reward` books 0, not the balance, and succeeds only when the
-recorded assets are 0. The rule establishes that the handler books what its balance read returns for
-account 1; the read itself is the stand-in.
+**Beside the first verdict:** it is about the build in which `spl_token_account_amount` is the
+cvlr-solana accessor. In the shipped source that function returns `Ok(0)`, so the shipped
+`process_update_reward` books 0, not the balance, and succeeds only when the recorded assets are 0.
+The rule establishes that the handler books what its balance read returns for account 1; the read
+itself is the stand-in.
 
 ## Property `reward_not_capturable_by_just_in_time_deposit` (attack vector, a sequence)
 
-### Verdict: the attack occurs. Two rules are VIOLATED, both a genuine issue
+### Verdict: the attack occurs. Two rules are VIOLATED, both a genuine issue; ONE finding
 
-The property is established as violated in four rules, three of them on the handlers. Read together:
+The finding is presented once (judge's Commentary A), with its four rules in these roles:
 
-| step | rule | what it shows |
+| role | rule | what it shows |
 |---|---|---|
-| deposit + booking, one instance | `rule_jit_unbooked_reward_can_be_booked_right_after_a_deposit` (`satisfy`, reached) | From recorded shares 8 / assets 10 with **80 tokens already in the vault assets account before the deposit** (70 not booked), `process_deposit(4)` then `process_update_reward` succeed, leave recorded 11 / 84, and the depositor's assets account is lower by exactly 4. |
-| redemption, that instance | `rule_jit_redeem_after_booking_pays_no_more_than_the_deposit_took_pinned` (VIOLATED) | From recorded 11 / 84, `process_redeem_shares(3)` pays the redeemer's assets account 22 > 4. |
-| deposit + booking, every state | `rule_jit_reward_booked_after_deposit_was_held_before_it` (VERIFIED) | What the booking records right after a deposit is the balance the vault assets account held before the deposit, plus the deposit. With only the handlers acting, a booked reward was in the account before the deposit. |
-| all three steps, every solvent state, accounting functions | `rule_jit_deposit_cannot_capture_reward_accounting` (VIOLATED) | A reward booked between a deposit and the redemption of the shares it minted is paid out pro rata to those shares. |
+| the general statement: all three steps, every solvent vault with outstanding shares, accounting functions | `rule_jit_deposit_cannot_capture_reward_accounting` (VIOLATED) | A reward booked between a deposit and the redemption of the shares it minted is paid out pro rata to those shares. |
+| what ties the booked reward to the pre-deposit balance: deposit + booking on the handlers, every pre-state | `rule_jit_reward_booked_after_deposit_was_held_before_it` (VERIFIED) | What the booking records right after a deposit is the balance the vault assets account held before the deposit, plus the deposit. With only the handlers acting, a booked reward was in the account before the deposit. |
+| the handler-level instance, first two steps | `rule_jit_unbooked_reward_can_be_booked_right_after_a_deposit` (`satisfy`, reached) | From recorded shares 8 / assets 10 with **80 tokens already in the vault assets account before the deposit** (70 not booked), `process_deposit(4)` then `process_update_reward` succeed, leave recorded 11 / 84, and the depositor's assets account is lower by exactly 4. |
+| the handler-level instance, last step | `rule_jit_redeem_after_booking_pays_no_more_than_the_deposit_took_pinned` (VIOLATED) | From recorded 11 / 84, `process_redeem_shares(3)` pays the redeemer's assets account 22 > 4. |
 
-This answers the round-1 judge's finding (point 3, Blocking 1): the accounting rule alone cannot
-tell a reward that preceded the deposit from ordinary yield, because its reward is a free argument.
-The reachability rule fixes the token balance of the vault assets account **before** the deposit
-(80 against recorded assets of 10), and the VERIFIED lemma shows for every state that the balance
-booked after a deposit is the pre-deposit balance plus the deposit, nothing else.
+The accounting rule alone cannot tell a reward that preceded the deposit from ordinary yield,
+because its reward is a free argument. The reachability rule fixes the token balance of the vault
+assets account **before** the deposit (80 against recorded assets of 10), and the VERIFIED lemma
+shows for every state that the balance booked after a deposit is the pre-deposit balance plus the
+deposit, nothing else.
 
-**What remains unproved (also in `partial`):** no rule runs the three handlers in one execution. The
-reachability rule and the redemption rule share the recorded state (11 / 84), not an execution: that
-`process_redeem_shares` succeeds on the very accounts and balances the first two steps leave is read
-from the code (the redemption validates the same vault, vault assets account, mints, signer and
-token program the deposit validated; the vault assets account holds 84 ≥ 22; the depositor's shares
-account holds the 3 shares just minted; the depositor's assets account is not the vault's, which
-the reachability rule requires of its witness), not proved by a rule. The handler-level instance is
-one state; the statement over every solvent vault with outstanding shares is the accounting rule's.
+**The finding's stated limits (judge's Commentary B; also in `partial`):**
 
-### `rule_jit_deposit_cannot_capture_reward_accounting` (unchanged from round 1)
+* No rule runs the three handlers in one execution: the rule that did timed out at the 60-minute
+  job limit (round-2 job 2, below). The reachability rule and the redemption rule share the recorded
+  state (11 / 84), not an execution: that `process_redeem_shares` succeeds on the very accounts and
+  balances the first two steps leave is read from the code (the redemption validates the same
+  vault, vault assets account, mints, signer and token program the deposit validated; the vault
+  assets account holds 84 ≥ 22; the depositor's shares account holds the 3 shares just minted; the
+  depositor's assets account is not the vault's, which the reachability rule requires of its
+  witness), not proved by a rule.
+* The handler-level instance is ONE state; the statement over every solvent vault with outstanding
+  shares is the accounting rule's.
+* The token movements are the stand-ins' (the shipped token functions are empty stubs), so the
+  finding is about what the vault records it owes and pays, and about the amounts it hands its
+  token calls, which is what the rules drive.
+* The source comment in `processor/update_reward.rs` ("IRL it should be limited to once per epoch")
+  shows the instruction is known to be unfinished. A once-per-epoch limit alone would not remove
+  the capture: the depositor only has to deposit before the one booking of the epoch.
+
+### `rule_jit_deposit_cannot_capture_reward_accounting` (VIOLATED, genuine issue)
 
 On one `Vault` in fresh heap memory (`cvlr::nondet::havoc::alloc_mut_ref_havoced`, every field
 arbitrary, written in place by the program's functions):
@@ -255,13 +245,15 @@ arbitrary, written in place by the program's functions):
 and `cvlr_assert!(redeem.assets_to_user <= deposit.assets_to_vault)`: the strict property.
 
 Assumptions:
-* `vault_solvent(vault)` on the pre-state: the proved shared invariant. Behind it are the seven step
-  rules of `invariant_rules.rs`: `rule_vault_solvent_process_deposit`,
+* `vault_solvent(vault)` on the pre-state: the shared invariant. Behind it are the seven step rules
+  of `invariant_rules.rs`: `rule_vault_solvent_process_deposit`,
   `rule_vault_solvent_process_deposit_exact`, `rule_vault_solvent_process_deposit_with_fee`,
   `rule_vault_solvent_process_deposit_with_fee_exact`, `rule_vault_solvent_process_redeem_shares`,
   `rule_vault_solvent_process_update_reward`, `rule_vault_solvent_process_slash` (no base case: no
-  instruction creates a vault). All seven are VERIFIED on the round-2 shared code (the re-run cited
-  under "Read this first").
+  instruction creates a vault). All seven are VERIFIED on the round-3 shared code (the re-run cited
+  under "Read this first", item 1). The rule is VIOLATED, so the assumption narrows the search for
+  a violation and supports no green verdict; the counterexample's pre-state (shares 8, assets 10)
+  satisfies the invariant.
 * `pre_shares > 0`: the property's own text ("a solvent vault with outstanding shares").
 * Nothing about `deposit_amount` or the new balance. `vault_update_reward` itself refuses a balance
   below the recorded assets, and `.unwrap()` prunes that path.
@@ -276,15 +268,30 @@ assets account's balance are outside this rule. The last link is covered at hand
 `rule_update_reward_assets_equal_vault_assets_account_balance` and
 `rule_jit_reward_booked_after_deposit_was_held_before_it`. The deposit and redemption handlers pass
 their `amount` straight to the accounting function; the rules of the other components that cover
-that glue, with their round-1 statuses (those components are being re-run in round 2; judge's
-Commentary 5): `deposits`: `rule_deposit_token_movements_shares_process_deposit` VERIFIED and
-`rule_deposit_takes_exactly_amount_process_deposit` VIOLATED only with the vault's own assets
-account as the source of the deposit (the `deposits` finding; a successful sequence excludes it,
-because the redemption's `SelfTransfer` guard refuses that account as the payee); `redemption`:
-`rule_redeem_handler_applies_vault_redeem_shares` VERIFIED and
-`rule_redeem_pays_the_redeemer_the_recorded_decrease` VERIFIED.
+that glue, with their final statuses (both components were ACCEPTED by their round-2 judges and
+were re-run unchanged on the round-3 `pda.rs` by the orchestrator; the statuses below are the same
+in the accepted round-2 hand-overs and in the two `status.json` files as they stand at this
+hand-over, which I read; I did not open the re-run jobs themselves):
 
-**Counterexample (last full job):**
+* `deposits` (accepted round-2 job
+  https://prover.certora.com/output/60724/edc3ca5aa423472ea23125333430db49?anonymousKey=6061db695f9c9d07d2d2d35b65d8b5d537a04c55 ;
+  re-run on the round-3 `pda.rs`
+  https://prover.certora.com/output/60724/cf73f3d315f6481f914da4deeb6e3aa3?anonymousKey=b05c07d59bf93e0e91ac243cdd31f7d9cc8ee1b2 ):
+  `rule_deposit_token_movements_shares_process_deposit` VERIFIED;
+  `rule_deposit_takes_exactly_amount_process_deposit` VIOLATED there and marked `prover limitation`
+  (its only counterexample has the vault's own assets account as the source of the deposit, a
+  transfer the Token program refuses on the depositor's authority); the finding of that case is
+  carried by `rule_deposit_rejects_vault_assets_account_as_source_process_deposit` (VIOLATED,
+  genuine issue: `process_deposit` lacks the comparison).
+* `redemption` (accepted round-2 job
+  https://prover.certora.com/output/60724/77508f55ef044f4993bfa389e270ddc3?anonymousKey=780dfbfab8c1548e73cfed03dc430f5dbc31b107 ;
+  re-run on the round-3 `pda.rs`
+  https://prover.certora.com/output/60724/05e5d164c46f46e884d5121bacb4e717?anonymousKey=5d0490cbfa1d4de4631a82dff931015dbbe3eeef ):
+  `rule_redeem_handler_applies_vault_redeem_shares` VERIFIED,
+  `rule_redeem_pays_the_redeemer_the_recorded_decrease` VERIFIED,
+  `rule_deposit_then_redeem_gives_no_profit_accounting_deposit` VERIFIED.
+
+**Counterexample (last full job, read with `cex`):**
 
 | step | value |
 |---|---|
@@ -295,17 +302,15 @@ because the redemption's `SelfTransfer` guard refuses that account as the payee)
 
 Paid 14 > took 4. Recomputed by hand against `Vault::convert_assets_to_shares` and
 `Vault::convert_shares_to_assets`; `del_token`'s solvency check passes (8 <= 39). No narrow field,
-no bitwise operation, no summary and no stand-in is on the path. (Round 1 and its judge read the
-instance with a booked balance of 84, paying 22; the pinned handler-level rules use that instance.
-Both are instances of the same violation.)
+no bitwise operation, no summary and no stand-in is on the path. (The pinned handler-level rules use
+the instance with a booked balance of 84, paying 22. Both are instances of the same violation.)
 
-**What this rule's marking says and does not say (judge's Blocking 2).** The counterexample
-establishes (i): on the accounting functions, a reward booked between a deposit and the redemption
-of the shares it minted is paid out pro rata to those shares. The same trace also describes a reward
-that arrives after the deposit, which is ordinary yield; this rule cannot tell the two apart. What
-makes it a capture, (ii), is no longer only read from the code: it is
-`rule_jit_reward_booked_after_deposit_was_held_before_it` (VERIFIED) and the handler-level instance
-below. The marking in `status.json` is written that way and refers to the handler-level rule.
+**What this rule's marking says and does not say.** The counterexample establishes (i): on the
+accounting functions, a reward booked between a deposit and the redemption of the shares it minted
+is paid out pro rata to those shares. The same trace also describes a reward that arrives after the
+deposit, which is ordinary yield; this rule cannot tell the two apart. What makes it a capture,
+(ii), is `rule_jit_reward_booked_after_deposit_was_held_before_it` (VERIFIED) and the handler-level
+instance below. The marking in `status.json` is written that way.
 
 ### `rule_jit_reward_booked_after_deposit_was_held_before_it` (VERIFIED)
 
@@ -317,24 +322,31 @@ token balance of account 1 read before the deposit.
 
 **No assumption about the pre-state** (not even `vault_solvent`). Two cases are outside the
 assertion, each decided by a value the rule reads and logs:
-* `accounts[4].key == accounts[1].key` (the depositor's assets account is the vault assets account):
-  the transfer stand-in moves nothing between equal keys (the `deposits` finding). A successful
-  `process_redeem_shares` into that account is refused by its `SelfTransfer` guard, so the case is
-  not part of the property's sequence.
-* `shares_after_deposit == pre_shares`: a deposit of the program always mints at least one share
-  (`Vault::mint_shares` requires a non-zero amount, then `checked_add`), so an unchanged share count
-  after a "successful" deposit is only the model's spurious success described above (two
-  `check_vault` calls in `DepositContext::validate`), which changes nothing. The guard excludes
-  exactly that path and no execution of the program.
+
+* `accounts[4].key == accounts[1].key` (the depositor's assets account has the key of the vault
+  assets account): **the rule asserts nothing there.** The deposit then moves no token in the model
+  (the transfer stand-in is a no-op between equal keys), so the booked balance would be the
+  pre-deposit balance without the deposit. This is an exclusion by the author's judgement, not by
+  the property's text, and it is declared in `partial`. Why it is left out: `process_deposit` lacks
+  the comparison of the two accounts (`deposits`:
+  `rule_deposit_rejects_vault_assets_account_as_source_process_deposit`, VIOLATED, genuine issue),
+  and the harm of that case needs the Token program to accept a transfer out of the vault's own
+  account on the depositor's authority. (The round-2 text claimed that the redemption's
+  `SelfTransfer` guard takes the case out of the sequence. That was wrong and is withdrawn: the
+  property does not say the redemption pays the account the deposit was made from, and a
+  redemption into a different account passes that guard.) The finding's instance has distinct
+  accounts: the reachability rule requires it of its witness.
+* `shares_after_deposit == pre_shares`: a successful deposit always mints at least one share
+  (`Vault::mint_shares` requires a non-zero amount, then adds it with `checked_add`), so no
+  successful `process_deposit` is in this case. The guard excludes no execution of the program,
+  and, since the round-2 barrier, none of the model either; it is kept because the rule body was
+  judged for good and stays verbatim.
 
 Zero divisor: `convert_assets_to_shares` divides by the recorded assets; with assets 0 and shares
 not 0 the `math_certora` quotient is 0 and `mint_shares(0)` panics, so no success goes through it.
-The vacuity check passed, and the assertion sits behind the guard, so a real deposit followed by a
-booking was reached. The witness of that goes through the PDA stand-in (a success for some derived
-address).
-
-A pinned copy of this rule (recorded 8 / 10, deposit 4) was VERIFIED with it in job 4 and removed
-before the last job because the general rule implies it.
+The vacuity check passed (no SANITY_FAILED), and that a deposit followed by a booking with a
+pre-state satisfying both guards exists is shown by the reachability rule below (same two calls).
+Every success here goes through `DepositContext`'s two PDA checks under the stand-in.
 
 ### `rule_jit_unbooked_reward_can_be_booked_right_after_a_deposit` (`satisfy`, reached)
 
@@ -346,10 +358,12 @@ outstanding shares; a pin, not a use of the invariant), the vault assets account
 recorded assets 84, depositor's assets balance lower by exactly 4.
 
 How to read VERIFIED: the `satisfy` was reached, i.e. one execution of the two handlers from that
-pre-state has that post-state. It is not a statement about every execution. The witness cannot be
-the model's spurious success (that mints nothing). It goes through `DepositContext`'s two
-`check_vault` calls, so it is a success for some derived addresses (the PDA stand-in), and through
-the transfer and mint stand-ins. `certora-cvlr cex` prints no trace for a reached `satisfy`.
+pre-state has that post-state. It is not a statement about every execution. **What the witness goes
+through:** `DepositContext`'s two `check_vault` calls under the PDA stand-in (a success for some
+derived addresses, not shown for the canonical ones; the canonical accounts of a properly created
+vault are among the accounts the stand-in accepts), and the transfer and mint stand-ins (no owner
+or authority check). The handler's own computation on the path (3 shares for 4 at 8 / 10, the
+booking of 84) is the program's. `certora-cvlr cex` prints no trace for a reached `satisfy`.
 
 ### `rule_jit_redeem_after_booking_pays_no_more_than_the_deposit_took_pinned` (VIOLATED, genuine issue)
 
@@ -359,14 +373,20 @@ balance free. Calls `crate::processor::process_redeem_shares(accounts, 3).unwrap
 redemption's own 8-account array and asserts, over `NativeInt`, that the redeemer's assets token
 account (account 6) holds at most its balance before the call plus 4 (what the deposit took).
 
-Counterexample (last full job): `pre_user_assets_balance` 7; call trace `process_redeem_shares` →
-`RedeemSharesContext::load` → `validate`, "burning shares", "transferring assets from vault";
-`post_shares` 8, `post_assets` 62, `post_user_assets_balance` 29. Paid 22 = `floor(3*84/11)`;
-solvency check 8 <= 62 passes. No zero divisor, no derivation (`RedeemSharesContext` has none), all
-values `u64`s inside their type. The token movement is the transfer stand-in's (shipped stub
-caveat above); the amount it is handed is the program's.
+Counterexample (last full job, read with `cex`): `pre_user_assets_balance` 5; call trace
+`process_redeem_shares` → `RedeemSharesContext::load` → `validate`, "burning shares", "transferring
+assets from vault"; `post_shares` 8, `post_assets` 62, `post_user_assets_balance` 27. Paid 22 =
+`floor(3*84/11)`; solvency check 8 <= 62 passes. (Round-2 job 5 showed the same payment from a
+balance of 7.) No zero divisor, no derivation (`RedeemSharesContext` has none), all values `u64`s
+inside their type. The token movement is the transfer stand-in's (shipped stub caveat above); the
+amount it is handed is the program's.
 
-### The finding (judge's Commentary 4)
+**Its violation alone is not the defect (judge's Commentary A):** 3 of 11 shares of a vault
+recording 84 are owed 22. The defect is the chain: those 3 shares were minted for 4 by a deposit
+made while 70 of the 84 were already in the vault assets account and not booked, and the booking is
+permissionless.
+
+### The finding
 
 **How the pre-state is reached through the program's instructions.** Recorded 8 / 10: from a vault at
 8 / 8 (an empty vault after `process_deposit(8)`, which mints at par when `shares == assets`), two
@@ -381,11 +401,11 @@ instead of the 80 (10 + 70) they would have had.
 **Who acts.** One unprivileged user. They sign `process_deposit` and `process_redeem_shares` as the
 `authority` of their own assets and shares token accounts (a `Signer` the handlers require but
 compare with nothing the vault records), and they call `process_update_reward`, which takes two
-accounts and no signer ("This instruction is permissionless", `processor/update_reward.rs`; the same
-comment says "IRL it should be limited to once per epoch"). They choose only their own two token
-accounts; the vault, its assets account and the mints are the ones the vault records. No authority
-recorded in the vault (`admin`, `slash_admin`) takes part. The reward is paid into the vault assets
-account by whoever pays rewards. The Token program only has to do what its specification says.
+accounts and no signer ("This instruction is permissionless", `processor/update_reward.rs`). They
+choose only their own two token accounts; the vault, its assets account and the mints are the ones
+the vault records. No authority recorded in the vault (`admin`, `slash_admin`) takes part. The
+reward is paid into the vault assets account by whoever pays rewards. The Token program only has to
+do what its specification says.
 
 **What the exploit requires:** one unprivileged signer; no authority the vault records; the Token
 program behaving to specification; and a reward present in the vault assets account before it is
@@ -393,19 +413,16 @@ booked, which the README describes as the design.
 
 **It is not a rounding effect.** Without a reward, a deposit followed at once by the redemption of
 the shares it minted pays no more than the deposit took: `redemption`:
-`rule_deposit_then_redeem_gives_no_profit_accounting_deposit` (VERIFIED in that component's round-1
-hand-over, on the same accounting functions). The excess comes only from the reward booked between
-the deposit and the redemption.
+`rule_deposit_then_redeem_gives_no_profit_accounting_deposit` (VERIFIED in that component's accepted
+round-2 hand-over, on the same accounting functions). The excess comes only from the reward booked
+between the deposit and the redemption.
 
-**Caveat that belongs with the finding:** in the shipped source the token CPIs are empty stubs, so
-the finding is about the vault's own bookkeeping (what it records it owes and pays) and about the
-amounts it hands its transfers, which is what the rules drive.
+### The three-handler rule (not in the module; not attempted in round 3)
 
-### The three-handler rule (not in the module)
-
-`rule_jit_deposit_cannot_capture_reward_handlers_pinned`, round-2 job 2, alone in its job: TIMEOUT
-at the 60-minute limit ("solving (splits attempted 41, 12 % proved, splitting depth 10 of 10); path
-count approx. 2^33; 3 nonlinear operations"). Body as submitted:
+`rule_jit_deposit_cannot_capture_reward_handlers_pinned`, round-2 job 2
+(https://prover.certora.com/output/60724/f7ef3c7363a94209885127e7c607bd1c?anonymousKey=33fae8e73f4db7b39a3b62ea2fcf1a8209dd8e34 ),
+alone in its job: TIMEOUT at the 60-minute limit ("solving (splits attempted 41, 12 % proved,
+splitting depth 10 of 10); path count approx. 2^33; 3 nonlinear operations"). Body as submitted:
 
 ```rust
 let account_array = crate::certora_handler_accounts!(process_deposit);   // 8 accounts
@@ -432,122 +449,99 @@ core::mem::forget(redeem_account_array);
 core::mem::forget(account_array);
 ```
 
-Every token balance was free, as the judge required. The exact-length array did not change the path
-count (2^33, as in round 1 on 16 accounts): the paths come from the three handlers, not from the
-array. As the judge prescribed for this outcome, the rule was removed; its general form
-(`vault_solvent`, outstanding shares, free deposit) was written, type-checked and not submitted,
-because the pinned one did not finish. The lever chosen after this timeout was the split above
-(recipe K17, "a proof that has to be split": one rule per step, meeting at a state), submitted once
-(job 4); all its rules have verdicts. Round 1's two timeouts of the same sequence (16-account array,
-25-minute limit) are in the job table of the round-1 commentary and are not this round's evidence.
+Every token balance was free. It also timed out twice in round 1 (16-account array, 25-minute
+limit). After the round-2 timeout the sequence was split per recipe K17 into the three handler-level
+rules above, which all have verdicts. The round-2 judge confirmed the timeout and asked for no
+further attempt; none was made in round 3. The property is therefore `partial`: not proven as one
+handler-level execution, because of the prover's time limit (job cited).
 
 ## Property `slash_only_by_slash_admin`
 
 Two rules on `crate::processor::process_slash` (accounts: 0 vault, 1 vault assets account,
-2 destination token account, 3 assets mint, 4 authority, 5 token program), kept verbatim from round 1
-except for the account array. **No assumption.** Both are stated success-implies, because the two
+2 destination token account, 3 assets mint, 4 authority, 5 token program), bodies verbatim since
+round 2 (judged for good). **No assumption.** Both are stated success-implies, because the two
 checks panic in the verified build.
 
 * `rule_slash_authority_is_signer`: `accounts[4].is_signer`, read before the call, holds whenever
-  the call succeeds.
+  the call succeeds. VERIFIED.
 * `rule_slash_authority_is_slash_admin`: `&vault.slash_admin == accounts[4].key`, evaluated before
   the call in place (the vault account's bytes against the key's memory, as
   `SlashContext::validate` compares them; no copy of a `Pubkey`), holds whenever the call succeeds.
+  VERIFIED.
 
-Both checks precede the derivation (`Signer::try_from` in `SlashContext::load`, the `require_eq!` on
-`slash_admin` first in `validate`), so both verdicts hold on the model's spurious successes as well
-as on the real ones. The vacuity check of these rules may be met by the spurious path alone; that
-the real success path of `process_slash` exists in the model is shown by
-`rule_slash_can_book_and_pay_a_nonzero_amount` (reached), which answers the judge's point 2.
+That a success of `process_slash` which actually slashes exists in the model is shown by
+`rule_slash_can_book_and_pay_a_nonzero_amount` (reached). Every success goes through the PDA check
+under the stand-in (Commentary C above).
 
-**Beside the verdicts (judge's Commentary 2):** "the vault" is account 0 as passed. `VaultInfo`
-checks neither the account's owner nor a discriminator (its comment says "owned by vault program /
-has discriminant" and the code checks neither). The rules establish that the signer is the
-`slash_admin` of whatever account 0 holds. That account 0 is a vault of this program is the
-`protocol` property `vault_account_owned_by_program`, whose rule for this handler,
-`rule_vault_owned_by_program_process_slash`, is VIOLATED in that component's round-1 hand-over.
+**Beside the verdicts:** "the vault" is account 0 as passed. `VaultInfo` checks neither the
+account's owner nor a discriminator (its comment says "owned by vault program / has discriminant"
+and the code checks neither). The rules establish that the signer is the `slash_admin` of whatever
+account 0 holds. That account 0 is a vault of this program is the `protocol` property
+`vault_account_owned_by_program`, whose rule for this handler,
+`rule_vault_owned_by_program_process_slash`, is VIOLATED (genuine issue) in that component's
+accepted round-2 hand-over.
 
 ## Property `slash_removes_exactly_the_amount`
 
-### The three strict handler-level rules (one per conjunct), no assumption, kept verbatim
+### The three strict handler-level rules (one per conjunct): all VERIFIED, as the property states
 
-* `rule_slash_assets_decrease_by_amount`: `post_assets + amount == pre_assets`. **VIOLATED**
-  (prover limitation).
-* `rule_slash_shares_unchanged`: `post_shares == pre_shares`. VERIFIED.
-* `rule_slash_destination_receives_amount`: when `accounts[2].key != accounts[1].key`,
-  `post_destination_balance == pre_destination_balance + amount`. **VIOLATED** (prover limitation).
+On `crate::processor::process_slash`, **no assumption**, bodies verbatim since round 2:
 
-The round-1 `expected_failures` entries were deleted before the round-2 run and the two rules re-run
-unchanged, as the judge's Blocking 3 asked. They are VIOLATED again. The counterexamples were read
-from scratch (round-2 job 1 and the last full job):
+* `rule_slash_assets_decrease_by_amount`: `post_assets + amount == pre_assets` (over `NativeInt`).
+* `rule_slash_shares_unchanged`: `post_shares == pre_shares`.
+* `rule_slash_destination_receives_amount`: when `accounts[2].key != accounts[1].key` (the
+  property's own exclusion, "when the destination is not the vault assets account", as a difference
+  of account keys), `post_destination_balance == pre_destination_balance + amount` (over
+  `NativeInt`).
 
-* `rule_slash_assets_decrease_by_amount`: `pre_assets` 227, `amount` 1, `post_assets` 227 (job 1:
-  23813, 1, 23813). Call trace: `process_slash` → `SlashContext::load` → `SlashContext::validate` →
-  `CVT_nondet_u64: '0'`, then the post-state read.
-* `rule_slash_destination_receives_amount`: destination key different from the vault assets
-  account's (`destination_is_vault_assets_account: 0`), `pre_destination_balance` 9083, `amount` 1,
-  `post_destination_balance` 9083 (job 1: 7977, 1, 7977). Same trace; the transfer stand-in's log
-  line ("transferring assets from vault") is absent.
+Round 3, step 1 (round-3 job 1, module unchanged from round 2): the three rules and the witness
+were submitted alone; all four VERIFIED, none SANITY_FAILED. The two rules that were VIOLATED in
+round 2 only through the model's false success (history above) verify now that a failed derivation
+is pruned. Following the judge's outcome V: the two weaker companion rules
+(`rule_slash_assets_unchanged_or_decrease_by_amount`,
+`rule_slash_books_and_pays_amount_or_changes_nothing`) are deleted (the strict rules imply them),
+both `prover limitation` markings are deleted, and the `partial` entry of this property is deleted.
+The last full job confirms the three verdicts on the module as handed over.
 
-Both are the spurious success described in "The model's spurious success" above: the derivation
-stand-in took its `Err` branch and `process_slash` read as a success, having done nothing. The
-program cannot do that (a failed derivation returns `Err`; every path past `SlashContext::load`
-calls `vault_process_slash` and then the transfer). So both rules are marked expected-to-fail
-**prover limitation**, never a finding; no guard of the program is missing here. They cannot be
-repaired inside this module: from the rule, the spurious success is indistinguishable from a
-successful slash of 0, so an assumption that excludes it would assume the property's conclusion; the
-remedy is in the shared stand-in or the program's `certora` build (see "Requests for the barrier").
-The rules are kept exactly as the property states them.
+No `mul_div` is on the path of `process_slash`, so no zero divisor. The destination verdict is
+about the build with the transfer stand-in (the shipped transfer is an empty stub): it establishes
+the amount and the accounts `process_slash` hands its token transfer.
 
-### What is established beside the two strict rules
+### Rules beside the strict ones
 
-These stand beside the strict rules, not in their place; `partial` says what they leave open.
-
-* `rule_slash_assets_unchanged_or_decrease_by_amount` (`crate::processor::process_slash`, no
-  assumption, VERIFIED; verbatim from round 1): after a success the recorded assets are either what
-  they were or lower by exactly `amount`. Weaker than the property: it does not say that a
-  successful slash of a non-zero amount changes anything.
-* `rule_slash_books_and_pays_amount_or_changes_nothing` (`crate::processor::process_slash`, no
-  assumption, VERIFIED; new, it replaces round 1's `rule_slash_destination_unchanged_or_receives_amount`,
-  which it implies): when the destination's key is not the vault assets account's, EITHER the
-  recorded assets and the destination's balance are both unchanged, OR the recorded assets are
-  lower by exactly `amount` and the destination's balance is higher by exactly `amount`. So no
-  success books a decrease without paying the destination the same amount, and none pays without
-  booking. Weaker than the property only in its first alternative.
 * `rule_slash_can_book_and_pay_a_nonzero_amount` (`crate::processor::process_slash`, no assumption,
-  a `satisfy` rule, reached; new): some successful `process_slash` with `amount > 0` and a
-  destination that is not the vault assets account lowers the recorded assets and raises the
-  destination's balance. How to read VERIFIED: one such execution exists in the model, so the path
-  through `vault_process_slash` and the transfer is reachable; it is not a statement about every
-  success. The witness goes through `check_vault` with the PDA stand-in (a success for some derived
-  address).
+  a `satisfy` rule, reached): some successful `process_slash` with `amount > 0` and a destination
+  that is not the vault assets account lowers the recorded assets and raises the destination's
+  balance. Why it is kept: a successful slash of `amount` 0 changes nothing and satisfies every
+  other `process_slash` rule, so their vacuity check alone does not show that a slash of a non-zero
+  amount succeeds in the model; this witness shows one does. How to read VERIFIED: one such
+  execution exists; it is not a statement about every success. The witness goes through
+  `check_vault` with the PDA stand-in (a success for some derived address, not shown for the
+  canonical one) and through the transfer stand-in (no owner or authority check).
 * `rule_slash_accounting_assets_decrease_by_amount` (`crate::operations::vault_process_slash` on one
   `Vault` in fresh heap memory, no assumption, VERIFIED): a success decreases the recorded assets by
-  exactly `amount`.
+  exactly `amount`. Supporting rule with a declared subject.
 * `rule_slash_accounting_transfers_exactly_amount` (`crate::operations::vault_process_slash`, no
   assumption, VERIFIED): `VaultEffect::assets_to_user`, the only amount `process_slash` passes to
-  its token transfer, is exactly `amount`.
+  its token transfer, is exactly `amount`. Supporting rule with a declared subject.
 
 What the two accounting rules cost (recipe K7): `process_slash`'s account validation, its signer and
-`slash_admin` checks and its token transfer are outside them.
+`slash_admin` checks and its token transfer are outside them. They are no longer needed to carry
+the property (the handler-level rules do); they are kept as the judge prescribed.
 
-**Not established by any rule:** that EVERY successful `process_slash` of a non-zero amount
-decreases the recorded assets and credits the destination. In the program this follows from the code;
-in the model the spurious success stands in the way of proving it.
-
-**Beside the verdicts (judge's Commentary 3):** "the vault assets account" is account 1 as passed.
-`SlashContext` ties it to the vault only through the PDA check, which the stand-in accepts or
-refuses for any account, so no rule here shows that the source of the transfer is the vault's
-recorded assets account: that is `protocol`: `rule_own_accounts_process_slash_vault_assets`
-(VIOLATED in that component's round-1 hand-over). The case the property excludes, a destination
-equal to the vault assets account, is not harmless and is reported elsewhere: the recorded assets
-fall and no token moves (`protocol`: `rule_assets_track_tokens_process_slash`, VIOLATED in its
-round-1 hand-over). The destination verdicts are about the build with the transfer stand-in; the
-shipped transfer is an empty stub.
+**Beside the verdicts (judge's Commentary C):** "the vault assets account" is account 1 as passed.
+`SlashContext` ties it to the vault only through the PDA check, which under the stand-in accepts or
+refuses any account, so no rule here shows that the source of the transfer is the vault's recorded
+assets account: that is `protocol`: `rule_own_accounts_process_slash_vault_assets` (VIOLATED there,
+marked `prover limitation`: unprovable under the PDA stand-in, not shown to be a defect; accepted
+round-2 hand-over). The case the property excludes, a destination equal to the vault assets
+account, is not harmless and is reported elsewhere: the recorded assets fall and no token moves
+(`protocol`: `rule_assets_track_tokens_process_slash`, VIOLATED, genuine issue, accepted round-2
+hand-over).
 
 ## Functions the prover treated as external
 
-Printed by `wait` for every job of this module, the same four as in round 1 and as for
+Printed by `wait` for both round-3 jobs, the same four as in rounds 1 and 2 and as for
 `invariant_rules`:
 
 * `alloc::rc::Rc<T,A>::drop_slow_0`, `alloc::rc::Rc<T,A>::drop_slow_1`
@@ -559,96 +553,60 @@ writes nothing, so the `Rc` counts are not decremented in the model. No rule rea
 none of these functions writes account data. The handler's `RefMut<Vault>` and the token models'
 `borrow_mut`s are released by code the prover analyzed: the rules' post-state reads
 (`try_borrow_data().unwrap()`, the accessor's `borrow_mut`) would otherwise panic on every path and
-the vacuity check would report SANITY_FAILED, which it did for no rule (judge's Commentary 7).
+the vacuity check would report SANITY_FAILED, which it did for no rule.
 
 ## Summaries and stand-ins
 
-No summary was written by this module, and after the barrier no verdict here depends on the
-setup-provided summary of `Pubkey::create_program_address` (the two derivations are `mock_fn`
-stand-ins, `invariants/pda.rs`, cost stated above). The stand-ins on the rules' paths are the shared
-ones: the token CPIs (`invariants/cpi.rs`) and the two derivations (`invariants/pda.rs`).
+No summary was written by this module. The job's conf carries only the setup's summaries file
+(`programs/vault/src/certora/envs/cvlr_summaries_vault_maintenance.txt`), and
+`Pubkey::create_program_address`, which it summarizes, is not reached from the program (the two
+derivations are `mock_fn` stand-ins). The stand-ins on the rules' paths are the shared ones: the
+token CPIs (`invariants/cpi.rs`) and the two derivations (`invariants/pda.rs`), costs stated above.
 
-## Rebuttals to the round-1 judge
+## What round 3 did with the round-2 judge's verdict, item by item
 
-1. **"The barrier invalidates both markings: the summary they rest on is no longer reached", "I
-   expect all three [strict slash rules] to VERIFY in round 2", "Round 2 settles it (the spurious
-   path is gone)" (points 2, 8, the `slash_removes_exactly_the_amount` section, Blocking 3).**
-   The old summary is indeed no longer reached, and the old `reason` is not reused. But the spurious
-   path is not gone, and two of the three strict rules are VIOLATED on the new build. Hard evidence:
-   round-2 job 1
-   (https://prover.certora.com/output/60724/cf161e28721a4fbf9366f5b2fe7fc4b1?anonymousKey=cc32ef679ad26ce0388f87f0d84050e2b4c55620 )
-   and the last full job, both with counterexamples whose trace shows the new stand-in's `Err`
-   branch (`CVT_nondet_u64: '0'` inside `SlashContext::validate`) followed by an unchanged state
-   for `amount` 1; the probe of round-2 job 3
-   (https://prover.certora.com/output/60724/ad885ccedc814f54b0d029726f0cfd01?anonymousKey=439e79bbc63bc867aaf9b49445a129049c12ad1f ,
-   `probe_pda_derivation_error_reads_as_error` VIOLATED with `reads_as_error: 0`); the disassembly
-   quoted above. The round-1 diagnosis this expectation was built on was mine and was incomplete: it
-   put the fault in the summary's malformed error byte, while the well-formed
-   `Err(PubkeyError::InvalidSeeds)` shows the same behaviour.
-   Consequences taken, following Blocking 3's own "if either is still VIOLATED" branch: the
-   counterexamples were read from scratch; the markings carry the new reason; the weaker companion
-   rules stay (one verbatim, one replaced by a stronger joint rule), with a `partial` entry; the two
-   comment blocks in the module were rewritten for the new cause, not deleted.
-2. **Blocking 1 (the handler-level rule of the whole sequence).** Not a rebuttal of the point: the
-   rule was re-added as specified and submitted alone, and it timed out at 60 minutes (job 2), so
-   the judge's "if it times out again" branch applies and the rule was removed. What goes beyond
-   that branch is the split of the sequence into handler-level rules that do finish; the point's aim
-   (a rule in which the vault assets account's balance exists before the deposit) is met by
-   `rule_jit_unbooked_reward_can_be_booked_right_after_a_deposit` and
-   `rule_jit_reward_booked_after_deposit_was_held_before_it`, with the gap stated in `partial`.
+| item | done |
+|---|---|
+| Blocking 1, step 1 (module unchanged, one `--rule` job on the three strict slash rules and the witness) | Round-3 job 1: four VERIFIED, no SANITY_FAILED. Outcome V. |
+| Outcome V: delete the two companions, both markings, the slash `partial` entry | Done (module, `property_rules`, `expected_failures`, `partial`). |
+| Outcome V: fifteen rule bodies verbatim | Checked mechanically: each `#[rule] pub fn ... { ... }` of the round-3 module is byte-identical to the round-2 module's (git HEAD); two removed, none added, none changed. |
+| Outcome V: comment edits | The block "Why two strict rules are VIOLATED in this build" is deleted; "Then rules that stand BESIDE ..." reworded to what remains; the doc comments of the witness, of the lemma and of the reachability rule no longer mention the model's spurious success and give the reason that holds without it; the `SelfTransfer` sentence is replaced (T2). |
+| Step 2: last job a full run, every rule a verdict | Round-3 job 2: 15 of 15 with a verdict. |
+| T1 | `partial` and the pinned redemption rule's `reason` say what the reachability witness goes through. |
+| T2 | `partial` states the equal-keys exclusion of the lemma and why; the `SelfTransfer` claim is removed from the module's doc comment and from both places in the commentary. |
+| T3 | `partial` and both markings cite the round-3 full job where they quote a verdict or a counterexample of this module (the pinned redemption counterexample is now 5 → 27). The timeout of the three-handler rule keeps its own job (round-2 job 2). |
+| T4 | Other components' statuses are the ones of their accepted round-2 hand-overs, unchanged in their status files after the re-run on the round-3 `pda.rs`; both job links given. `fee_deposits` (ACCEPTED by its round-2 judge) is not cited: no rule of it carries a part of this unit's properties. |
+| Commentary A, B, C, D | A: at the pinned redemption rule and in the finding's table. B: "The finding's stated limits". C: in "What every handler-level verdict rests on" and at both slash properties. D: section "History". |
 
-## Jobs (round 2)
+## Jobs
+
+Round 3:
 
 | # | kind | rules | link | outcome |
 |---|---|---|---|---|
-| 1 | `--rule` | the 3 `update_reward` rules, the accounting sequence rule, the 2 authority rules, the 3 strict `slash` rules, the 2 `vault_process_slash` rules (11) | https://prover.certora.com/output/60724/cf161e28721a4fbf9366f5b2fe7fc4b1?anonymousKey=cc32ef679ad26ce0388f87f0d84050e2b4c55620 | 8 VERIFIED, 3 VIOLATED (the accounting sequence rule; `rule_slash_assets_decrease_by_amount`, `rule_slash_destination_receives_amount`; slash counterexamples read) |
-| 2 | `--rule` | `rule_jit_deposit_cannot_capture_reward_handlers_pinned` alone | https://prover.certora.com/output/60724/f7ef3c7363a94209885127e7c607bd1c?anonymousKey=33fae8e73f4db7b39a3b62ea2fcf1a8209dd8e34 | TIMEOUT at the 60-minute limit; rule removed |
-| 3 | `--rule` | 2 diagnostics of the model, `rule_slash_assets_unchanged_or_decrease_by_amount`, `rule_slash_books_and_pays_amount_or_changes_nothing`, `rule_slash_can_book_and_pay_a_nonzero_amount` | https://prover.certora.com/output/60724/ad885ccedc814f54b0d029726f0cfd01?anonymousKey=439e79bbc63bc867aaf9b49445a129049c12ad1f | `probe_pda_derivation_error_reads_as_error` VIOLATED (counterexample read), `probe_pubkey_error_conversion_is_exact` VERIFIED (uninformative, see above), 3 VERIFIED; both diagnostics removed afterwards |
-| 4 | `--rule` | the split sequence: `rule_jit_reward_booked_after_deposit_was_held_before_it`, its pinned copy, `rule_jit_unbooked_reward_can_be_booked_right_after_a_deposit`, `rule_jit_redeem_after_booking_pays_no_more_than_the_deposit_took_pinned` | https://prover.certora.com/output/60724/704859762c95452b9dfcff961fab4960?anonymousKey=ed27a76d15b005947fcae74033f62edd5ed8a833 | 3 VERIFIED, 1 VIOLATED (the redemption rule; counterexample read); the pinned copy removed afterwards as implied |
-| 5 | **full run** | all 17 rules of the module as handed over (sha256 above) | https://prover.certora.com/output/60724/84d283deec0f4cfca560af67770a76cc?anonymousKey=1fe855ab2fbc2e52e1c64ed3935eb493a5821826 | 13 VERIFIED, 4 VIOLATED (the four expected failures; all four counterexamples read); no TIMEOUT, no SANITY_FAILED |
+| 1 | `--rule` | `rule_slash_assets_decrease_by_amount`, `rule_slash_shares_unchanged`, `rule_slash_destination_receives_amount`, `rule_slash_can_book_and_pay_a_nonzero_amount`, on the UNCHANGED round-2 module (sha256 `6f53f1887eefc89e11098531b55aaba501e73d662ba7395a199fadc2204365ca`; binary `.certora_internal/26_12_22_04_07_15_7067175bcb/certora_vault.so`, sha256 `728acc09278a014a95e26e78e8d8a32e72d93b09ddb271093d9169fdfcd64351`) | https://prover.certora.com/output/60724/fa564fecdfa94431a513f5d10e649101?anonymousKey=c3449ef23200de3dab0b8e1ea9eb71a29a741e13 | 4 VERIFIED; no SANITY_FAILED, no TIMEOUT (finished within one 8-minute wait) |
+| 2 | **full run** | all 15 rules of the module as handed over (sha256 `800960cf...` above) | https://prover.certora.com/output/60724/b978442bd04946f0ae90e7d27ea2327a?anonymousKey=79e74456fb5ec387d5019ac8d93f40f248a1963e | 13 VERIFIED, 2 VIOLATED (the two expected failures; both counterexamples read); no TIMEOUT, no SANITY_FAILED |
 
-Used in round 2: **5 jobs of 8, 88 prover minutes of 480** (as counted by `prover-cli --budget`: the
-unit stood at 5 jobs / 96 minutes before round 2 and at 10 jobs / 184 minutes after job 5; job 2
-accounts for 60 of the 88). One full run of the two allowed; the last job is the full run, and the
-module was not edited after it. The sequence property used 2 `--rule` jobs (jobs 2 and 4), a quarter
-of the job allowance: job 2's 60 minutes and job 4's few (it finished within one 8-minute wait). No `--unsat-core` job was needed (no rule was
-SANITY_FAILED).
+Used in round 3: **2 jobs of 4, 15 prover minutes of 240** (as counted by `prover-cli --budget`: the
+unit stood at 10 jobs / 184 minutes before round 3 and at 12 jobs / 199 minutes after job 2). One
+full run of the two allowed; the last job is the full run, and the module was not edited after it
+was submitted. No `--unsat-core` job was needed (no rule was SANITY_FAILED).
+
+Earlier jobs this commentary cites:
+
+| job | link | outcome |
+|---|---|---|
+| round-2 job 1 (`--rule`, 11 rules) | https://prover.certora.com/output/60724/cf161e28721a4fbf9366f5b2fe7fc4b1?anonymousKey=cc32ef679ad26ce0388f87f0d84050e2b4c55620 | 8 VERIFIED, 3 VIOLATED (the accounting sequence rule; the two strict slash rules through the false success) |
+| round-2 job 2 (`--rule`, the three-handler rule alone) | https://prover.certora.com/output/60724/f7ef3c7363a94209885127e7c607bd1c?anonymousKey=33fae8e73f4db7b39a3b62ea2fcf1a8209dd8e34 | TIMEOUT at the 60-minute limit |
+| round-2 job 3 (`--rule`, two diagnostics of the model and three slash rules) | https://prover.certora.com/output/60724/ad885ccedc814f54b0d029726f0cfd01?anonymousKey=439e79bbc63bc867aaf9b49445a129049c12ad1f | `probe_pda_derivation_error_reads_as_error` VIOLATED; 4 VERIFIED |
+| round-2 job 4 (`--rule`, the split sequence) | https://prover.certora.com/output/60724/704859762c95452b9dfcff961fab4960?anonymousKey=ed27a76d15b005947fcae74033f62edd5ed8a833 | 3 VERIFIED, 1 VIOLATED (the pinned redemption rule) |
+| round-2 job 5 (full run, 17 rules) | https://prover.certora.com/output/60724/84d283deec0f4cfca560af67770a76cc?anonymousKey=1fe855ab2fbc2e52e1c64ed3935eb493a5821826 | 13 VERIFIED, 4 VIOLATED (two genuine, two through the false success) |
+
+The unit's total over the three rounds: 12 jobs, 199 prover minutes.
 
 ## Requests for the barrier
 
-1. **A failed PDA derivation must not travel through `?` in the verified build.** The well-formed
-   stand-in of `invariants/pda.rs` still lets `process_slash`, `process_deposit` and
-   `process_deposit_exact` read as succeeding from a validation that did nothing (analysis and
-   evidence in "The model's spurious success" above). Either of these removes it:
-   * in `invariants/pda.rs`, make the failing branch of `arbitrary_derivation` diverge instead of
-     returning `Err` (`panic!()`, or `cvlr_assume!(false)`): a failed derivation makes the handler
-     fail, which the runtime reverts, so pruning it is what every `require*!` of the verified build
-     already does; or
-   * an `early_panic`-style edit, gated on `certora`, of `VaultAssetsAccount::check_vault` and
-     `VaultSharesMint::check_vault` (`.unwrap()` in place of `?` on the derivation).
-   Cost of either: a rule of the form "a failed derivation returns `Err`" would be vacuous (none
-   exists in this module; `check_vault`'s key comparison already panics). With it,
-   `rule_slash_assets_decrease_by_amount` and `rule_slash_destination_receives_amount` should be
-   re-run unchanged (they are the property as stated); if they verify, their two markings, the
-   `partial` entry of `slash_removes_exactly_the_amount`,
-   `rule_slash_assets_unchanged_or_decrease_by_amount` and
-   `rule_slash_books_and_pays_amount_or_changes_nothing` (then implied) go, and the
-   `shares_after_deposit != pre_shares` guard of
-   `rule_jit_reward_booked_after_deposit_was_held_before_it` becomes unnecessary.
-   Not separated, and worth one probe at the barrier if the cause matters beyond these handlers:
-   whether the prover leaves unconstrained the error byte read back from the stack or the table load
-   from `.rodata`. If it is the table load, any `?` that converts an error through a compiled
-   lookup table is affected in the same way (`VaultError` → `ProgramError::Custom(e as u32)` is not
-   a table and reads correctly: the `update_reward` rules would fail otherwise).
-2. **Heads-up for the other components (no action asked of this module).** Until request 1 is
-   granted, in every handler whose context calls `check_vault` (`process_slash`; `process_deposit`
-   and `process_deposit_exact`, two derivations each): a handler-level rule that asserts "a success
-   moved something" can be VIOLATED for this reason alone (trace ending in the context's `validate`
-   with `CVT_nondet_u64: '0'` and no CPI log line); the vacuity check of a VERIFIED rule can be met
-   by the spurious path alone; and a reachability probe `cvlr_satisfy!(result.is_ok())` through one
-   of these handlers can be reached by it, so it is a witness only if its `satisfy` requires an
-   effect of the real path. The `vault_solvent` steps are unaffected (a no-op preserves the
-   invariant), but their vacuity verdicts for `process_deposit`, `process_deposit_exact` and
-   `process_slash` are subject to the second remark.
-3. No new shared invariant is requested. Nothing further is requested for the three-handler form of
-   the sequence.
+None. Round-2 request 1 (a failed PDA derivation must not travel through `?` in the verified build)
+was granted at the barrier after round 2 and did what it was asked for. No new shared invariant, no
+change to the program's source or to a stand-in is requested. Nothing further is requested for the
+three-handler form of the sequence.

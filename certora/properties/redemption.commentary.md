@@ -495,3 +495,18 @@ was VIOLATED).
    its token side on the deposit legs, on five rules of the `deposits` module named in
    `status.json`. If that module's round-2 review renames or drops one of them, this property's
    `partial` text has to follow.
+
+
+## Orchestrator note (barrier after round 2)
+
+After this module's round-2 full run (https://prover.certora.com/output/60724/77508f55ef044f4993bfa389e270ddc3?anonymousKey=780dfbfab8c1548e73cfed03dc430f5dbc31b107) and its judge's ACCEPT, the barrier changed one shared
+file: `invariants/pda.rs` now returns only `Ok(arbitrary address)` (see its header and the last
+entry of `certora/analysis/source_edits.json`). The module itself is unchanged. It was re-run in
+full against the new shared code:
+
+https://prover.certora.com/output/60724/05e5d164c46f46e884d5121bacb4e717?anonymousKey=5d0490cbfa1d4de4631a82dff931015dbbe3eeef
+
+FINISHED; every rule has the same verdict as in the round-2 full run (compared rule by rule:
+22 rules, no difference). `status.json` records this job as `last_full_job`. Where the
+text above says a witness or a check "crosses the PDA stand-in", read the stand-in as it is now:
+it returns an arbitrary address and never fails.

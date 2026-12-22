@@ -34,5 +34,14 @@
     "phase": "6, barrier after round 1 (protocol judge, point 12)",
     "reason": "The cvlr-solana transfer model makes its insufficient-funds check only when source and destination keys differ; the Token program makes it for a self-transfer too. Round-1 counterexamples of the self-transfer cases had a source balance below the amount, a state the chain refuses.",
     "cost_to_verdicts": "None: an execution the Token program would refuse is pruned, as it already was for distinct keys."
+  },
+  {
+    "file": "programs/vault/src/certora/specs/invariants/pda.rs (shared harness, not program source)",
+    "edit": "the PDA-derivation stand-in returns only `Ok(arbitrary address)`; its nondeterministic `Err(PubkeyError::InvalidSeeds)` branch was removed",
+    "gate": "certora",
+    "component": "all (requested by vault_maintenance in round 2; its round-2 judge agreed)",
+    "phase": "6, barrier after round 2",
+    "reason": "With the `Err` branch, the false success of round 1 survived: the `ProgramError` that the program's `?` builds from a `PubkeyError` is loaded from a 3-entry .rodata table which the prover leaves unconstrained, so the error could read back as `Ok(())` and `SlashContext::validate` / `DepositContext::validate` returned 'successfully' having done nothing (vault_maintenance round-2 jobs cf161e28721a4fbf9366f5b2fe7fc4b1, ad885ccedc814f54b0d029726f0cfd01, 84d283deec0f4cfca560af67770a76cc).",
+    "cost_to_verdicts": "A failed PDA derivation is no longer an execution of the verified build. In the program it returns Err and the instruction reverts, so no success of the program is lost and success-implies rules are unaffected; a rule of the form 'the handler returns Err when the derivation fails' could not be stated (none is). Every unit was re-run in full after this edit."
   }
 ]

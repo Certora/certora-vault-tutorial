@@ -117,7 +117,7 @@
     "optimistic_loop": null
   },
   "last_full_job": {
-    "link": "https://prover.certora.com/output/60724/edc3ca5aa423472ea23125333430db49?anonymousKey=6061db695f9c9d07d2d2d35b65d8b5d537a04c55",
+    "link": "https://prover.certora.com/output/60724/cf73f3d315f6481f914da4deeb6e3aa3?anonymousKey=b05c07d59bf93e0e91ac243cdd31f7d9cc8ee1b2",
     "verdicts": {
       "rule_control_accounting_can_succeed_empty_vault": "VERIFIED",
       "rule_control_accounting_can_succeed_with_shares": "VERIFIED",

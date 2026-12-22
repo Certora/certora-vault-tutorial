@@ -558,3 +558,18 @@ are none.
 2. **No new shared invariant is needed.** The only pre-state assumption beyond the properties' own text is
    `vault_solvent`; the distinct-source assumption of the three companion rules is declared as a narrowing of
    those rules, not as a fact about the program.
+
+
+## Orchestrator note (barrier after round 2)
+
+After this module's round-2 full run (https://prover.certora.com/output/60724/edc3ca5aa423472ea23125333430db49?anonymousKey=6061db695f9c9d07d2d2d35b65d8b5d537a04c55) and its judge's ACCEPT, the barrier changed one shared
+file: `invariants/pda.rs` now returns only `Ok(arbitrary address)` (see its header and the last
+entry of `certora/analysis/source_edits.json`). The module itself is unchanged. It was re-run in
+full against the new shared code:
+
+https://prover.certora.com/output/60724/cf73f3d315f6481f914da4deeb6e3aa3?anonymousKey=b05c07d59bf93e0e91ac243cdd31f7d9cc8ee1b2
+
+FINISHED; every rule has the same verdict as in the round-2 full run (compared rule by rule:
+44 rules, no difference). `status.json` records this job as `last_full_job`. Where the
+text above says a witness or a check "crosses the PDA stand-in", read the stand-in as it is now:
+it returns an arbitrary address and never fails.

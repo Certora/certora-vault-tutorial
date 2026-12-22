@@ -1,0 +1,140 @@
+# Generator brief: component `vault_maintenance`, round 3
+
+You are the GENERATOR for one rule module in a Certora Solana Prover (CVLR) formal-verification run. You write rules, run the cloud prover, and iterate. You do not review your own work afterwards, and you cannot spawn sub-agents. Other generators are working on other modules of the same crate at the same time.
+
+
+## ROUND 3 (the LAST round for this unit): read this section first
+- Your round-2 module, status and commentary are on disk. The round-2 judge's verdict is `/home/user/certora-vault-tutorial/certora/properties/vault_maintenance.judge-round2.md`: read it IN FULL. It is a narrow REJECT: it settles everything except the arrangement of `slash_removes_exactly_the_amount`, and prescribes round 3 step by step (its "Round 3" plan, the three outcomes, and text edits T1-T4 and commentary notes A-D). Follow that plan exactly. The rules it says are judged for good keep their bodies VERBATIM (the 3 `update_reward` rules, the 2 `slash_only_by_slash_admin` rules, all 4 just-in-time rules); change only what the plan and the text edits say.
+- What changed at the barrier (your request 1, which the judge endorsed): `invariants/pda.rs` now returns ONLY `Ok(arbitrary address)`; the failing branch is gone (read the file's header for why). `source_edits.json` has the entry. So the false success of `process_slash` through `SlashContext::validate` should no longer exist. The transfer funds check in `invariants/cpi.rs`, `crate::certora_handler_accounts!` and the 60-minute job limit are as in round 2.
+- `vault_solvent` is being re-run on this shared code by the orchestrator: job https://prover.certora.com/output/60724/5347e7b11e7f4b5a9689d2b68e13b614?anonymousKey=3a00539623345cb8cfcf5c1dbc9519b8bb5ae874 . Read its outcome once with `$C wait '<that link>' --for 1` before you hand over and cite it; if it is still RUNNING or a step is not VERIFIED, say so at the top of your commentary.
+- Step 1 (as the judge prescribes): with the module UNCHANGED, one `--rule` job on the three strict slash rules plus `rule_slash_can_book_and_pay_a_nonzero_amount`. Step 2: apply the outcome the judge describes for what you see (they verify: delete the two weaker companions, both markings and the slash `partial` entry; same no-op shape: keep all rules and rewrite the markings from the new counterexample; a different shape: read it from scratch and flag it at the top of the commentary), apply text edits T1-T4 and notes A-D, then the final FULL run (no `--rule`) of the module exactly as handed over, which must give every rule a verdict. Record the module's sha256 beside it.
+- Allowance: 4 prover jobs and 240 prover minutes. Do NOT re-attempt the three-handler sequence rule (the judge confirmed its 60-minute timeout and asks for no further attempt).
+- Rewrite `status.json` and the commentary for the round-3 module; no stale round-2 text. Other units' final statuses for T3/T4: `deposits`, `redemption` and `protocol` were ACCEPTED by their round-2 judges (`certora/properties/<unit>.judge-round2.md`) and are being re-run unchanged against the new `pda.rs`; `fee_deposits` is being judged.
+- As the very LAST step create `/home/user/certora-vault-tutorial/certora/properties/vault_maintenance.done-round3`.
+
+## Project
+- Project root (Cargo workspace): /home/user/certora-vault-tutorial
+- Program crate: /home/user/certora-vault-tutorial/programs/vault (package `certora_vault_tutorial`, lib `certora_vault`): a native solana-program 1.18 tokenized vault (ERC-4626 style). Read ALL of `programs/vault/src/{lib.rs,state.rs,errors.rs,utils/*.rs,operations/*.rs,processor/*.rs,loaders/*.rs}` first (about 1000 lines). `processor/collect_fee.rs` is NOT declared in `processor/mod.rs` and is not in the build. There is no entrypoint or dispatcher: the instruction handlers are the `crate::processor::process_*` functions.
+- Design document: /home/user/certora-vault-tutorial/README.md.
+- Your component's handlers: process_update_reward, process_slash.
+- YOUR files, the only ones you may create or edit:
+  - `programs/vault/src/certora/specs/vault_maintenance.rs` (your round-1 module is there; compiled with `--features certora,certora_unit_vault_maintenance`)
+  - `programs/vault/src/certora/summaries/vault_maintenance.txt` (only if a points-to summary is needed)
+  - `certora/properties/vault_maintenance.status.json`, `certora/properties/vault_maintenance.commentary.md`, `certora/properties/vault_maintenance.done-round3`
+- Everything else is READ-ONLY for you: the program source, `Cargo.toml`s, `src/certora/mod.rs`, `src/certora/specs/mod.rs`, `src/certora/specs/invariants.rs` and `invariants/*.rs`, `invariant_rules.rs`, every other component's module and files. Never delete a directory or a file you did not create. If you need a change outside your files (a new shared invariant, a shared helper, a change to the program's source or to a CPI stand-in), write it under "Requests for the barrier" in your commentary and carry on without it.
+- IGNORE the tutorial's old hand-written harness (`programs/vault/src/certora/specs/{base.rs,base_processor.rs,utils_math.rs,access_control/,fees/,inflation_attack/,integrity/,no_dilution/,solvency/,vault_consistency/}`, `certora/mocks`, `certora/confs`, `certora/nondet.rs`, `certora/log.rs`): it is no longer compiled. Derive your rules from the property text below, not from it.
+
+## Shared harness (already proved / provided)
+- `crate::certora::specs::invariants::vault_solvent(&Vault) -> bool` (`shares <= assets`). It is a PROVED shared invariant: its seven step rules (`rule_vault_solvent_process_deposit`, `_process_deposit_exact`, `_process_deposit_with_fee`, `_process_deposit_with_fee_exact`, `_process_redeem_shares`, `_process_update_reward`, `_process_slash`, in `invariant_rules.rs`) are all VERIFIED and a judge accepted them. There is no base case (no instruction creates a Vault). You may `cvlr_assume!(vault_solvent(&vault))` on a rule's PRE-state where the property needs a solvent vault, and your commentary must name those step rules as what is behind the assumption. Never restate it locally. It is the ONLY proved shared invariant: any other pre-state assumption is either stated by the property's own text (then say so), or a bare assumption you must justify as `invariants.md` says (what, why the program cannot violate it, what the property no longer covers), or a request for a new invariant.
+- `crate::certora::specs::invariants::support::vault_of(&AccountInfo) -> core::cell::Ref<Vault>`: views the vault account's bytes in place exactly as the program's `VaultInfo::get` does. Copy scalars (and `Pubkey`s) out inside a block and drop the `Ref` BEFORE calling a handler (the handler borrows the data mutably).
+- `invariants/support.rs` also has `impl Nondet for Vault` (every field unconstrained), and `CvlrLog` for `Vault`, `VaultEffect`, `VaultError`. Do not repeat these impls (E0119).
+- `invariants/cpi.rs`: the token-CPI stand-ins. The program's `processor/spl_token_utils.rs` functions are EMPTY STUBS in the shipped source; under feature `certora`, `cvlr::mock_fn` replaces each with the stand-in, built on the cvlr-solana 0.4.7 token models (`~/.cargo/registry/src/*/cvlr-solana-0.4.7/src/token.rs`, read it). The models move amounts in the token accounts' data and the mint supply; they perform NONE of the Token program's checks (owner, authority and signer, mint match); a transfer between two accounts with EQUAL KEYS is a no-op; an insufficient source balance is assumed away (the path is dropped). Read a token balance with `cvlr_solana::token::spl_token_account_get_amount(&accounts[i])` and a mint supply with `cvlr_solana::token::spl_mint_get_supply(&accounts[i])` (each takes a temporary mutable borrow of that account's data).
+- READ `/home/user/certora-vault-tutorial/certora/properties/invariant_rules.commentary.md`, sections "What the verdicts rest on" and "Reusable harness pattern": it has the exact account-building code that verified (`Box::new(cvlr_deserialize_nondet_accounts())`, `core::mem::forget(account_array)` as the last line, `$op;` in macros), the account-position table for every handler, and the pitfalls. Also read `programs/vault/src/certora/specs/invariant_rules.rs`.
+
+## Facts about the verified build (established in Phase 5; verify against the source if you rely on them)
+- The program's `require!`/`require_*!` macros `panic!()` under feature `certora` (`utils/guards.rs`); a panicking or `Err` path is pruned. So a rejection is stated success-implies (call, `.unwrap()`, assert what success guarantees); an `is_err()` assertion is vacuous for a check that panics.
+- `mul_div_floor`/`mul_div_ceil` are the program's own `math_certora` versions (`cvlr::mathint::NativeInt::muldiv`/`muldiv_ceil`). They agree with the native versions for a non-zero divisor. On a ZERO divisor `NativeInt::muldiv` returns 0 where native `mul_div_floor` returns `Err(MathOverflow)`: with a solvent vault this is reachable only in `convert_shares_to_assets` on a vault with `shares == 0 < assets`. If a counterexample or a reached probe goes through a zero divisor, the native program would have failed there: that is a difference of the verified build, not a behaviour of the deployed program. Say so wherever a verdict touches that state.
+- `cvlr_deserialize_nondet_accounts()` gives 16 accounts in disjoint memory whose KEYS may coincide. "The same account passed twice" therefore shows up only as equal keys (which the token model treats as a self-transfer no-op), never as shared data.
+- The program's two PDA derivations (`crate::state::create_vault_assets_account_address`, `create_vault_shares_mint_address`) are replaced by the stand-ins of `invariants/pda.rs` (read it): each call returns `Ok` of an arbitrary address (a failed derivation is a reverting path and is pruned). So the PDA checks in `DepositContext`/`SlashContext` (`check_vault`) still accept or refuse any account, but a handler can no longer read as succeeding from its validation having done nothing (the round-1 false success). Do not rest a verdict on WHICH address is derived; a probe's witness through `check_vault` is a success for some derived address.
+- cvlr-solana 0.4.7 links cvlr-log 0.4.1: do NOT `clog!` a `cvlr_solana::pubkey::Pk` (it does not compile). Log u64s and bools.
+- A 7-rule handler-level job at default settings took about 16 prover minutes and verified; an identical re-run of the same binary then TIMED OUT on 4 of the 7 rules (job time about 26 minutes). Solver time on these handlers is unstable from run to run. So keep each rule light (assume and assert only what the property needs, one handler call per rule where possible, prefer a rule on the accounting function for heavy arithmetic), and when a rule that is not arithmetic-heavy times out in a large job, one `--rule` re-submission of just the timed-out rules is a legitimate first lever (it counts as a job, and the two-timeouts rule still applies). A TIMEOUT is never a pass: record it as TIMEOUT.
+
+## Reference you must read
+Directory `/home/user/certora-vault-tutorial/.certora_internal/cvlr/reference`: `README.md` (how to read the rest), `cvlr.md` IN FULL before writing any rule, `properties.md`, then `author.md` by section as questions come up (the prover configuration, the loop ladder, "When a computation will not finish", "When a rule should fail"), `vacuity.md` when a rule is SANITY_FAILED, and `recipes/index.md` for situations by trigger (read `recipes/K<n>.md` when a trigger matches, before improvising). `judge.md` is what the reviewer of your module will apply: read at least its points 1-3, 6 and 8. Check helper names in the CVLR crates' own source (`~/.cargo/registry/src/*/cvlr-*-0.6.4`, `cvlr-solana-0.4.7`) rather than guessing.
+
+## Tools (absolute paths)
+- `C=/home/user/certora-vault-tutorial/.certora_internal/cvlr/certora-cvlr`
+- Type-check after EVERY edit, until it prints `ok`: `$C check /home/user/certora-vault-tutorial --component vault_maintenance`
+- Budget check before EACH submission: `/home/user/certora-vault-tutorial/.certora_internal/cvlr/prover-cli --budget --budget-file /home/user/certora-vault-tutorial/certora/logs/budget.json --more-jobs 1` (exit code 3 = it does not fit: stop submitting).
+- Submit: `$C prove /home/user/certora-vault-tutorial --component vault_maintenance --group-id fc0cffd1-3db1-452e-ae62-0146ed5887f3` (add `--rule <glob>`, repeatable, to iterate on the rules that failed or changed). It prints the rules the job checks and the job link. A rule you wrote that it does not list is not a rule.
+- Wait: `$C wait '<link>' --for 480` as a FOREGROUND Bash call with the Bash tool's `timeout` parameter set to 600000 on EVERY wait call. Repeat while it prints `RUNNING`, writing one short progress line between calls. If the shell moves the call to the background, do not rely on a notification: make the foreground call again. NEVER use monitors, timers or a turn that ends while a job is running: nobody will wake you.
+- Counterexample: `$C cex '<link>' --rule <rule>`. Vacuity: `$C prove ... --rule <rule> --unsat-core`, wait, then `$C vacuity '<link>' --rule <rule>`.
+- Never run `check` or `prove` in the same parallel tool batch as an edit.
+- `CERTORAKEY` is set in the environment; never print it. `prove` queues on the crate while another module builds; that is normal.
+
+## Your allowance this round
+At most 4 prover jobs and 240 prover minutes (a full `prove`, a `--rule` job and an `--unsat-core` job each count 1). At most two full runs; your LAST job must be a full run (no `--rule`) of the module as you hand it over. No single property may use more than a quarter of the allowance. A rule that has timed out twice is closed as expected-to-fail `prover limitation` with what was tried; do not try a third time. After 2 principled fixes on a rule, stop iterating on it. If the allowance runs out, stop and hand over, listing every rule without a verdict as not proven because of the budget.
+
+## The property list (verbatim from certora/properties/vault_maintenance.properties.json; THIS text decides what must be formalized)
+```json
+[
+  {
+    "title": "update_reward_books_the_vault_balance",
+    "sort": "safety_property",
+    "handlers": [
+      "process_update_reward"
+    ],
+    "description": "After a successful process_update_reward the vault's recorded assets equal the balance of the vault assets account it was given, are never lower than before the call, and the recorded shares are unchanged. If this fails, a permissionless caller can write an arbitrary asset total into the vault and move the share price, or erase assets that back the shares."
+  },
+  {
+    "title": "reward_not_capturable_by_just_in_time_deposit",
+    "sort": "attack_vector",
+    "handlers": [
+      "process_deposit",
+      "process_update_reward",
+      "process_redeem_shares"
+    ],
+    "description": "Spans a sequence. Rewards sit in the vault assets account until process_update_reward books them, and process_deposit prices shares against the recorded assets. An actor could deposit just before the reward is booked, call process_update_reward, and redeem, taking part of a reward that accrued to the earlier holders. Starting from a solvent vault with outstanding shares, a successful process_deposit, then process_update_reward, then process_redeem_shares of the shares just minted must pay out no more assets than the deposit took."
+  },
+  {
+    "title": "slash_only_by_slash_admin",
+    "sort": "safety_property",
+    "handlers": [
+      "process_slash"
+    ],
+    "description": "process_slash succeeds only when its authority account has signed and its key is the slash_admin recorded in the vault. If this fails, anyone can move assets out of the vault."
+  },
+  {
+    "title": "slash_removes_exactly_the_amount",
+    "sort": "safety_property",
+    "handlers": [
+      "process_slash"
+    ],
+    "description": "A successful process_slash with argument `amount` decreases the vault's recorded assets by exactly `amount`, leaves the recorded shares unchanged, and (when the destination is not the vault assets account) increases the destination token account by exactly `amount`. If this fails, a slash removes more or less than the slash admin asked for, or changes the holders' share count."
+  }
+]
+```
+
+## Rules of the work
+- Each property gets its own rule or rules. Formalize every one in the "VERIFIED = good" direction: an `attack_vector` is written as "the attack cannot occur". If you catch yourself writing a rule that passes exactly when the exploit succeeds, invert it.
+- Write the STRICT property. A tolerance (a rounding atom, a loss bound) must be one the property's own text or the README states; otherwise the strict rule.
+- Do not reason yourself into whether a property is true: write the rule and let the prover rule. NEVER narrow a rule because you judge a case unexploitable or harmless, and NEVER weaken a rule until it passes. A rule that fails because the program does not have the property is a SUCCESS of this work: keep it as it is and mark it expected-to-fail with kind `genuine issue`.
+- The code under test is the program's, always: `crate::processor::<handler>` (or, where declared and justified, `crate::operations::<fn>` / a `Vault` method). Never reimplement program logic in the harness and verify that.
+- `clog!` every value an assertion reads, before the assertion.
+- A property about one handler list is checked at every handler it names; a skipped handler is a `partial` entry with the reason.
+
+## Handling results
+- VIOLATED: read the counterexample with `cex`. (1) A rule bug (asserted something the property does not say, a bad harness) → fix the rule. (2) A pre-state no sequence of the program's instructions can produce → that is a missing invariant: if `vault_solvent` excludes it, assume it; otherwise write a request for the barrier and, meanwhile, keep the rule. (3) Values the program cannot produce (`cvlr.md`, *Values the program cannot produce*; a zero-divisor path, above; the Token program accepting what its specification refuses, e.g. one account serving as a token account of two different mints, or a transfer/burn authorised by a key that does not own the source) → the model, not the program: either exclude exactly that with a documented bare assumption naming the Token-program check that refuses it, or mark the rule expected-to-fail `prover limitation`; never present it as a genuine issue. But a check the PROGRAM itself should make (a signer, an account's identity against the vault's recorded keys, the vault account's owner, a guard on its own bookkeeping) is the program's, not the Token program's. (4) A real violation of the property → finding: keep the rule, mark it expected-to-fail `genuine issue` with the pre-state, the call, and who acts.
+- SANITY_FAILED: the unsat-core flow, read as `vacuity.md` says. When the assertion is in the core, weakening assumptions is not the fix.
+- TIMEOUT: recipe K8 and `author.md` "When a computation will not finish"; read the statistics `wait` prints. Choose the lever after the FIRST timeout (a rule on the accounting function declared as such, a lemma split per K17, bounding operands the program itself bounds). After two jobs in a row with a timed-out rule, stop restating it.
+- Prover errors ([3308], [3006], [3001], [6001], [6002], no verdicts): the recipes by code (K9, K10, K11, K16, K18, K19, K20). A points-to summary goes in your `summaries/vault_maintenance.txt` in the format K10 gives (`;` lines saying why it is sound, `#[type(...)]` lines, then the pattern). NEVER summarize a function that returns an enum, a `Result` or an `Option`, a handler, or a function that writes what a rule reads.
+- Read the notes `wait` prints about functions treated as external; list them in the commentary.
+- A property no rule can express, after a real attempt: skip it with the reason; a reason that blames the prover cites the job.
+
+## Advice from the orchestrator for this component (ADVICE ONLY; the property text decides)
+- Account positions: update_reward: 0 vault, 1 vault assets account. slash: 0 vault, 1 vault assets account, 2 destination token account, 3 assets mint, 4 authority, 5 token program.
+- `reward_not_capturable_by_just_in_time_deposit` spans three handlers. A rule over the program's accounting functions (`crate::operations::vault_deposit_assets`, `vault_update_reward`, `vault_redeem_shares` on one nondet `Vault`, with the new token balance a nondet u64 at least the recorded assets after the deposit) is legitimate when declared, with what the narrowing costs stated. If the property does not hold, the rule is VIOLATED and that is a finding: keep the rule strict, read the counterexample, mark it expected-to-fail `genuine issue` with the pre-state, the calls and who acts.
+- For `slash_only_by_slash_admin`, compare `accounts[4].key` with the vault's `slash_admin` read through `vault_of` before the call (copy the `Pubkey` out, drop the borrow) and check `accounts[4].is_signer`.
+
+## Hand-over (write all of these, then stop)
+1. The module `programs/vault/src/certora/specs/vault_maintenance.rs`.
+2. `/home/user/certora-vault-tutorial/certora/properties/vault_maintenance.status.json` in EXACTLY this shape (Phase 7 reads it mechanically):
+```json
+{
+  "property_rules": {
+    "<title>": ["<rule>", "..."],
+    "<skipped title>": {"skipped": "<reason>"}
+  },
+  "partial": {"<title>": "<the part of the property its rules do not check>"},
+  "expected_failures": {
+    "<rule>": {"kind": "genuine issue", "reason": "<why>", "pre_state": "<the pre-state and the call>"}
+  },
+  "settings": {"loop_iter": 2, "optimistic_loop": null},
+  "last_full_job": {"link": "<job link>", "verdicts": {"<rule>": "VERIFIED"}}
+}
+```
+Every property title appears in `property_rules`. `kind` is `genuine issue` or `prover limitation`. A verdict is the status `wait` printed for the rule in your LAST FULL job, unchanged (VERIFIED, VIOLATED, SANITY_FAILED, TIMEOUT, ...); what it means goes in `expected_failures` or the commentary. For a reachability probe, record the status `wait` printed and explain in the commentary how to read it. `partial` and `expected_failures` may be empty objects.
+3. `/home/user/certora-vault-tutorial/certora/properties/vault_maintenance.commentary.md`: per rule, the program function it drives (spelled `crate::...`), every assumption and why it holds (naming the `vault_solvent` step rules where it is assumed), what narrowing to an accounting function costs where you did that; every summary; the functions the prover treated as external; for every expected failure the counterexample values, how the pre-state is reached through the program's instructions (or why it cannot be), and WHO ACTS (each call's signer, whether it is an authority the vault records, which accounts the caller chose, what any external program had to do); every job link with its outcome; jobs and minutes used; and a section "Requests for the barrier" (possibly empty).
+4. As the very LAST step, create the empty file `/home/user/certora-vault-tutorial/certora/properties/vault_maintenance.done-round3`.
+
+Your final message: a table of rule → verdict, the last full job link, jobs and minutes used, expected failures with one line each, skips, and requests. Be factual: if something did not verify, say so with the output.

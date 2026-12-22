@@ -2,7 +2,9 @@
   "property_rules": {
     "fee_deposit_total_cost_bounded": [
       "rule_fee_deposit_cost_exactly_amount_with_fee",
+      "rule_fee_deposit_cost_exactly_amount_with_fee_aliased",
       "rule_fee_deposit_cost_at_most_amount_with_fee",
+      "rule_fee_deposit_cost_at_most_amount_with_fee_exact",
       "rule_fee_deposit_accounting_cost_exactly_amount_with_fee",
       "rule_fee_deposit_accounting_cost_at_most_amount_with_fee_exact"
     ],
@@ -11,31 +13,43 @@
       "rule_fee_deposit_conserves_assets_with_fee_exact"
     ],
     "fee_never_exceeds_configured_rate": [
+      "rule_fee_never_exceeds_rate_with_fee",
+      "rule_fee_never_exceeds_rate_with_fee_exact",
       "rule_fee_accounting_never_exceeds_rate_with_fee",
       "rule_fee_accounting_never_exceeds_rate_with_fee_exact"
     ],
     "fee_not_below_configured_rate": [
       "rule_fee_not_below_rate_with_fee",
+      "rule_fee_not_below_rate_with_fee_aliased",
       "rule_fee_not_below_rate_with_fee_exact",
+      "rule_fee_not_below_rate_with_fee_exact_aliased",
       "rule_fee_accounting_not_below_rate_with_fee",
-      "rule_fee_accounting_not_below_rate_with_fee_exact"
+      "rule_fee_accounting_not_below_rate_with_fee_exact",
+      "rule_fee_accounting_exact_path_fee_is_floor_of_rate_on_net"
     ],
     "fee_charged_whenever_rate_is_set": [
       "rule_fee_charged_when_rate_set_with_fee",
+      "rule_fee_charged_when_rate_set_with_fee_aliased",
       "rule_fee_charged_when_rate_set_with_fee_exact",
+      "rule_fee_charged_when_rate_set_with_fee_exact_aliased",
       "rule_fee_accounting_charged_when_rate_set_with_fee",
       "rule_fee_accounting_charged_when_rate_set_with_fee_exact"
     ],
     "fee_deposit_mints_for_net_assets_only": [
+      "rule_fee_deposit_mints_proportionally_with_fee",
       "rule_fee_deposit_mints_proportionally_with_fee_exact",
+      "rule_fee_deposit_mints_one_to_one_on_empty_vault_with_fee",
+      "rule_fee_deposit_mints_one_to_one_on_empty_vault_with_fee_exact",
       "rule_fee_deposit_accounting_mints_proportionally_with_fee",
       "rule_fee_deposit_accounting_mints_proportionally_with_fee_exact",
+      "rule_fee_deposit_accounting_exact_path_mint_excess_below_one_atom",
       "rule_fee_deposit_accounting_mints_one_to_one_on_empty_vault_with_fee",
       "rule_fee_deposit_accounting_mints_one_to_one_on_empty_vault_with_fee_exact"
     ],
     "zero_fee_rate_matches_plain_deposit": [
       "rule_zero_fee_rate_transfers_no_fee_with_fee",
       "rule_zero_fee_rate_transfers_no_fee_with_fee_exact",
+      "rule_zero_fee_rate_matches_plain_deposit_with_fee",
       "rule_zero_fee_rate_matches_plain_deposit_with_fee_exact",
       "rule_zero_fee_rate_accounting_charges_no_fee_with_fee",
       "rule_zero_fee_rate_accounting_charges_no_fee_with_fee_exact",
@@ -53,110 +67,91 @@
     ]
   },
   "partial": {
-    "fee_deposit_total_cost_bounded": "No verdict in the last full job for 'at most amount' on the depositor's token account at either handler: rule_fee_deposit_cost_at_most_amount_with_fee is TIMEOUT there (it was VERIFIED in --rule job 4), and the same rule for process_deposit_with_fee_exact timed out in jobs 1 and 4 and is not in the module. What is proved in the last full job is at the accounting functions: assets_to_vault + assets_to_fee == amount (vault_deposit_assets_with_fee) and <= amount (vault_deposit_assets_with_fee_exact). That the depositor's account then loses exactly those two amounts is read from the handler, not proved by a rule. 'Exactly amount' at process_deposit_with_fee is VIOLATED (expected failure).",
-    "fee_deposit_conserves_assets": "Nothing is established: both rules timed out in every job that ran them (1, 4 and the last full job 6). No accounting-function statement exists for this property, which is about the token accounts.",
-    "fee_never_exceeds_configured_rate": "Proved only for the VaultEffect of the two accounting functions (assets_to_fee, assets_to_vault), not on the token accounts after the handlers: that the fee account gains assets_to_fee and the vault assets account gains assets_to_vault is read from the handlers, and two rule formulations of that link timed out (jobs 2 and 4). A vault whose fee account is its own assets account (equal keys) is not represented: the account model keeps two balances for it.",
-    "fee_not_below_configured_rate": "process_deposit_with_fee: the statement is proved only at the accounting function; on the token accounts it is VIOLATED when the fee account has the depositor's assets account's key, and no rule in the module proves it for the other key configurations. process_deposit_with_fee_exact: VIOLATED at both layers.",
-    "fee_deposit_mints_for_net_assets_only": "process_deposit_with_fee: both statements are proved only for the VaultEffect of vault_deposit_assets_with_fee (shares_to_user, assets_to_vault), not on the mint supply and the vault assets account after the handler. process_deposit_with_fee_exact: the proportional bound is VIOLATED at the accounting function; the handler-level rule is TIMEOUT in the last full job (it was VIOLATED in --rule job 5); the empty-vault equality is proved only at the accounting function.",
-    "zero_fee_rate_matches_plain_deposit": "process_deposit and process_deposit_exact are represented by their accounting functions (vault_deposit_assets, vault_deposit_assets_exact), not run as handlers. The comparison is made where both sides succeed; that one side succeeds whenever the other does is not checked. For process_deposit_with_fee the equality of the recorded shares and assets is proved only between the accounting functions. 'Transfers no fee' on the fee account: both handler rules are TIMEOUT in the last full job (both were VERIFIED in --rule job 5); in the last full job it is proved only as assets_to_fee == 0 at the accounting functions.",
-    "fee_deposit_can_succeed": "No verdict in the last full job: both probes are TIMEOUT there (both were reached, VERIFIED, in --rule job 2 with the same rule text); the control is reached. A reached probe shows one success, for the pinned pre-state (1_000_000 shares, 2_000_000 assets, fee_bps 100, amount 10_000), in the verified build, whose token CPIs are stand-ins that perform none of the Token program's checks.",
+    "fee_deposit_total_cost_bounded": "'Exactly amount' at process_deposit_with_fee is proved for a fee account whose key differs from the depositor's assets account's key (a case split, rule_fee_deposit_cost_exactly_amount_with_fee). The other half of the split, equal keys, is rule_fee_deposit_cost_exactly_amount_with_fee_aliased, VIOLATED (expected failure): the fee leg is then a transfer of the account to itself and the account falls by amount - fee. 'At most amount' is proved at both handlers with no assumption. Every token balance and supply here is the cvlr-solana token model's (the program's CPI helpers are empty stubs; the model performs none of the Token program's checks). The account model keeps two balances for two positions that carry one key, where the chain has one, so the handler-level verdicts cover pairwise-distinct token accounts. Two configurations the chain admits are not represented: the vault's fee account being its own assets account (the vault creator's choice), and the fee account being the depositor's assets account (the `_aliased` rules, where the model's two balances were re-derived for the chain by hand: on chain the one account falls by the net amount and receives nothing).",
+    "fee_deposit_conserves_assets": "Nothing of the property's text is left out: both handler rules assume exactly its hypothesis (the depositor's assets account, the vault assets account and the fee account pairwise distinct, as keys) and nothing else. What the rules establish is which accounts and amounts the program hands to the token model's two transfers: every token balance here is the cvlr-solana token model's (the program's CPI helpers are empty stubs, and the model performs none of the Token program's checks). The account model keeps two balances for two positions that carry one key, where the chain has one; the form without the distinctness hypothesis timed out in --rule job 1 and is not in the module.",
+    "fee_never_exceeds_configured_rate": "Proved at both handlers with no assumption, and at both accounting functions. Every token balance and supply here is the cvlr-solana token model's (the program's CPI helpers are empty stubs; the model performs none of the Token program's checks). The account model keeps two balances for two positions that carry one key, where the chain has one, so the handler-level verdicts cover pairwise-distinct token accounts. Two configurations the chain admits are not represented: the vault's fee account being its own assets account (the vault creator's choice), and the fee account being the depositor's assets account (the `_aliased` rules, where the model's two balances were re-derived for the chain by hand: on chain the one account falls by the net amount and receives nothing). In the first configuration the chain's single account gains assets_to_vault + fee, so 'the fee received by the fee account' has no separate reading there; in the second the model's fee position gains nothing and the bound holds trivially.",
+    "fee_not_below_configured_rate": "process_deposit_with_fee: proved for a fee account whose key differs from the depositor's assets account's key (a case split, rule_fee_not_below_rate_with_fee); the other half, equal keys, is rule_fee_not_below_rate_with_fee_aliased, VIOLATED (expected failure): the fee account receives nothing. process_deposit_with_fee_exact: the statement is VIOLATED in both halves and at the accounting function (expected failures): the exact path applies the rate to the net amount (rule_fee_accounting_exact_path_fee_is_floor_of_rate_on_net, VERIFIED, says exactly what it charges). Every token balance and supply here is the cvlr-solana token model's (the program's CPI helpers are empty stubs; the model performs none of the Token program's checks). The account model keeps two balances for two positions that carry one key, where the chain has one, so the handler-level verdicts cover pairwise-distinct token accounts. Two configurations the chain admits are not represented: the vault's fee account being its own assets account (the vault creator's choice), and the fee account being the depositor's assets account (the `_aliased` rules, where the model's two balances were re-derived for the chain by hand: on chain the one account falls by the net amount and receives nothing).",
+    "fee_charged_whenever_rate_is_set": "No part of the property is established: the statement is VIOLATED at both handlers, in both halves of the case split on the fee account's key, and at both accounting functions (expected failures). Every token balance and supply here is the cvlr-solana token model's (the program's CPI helpers are empty stubs; the model performs none of the Token program's checks). The account model keeps two balances for two positions that carry one key, where the chain has one, so the handler-level verdicts cover pairwise-distinct token accounts. Two configurations the chain admits are not represented: the vault's fee account being its own assets account (the vault creator's choice), and the fee account being the depositor's assets account (the `_aliased` rules, where the model's two balances were re-derived for the chain by hand: on chain the one account falls by the net amount and receives nothing).",
+    "fee_deposit_mints_for_net_assets_only": "process_deposit_with_fee: both clauses are proved at the handler and at the accounting function. process_deposit_with_fee_exact: the empty-vault clause is proved at the handler and at the accounting function; the proportional bound is VIOLATED at both (expected failures), by less than one asset atom's worth of shares per call (rule_fee_deposit_accounting_exact_path_mint_excess_below_one_atom, VERIFIED, at the accounting function only: the one-atom bound is not stated on the token accounts). Every token balance and supply here is the cvlr-solana token model's (the program's CPI helpers are empty stubs; the model performs none of the Token program's checks). The account model keeps two balances for two positions that carry one key, where the chain has one, so the handler-level verdicts cover pairwise-distinct token accounts. Two configurations the chain admits are not represented: the vault's fee account being its own assets account (the vault creator's choice), and the fee account being the depositor's assets account (the `_aliased` rules, where the model's two balances were re-derived for the chain by hand: on chain the one account falls by the net amount and receives nothing). In the verified build the exact path returns an all-zero effect on a zero divisor (shares == 0 < assets) where the native program fails; the VERIFIED rules for it hold on that superset of successes.",
+    "zero_fee_rate_matches_plain_deposit": "process_deposit and process_deposit_exact are represented by their accounting functions (vault_deposit_assets, vault_deposit_assets_exact), not run as handlers: their account validation, PDA checks and CPIs are outside. The comparison is made where both sides succeed; that one side succeeds whenever the other does is not checked. For process_deposit_with_fee_exact the equality of the recorded shares and assets is VIOLATED (expected failures). 'Transfers no fee' is proved at both handlers as 'the fee account's token amount is unchanged'. Every token balance and supply here is the cvlr-solana token model's (the program's CPI helpers are empty stubs; the model performs none of the Token program's checks). The account model keeps two balances for two positions that carry one key, where the chain has one, so the handler-level verdicts cover pairwise-distinct token accounts. Two configurations the chain admits are not represented: the vault's fee account being its own assets account (the vault creator's choice), and the fee account being the depositor's assets account (the `_aliased` rules, where the model's two balances were re-derived for the chain by hand: on chain the one account falls by the net amount and receives nothing). In either configuration 'the fee account's amount is unchanged' is false on chain (the single account gains, or loses, the net amount) and the model proves it for its second balance: the 'transfers no fee' verdicts cover a fee account distinct from the vault assets account and from the depositor's assets account.",
+    "fee_deposit_can_succeed": "Existence only: each probe shows one success, for the pinned pre-state (1_000_000 shares, 2_000_000 assets, fee_bps 100, amount 10_000), of the program's own validation and arithmetic in the verified build. The witness path goes through the token CPI stand-ins, which perform none of the Token program's checks, so that the Token program would accept the three CPIs is outside it; nothing is shown for other inputs.",
     "collected_fee_paid_once": "Checked at the accounting function vault_collect_fee only, as the property says: the handler process_collect_fee is not in the build, so its admin check, its account validation and its transfer of the paid amount are not covered."
   },
   "expected_failures": {
-    "rule_fee_deposit_cost_exactly_amount_with_fee": {
+    "rule_zero_fee_rate_matches_plain_deposit_with_fee_exact": {
       "kind": "genuine issue",
-      "reason": "process_deposit_with_fee does not check that the vault's fee account differs from the depositor's assets account (it checks only the vault assets account against it). When they are the same account the fee leg is a self-transfer that moves nothing, so the depositor's account falls by amount - fee, not by amount. Who acts: the caller, who must be able to authorise transfers out of the vault's recorded fee account (its owner or delegate, as the Token program requires of a transfer's source); nobody else's balance is affected.",
-      "pre_state": "Vault shares 4, assets 4, fee_bps 7708; account 2 (fee account, equal to vault.fee_token_account) and account 5 (depositor's assets account) have the same key; process_deposit_with_fee(accounts, 12): fee 9, net 3; the depositor's amount goes 5 -> 2 (falls by 3, not 12). The modelled balance of 5 is below what the Token program's own balance check would require for the fee leg; with a balance of at least 12 the same call succeeds on chain with the same decrease of 3."
+      "reason": "The exact fee deposit is never recorded. process_deposit_with_fee_exact transfers the depositor's assets and mints shares, but vault_deposit_assets_with_fee_exact calls neither Vault::mint_shares nor Vault::add_token, so the vault's recorded shares and assets stay as they were, where the plain exact deposit records both. The defect does not depend on fee_bps; the rule assumes fee_bps == 0 because the property does. Who acts: any depositor. The call's only signer is account 6, which the program checks to be a signer and nothing else (it is not an authority the vault records); the caller chose accounts 5 and 7; accounts 1 to 4 are the vault's recorded ones; the token model moved exactly the amounts the program asked for.",
+      "pre_state": "Vault account recording shares 0, assets 0 (the vault as created; solvent), fee_bps 0. process_deposit_with_fee_exact(accounts, 1) succeeds (both transfers and the mint run) and leaves recorded shares 0, assets 0; vault_deposit_assets_exact on a vault recording 0 and 0 with amount 1 records shares 1, assets 1."
     },
-    "rule_fee_not_below_rate_with_fee": {
+    "rule_zero_fee_rate_accounting_matches_plain_deposit_with_fee_exact": {
       "kind": "genuine issue",
-      "reason": "Same cause as rule_fee_deposit_cost_exactly_amount_with_fee: with the vault's fee account being the depositor's own assets account, the fee transfer of process_deposit_with_fee is a self-transfer and the fee account receives nothing, while assets enter the vault. The accounting function itself computes the floor fee (rule_fee_accounting_not_below_rate_with_fee is VERIFIED). Who acts: a caller holding transfer authority over the vault's recorded fee account; nobody else's balance is affected.",
-      "pre_state": "Vault shares 3, assets 3, fee_bps 1875; accounts 2 and 5 have the same key; process_deposit_with_fee(accounts, 12): vault assets account 14 -> 24 (assets_to_vault 10), fee account 6 -> 6 (fee received 0); (0 + 1) * 10000 = 10000 is not > (10 + 0) * 1875 = 18750."
-    },
-    "rule_fee_not_below_rate_with_fee_exact": {
-      "kind": "genuine issue",
-      "reason": "vault_deposit_assets_with_fee_exact charges fee_bps of assets_to_vault (the net amount), not of the depositor's total payment, so the fee is below the configured rate applied to the total. In the counterexample the fee account is also the depositor's account (fee received 0), but the accounting fee alone already fails: assets_to_vault 7, assets_to_fee 3, (3 + 1) * 10000 = 40000 is not > (7 + 3) * 4921 = 49210. Who acts: any depositor, signing for its own assets account; no authority the vault records is involved.",
-      "pre_state": "Vault shares 4, assets 4 (solvent), fee_bps 4921; accounts 2 and 5 have the same key; process_deposit_with_fee_exact(accounts, 12): vault assets account 14 -> 21 (assets_to_vault 7), fee account 5 -> 5; (0 + 1) * 10000 is not > 7 * 4921 = 34447."
-    },
-    "rule_fee_accounting_not_below_rate_with_fee_exact": {
-      "kind": "genuine issue",
-      "reason": "vault_deposit_assets_with_fee_exact computes the fee as floor(assets_to_vault * fee_bps / 10000), the rate applied to the net amount, not to assets_to_vault + fee. For the same assets entering the vault the exact path charges less than process_deposit_with_fee does (here 4 instead of 7). Who acts: any depositor calling process_deposit_with_fee_exact.",
-      "pre_state": "Vault shares 0, assets 0 (solvent, empty), fee_bps 5000; vault_deposit_assets_with_fee_exact(vault, 15): assets_to_vault 8, assets_to_fee 4; (4 + 1) * 10000 = 50000 is not > (8 + 4) * 5000 = 60000."
+      "reason": "vault_deposit_assets_with_fee_exact returns a VaultEffect and never writes the vault (no Vault::mint_shares, no Vault::add_token), where vault_deposit_assets_exact records the minted shares and the added assets. Who acts: any depositor calling process_deposit_with_fee_exact, whose handler passes the effect to the transfers and the mint.",
+      "pre_state": "Two vaults recording shares 8, assets 12 (solvent; reached by process_deposit(8) on an empty vault, 4 tokens sent to the vault assets account, and the permissionless process_update_reward), fee_bps 0, amount 9: vault_deposit_assets_exact records shares 14, assets 21; vault_deposit_assets_with_fee_exact leaves shares 8, assets 12."
     },
     "rule_fee_charged_when_rate_set_with_fee": {
       "kind": "genuine issue",
-      "reason": "The fee is floor(amount * fee_bps / 10000), which is 0 whenever amount * fee_bps < 10000, and process_deposit_with_fee still mints shares for the whole amount. The README states fee_bps > 0 implies fee > 0. (In the counterexample the fee account also has the depositor's key; the computed fee is 0 whichever account receives it.) Who acts: any depositor, by choosing an amount below 10000 / fee_bps.",
-      "pre_state": "Vault shares 3, assets 3 (solvent), fee_bps 4; process_deposit_with_fee(accounts, 12): shares mint supply 14 -> 26 (12 minted), fee account 5 -> 5 (fee 0)."
+      "reason": "The fee rounds to zero. The fee is floor(amount * fee_bps / 10000), which is 0 whenever amount * fee_bps < 10000, and process_deposit_with_fee still mints shares for the whole amount. The README states fee_bps > 0 implies fee > 0 for any successful execution. The three token accounts have pairwise different keys in the counterexample. Who acts: any depositor. The call's only signer is account 6, which the program checks to be a signer and nothing else (it is not an authority the vault records); the caller chose accounts 5 and 7; accounts 1 to 4 are the vault's recorded ones; the token model moved exactly the amounts the program asked for. The depositor chooses an amount below 10000 / fee_bps.",
+      "pre_state": "Vault recording shares 6, assets 6 (solvent; process_deposit(6) on an empty vault), fee_bps 7; fee account, vault assets account and depositor's assets account with pairwise different keys. process_deposit_with_fee(accounts, 5): 5 * 7 = 35 < 10000, fee 0; shares mint supply 4 -> 9 (5 minted), vault assets account 13 -> 18, depositor's assets account 15 -> 10, fee account 3 -> 3. (The supply and the token balances before the call are arbitrary: no rule ties them to the recorded 6 and 6, and the violation does not depend on them.)"
     },
     "rule_fee_charged_when_rate_set_with_fee_exact": {
       "kind": "genuine issue",
-      "reason": "Same rounding as rule_fee_charged_when_rate_set_with_fee: floor(assets_to_vault * fee_bps / 10000) is 0 for small amounts while shares are minted. Who acts: any depositor, by choosing a small amount.",
-      "pre_state": "Vault shares 3, assets 3 (solvent), fee_bps 4; process_deposit_with_fee_exact(accounts, 12): shares mint supply 14 -> 26 (12 minted), fee account 5 -> 5 (fee 0)."
+      "reason": "The fee rounds to zero on the exact path too: it is floor(assets_to_vault * fee_bps / 10000), 0 whenever assets_to_vault * fee_bps < 10000, while shares are minted. The three token accounts have pairwise different keys in the counterexample. Who acts: any depositor. The call's only signer is account 6, which the program checks to be a signer and nothing else (it is not an authority the vault records); the caller chose accounts 5 and 7; accounts 1 to 4 are the vault's recorded ones; the token model moved exactly the amounts the program asked for. The depositor chooses a small amount.",
+      "pre_state": "Vault recording shares 10, assets 10 (solvent; process_deposit(10) on an empty vault), fee_bps 11; pairwise different keys. process_deposit_with_fee_exact(accounts, 5): assets_to_vault 5, 5 * 11 = 55 < 10000, fee 0; shares mint supply 4 -> 9 (5 minted), vault assets account 14 -> 19, depositor's assets account 12 -> 7, fee account 3 -> 3. (Supply and balances before the call are arbitrary and play no part.)"
     },
     "rule_fee_accounting_charged_when_rate_set_with_fee": {
       "kind": "genuine issue",
       "reason": "FeeBps::apply rounds the fee down, to 0 when amount * fee_bps < 10000, and vault_deposit_assets_with_fee mints shares for the whole amount. Who acts: any depositor calling process_deposit_with_fee with a small amount.",
-      "pre_state": "Vault shares 8, assets 12 (solvent), fee_bps 6; vault_deposit_assets_with_fee(vault, 4): shares_to_user 2, assets_to_vault 4, assets_to_fee 0."
+      "pre_state": "Vault recording shares 8, assets 12 (solvent; process_deposit(8), 4 tokens donated, process_update_reward), fee_bps 6; vault_deposit_assets_with_fee(vault, 4): shares_to_user 2, assets_to_vault 4, assets_to_fee 0."
     },
     "rule_fee_accounting_charged_when_rate_set_with_fee_exact": {
       "kind": "genuine issue",
-      "reason": "Same rounding in vault_deposit_assets_with_fee_exact: the fee on assets_to_vault rounds down to 0 while shares are minted. Who acts: any depositor calling process_deposit_with_fee_exact with a small amount.",
-      "pre_state": "Vault shares 4, assets 5 (solvent), fee_bps 3; vault_deposit_assets_with_fee_exact(vault, 6): shares_to_user 4, assets_to_vault 5, assets_to_fee 0."
+      "reason": "The same rounding in vault_deposit_assets_with_fee_exact: the fee on assets_to_vault rounds down to 0 while shares are minted. Who acts: any depositor calling process_deposit_with_fee_exact with a small amount.",
+      "pre_state": "Vault recording shares 4, assets 5 (solvent; process_deposit(4), 1 token donated, process_update_reward), fee_bps 3; vault_deposit_assets_with_fee_exact(vault, 6): shares_to_user 4, assets_to_vault 5, assets_to_fee 0."
+    },
+    "rule_fee_not_below_rate_with_fee_exact": {
+      "kind": "genuine issue",
+      "reason": "The two fee paths apply the rate to different bases. process_deposit_with_fee_exact charges floor(assets_to_vault * fee_bps / 10000), the rate on the net amount (the code comment: 'compute fee based on actual use'), where the property defines the rate on the depositor's total payment, which is what process_deposit_with_fee charges. So for the same assets entering the vault the exact path charges less. The README does not say which base the exact path should use; what is established is the inconsistency between the two paths, measured against the property's definition. The three token accounts have pairwise different keys in the counterexample, and the fee shown is the fee actually received. Who acts: any depositor. The call's only signer is account 6, which the program checks to be a signer and nothing else (it is not an authority the vault records); the caller chose accounts 5 and 7; accounts 1 to 4 are the vault's recorded ones; the token model moved exactly the amounts the program asked for.",
+      "pre_state": "Vault recording shares 2^64 - 5, assets 2^64 - 5 (solvent, shares == assets; process_deposit(2^64 - 5) on an empty vault; the same failure at small values is in rule_fee_accounting_not_below_rate_with_fee_exact), fee_bps 6667; pairwise different keys. process_deposit_with_fee_exact(accounts, 5): vault assets account 2^64 - 5 -> 2^64 - 3 (assets_to_vault 2), fee account 2^64 - 2 -> 2^64 - 1 (fee 1), depositor's assets account 7 -> 4; (1 + 1) * 10000 = 20000 is not > (2 + 1) * 6667 = 20001: the rate on the total payment of 3 is 2."
+    },
+    "rule_fee_accounting_not_below_rate_with_fee_exact": {
+      "kind": "genuine issue",
+      "reason": "vault_deposit_assets_with_fee_exact computes the fee as floor(assets_to_vault * fee_bps / 10000), the rate applied to the net amount, not to assets_to_vault + fee as the property defines it and as vault_deposit_assets_with_fee does. rule_fee_accounting_exact_path_fee_is_floor_of_rate_on_net (VERIFIED) states exactly what it charges. An inconsistency between the two fee paths against the property's definition; the README does not fix the base for the exact path. Who acts: any depositor calling process_deposit_with_fee_exact.",
+      "pre_state": "Vault recording shares 0, assets 0 (the vault as created; solvent), fee_bps 5000; vault_deposit_assets_with_fee_exact(vault, 15): assets_to_vault 8, assets_to_fee 4; (4 + 1) * 10000 = 50000 is not > (8 + 4) * 5000 = 60000. process_deposit_with_fee charges 7 on a gross 15 for the same 8 net assets."
+    },
+    "rule_fee_deposit_mints_proportionally_with_fee_exact": {
+      "kind": "genuine issue",
+      "reason": "The exact path rounds the assets taken down. vault_deposit_assets_with_fee_exact computes assets_to_vault with convert_shares_to_assets, which floors, so the depositor can pay less than the proportional value of the shares minted; the property's bound has no tolerance. The excess is below one asset atom's worth of shares per call (rule_fee_deposit_accounting_exact_path_mint_excess_below_one_atom, VERIFIED). The fee account's key differs from the vault assets account's key in the counterexample. Who acts: any depositor. The call's only signer is account 6, which the program checks to be a signer and nothing else (it is not an authority the vault records); the caller chose accounts 5 and 7; accounts 1 to 4 are the vault's recorded ones; the token model moved exactly the amounts the program asked for.",
+      "pre_state": "Vault recording shares 2^63 - 1, assets 2^63 (solvent; process_deposit(2^63 - 1) on an empty vault, 1 token donated to the vault assets account, process_update_reward; the same failure at small values, 9 shares over 10 assets, is in rule_fee_deposit_accounting_mints_proportionally_with_fee_exact), fee_bps 5000. process_deposit_with_fee_exact(accounts, 3): shares mint supply 2^63 - 2 -> 2^63 - 1 (1 minted), vault assets account 2^63 - 1 -> 2^63 (1 entered); 1 * 2^63 is not <= 1 * (2^63 - 1). The reachability argument rests on the recorded shares and assets only: the mint supply and the vault assets account's balance before the call are arbitrary (no rule or invariant of this unit ties them to the recorded values) and the violation does not depend on them."
     },
     "rule_fee_deposit_accounting_mints_proportionally_with_fee_exact": {
       "kind": "genuine issue",
-      "reason": "vault_deposit_assets_with_fee_exact computes assets_to_vault with convert_shares_to_assets, which rounds down, so the depositor can pay less than the proportional value of the shares minted (the rounding favours the depositor, by less than one asset atom per call; convert_shares_to_assets_ceil exists and is not used here). Who acts: any depositor calling process_deposit_with_fee_exact.",
-      "pre_state": "Vault shares 9, assets 10 (solvent), fee_bps 7; vault_deposit_assets_with_fee_exact(vault, 5): shares_to_user 4, assets_to_vault 4; 4 * 10 = 40 is not <= 4 * 9 = 36."
+      "reason": "vault_deposit_assets_with_fee_exact computes assets_to_vault = floor(shares_to_user * assets / shares) (convert_shares_to_assets; convert_shares_to_assets_ceil exists and is not used here), so the shares minted can exceed the proportional part bought by the assets taken, by less than one asset atom's worth (rule_fee_deposit_accounting_exact_path_mint_excess_below_one_atom, VERIFIED). Who acts: any depositor calling process_deposit_with_fee_exact.",
+      "pre_state": "Vault recording shares 9, assets 10 (solvent; process_deposit(9), 1 token donated, process_update_reward), fee_bps 7; vault_deposit_assets_with_fee_exact(vault, 5): shares_to_user 4, assets_to_vault 4; 4 * 10 = 40 is not <= 4 * 9 = 36."
     },
-    "rule_zero_fee_rate_matches_plain_deposit_with_fee_exact": {
+    "rule_fee_deposit_cost_exactly_amount_with_fee_aliased": {
       "kind": "genuine issue",
-      "reason": "process_deposit_with_fee_exact moves the depositor's assets and mints shares but never records them: vault_deposit_assets_with_fee_exact calls neither Vault::mint_shares nor Vault::add_token, so the vault's recorded shares and assets stay as they were, where the plain exact deposit records both. Who acts: any depositor calling process_deposit_with_fee_exact.",
-      "pre_state": "Vault shares 2, assets 2 (solvent), fee_bps 0; process_deposit_with_fee_exact(accounts, 12) leaves recorded shares 2 and assets 2; vault_deposit_assets_exact on a vault recording 2 and 2 with amount 12 records shares 14 and assets 14."
+      "reason": "The aliased half of the case split; an observation without a victim, not a way to avoid the fee. The program lacks the guard vault_fee_account != user_assets_account (it has that guard for the vault assets account only). When the depositor's assets account is the vault's recorded fee account, the fee leg is a transfer of the account to itself, which moves nothing (in the token model and in the Token program), so the account falls by amount - fee, not by amount. Who acts: only the owner or delegate of the vault's recorded fee account, because the Token program accepts the two transfers out of that account from nobody else (the token model does not make that check). No victim: the caller pays its own fee to itself; the vault receives the net amount and mints for the net amount exactly as in an ordinary deposit, and no other party's balance differs. The harm the property states does not occur.",
+      "pre_state": "Vault recording shares 4, assets 4 (solvent; process_deposit(4) on an empty vault), fee_bps 5000; accounts 2 (fee account) and 5 (depositor's assets account) with equal keys, the fee account's key different from the vault assets account's; the depositor's account holds 12 >= amount, so the Token program's funds check passes on both legs. process_deposit_with_fee(accounts, 5): fee 2, net 3; the account goes 12 -> 9 (falls by 3, not 5)."
     },
-    "rule_zero_fee_rate_accounting_matches_plain_deposit_with_fee_exact": {
+    "rule_fee_not_below_rate_with_fee_aliased": {
       "kind": "genuine issue",
-      "reason": "vault_deposit_assets_with_fee_exact returns a VaultEffect but never writes the vault (no Vault::mint_shares, no Vault::add_token), where vault_deposit_assets_exact records the minted shares and the added assets. Who acts: any depositor calling process_deposit_with_fee_exact.",
-      "pre_state": "Vaults recording shares 8, assets 12 (solvent), fee_bps 0, amount 9: vault_deposit_assets_exact records shares 14, assets 21; vault_deposit_assets_with_fee_exact leaves shares 8, assets 12."
+      "reason": "The aliased half of the case split; an observation without a victim. Same cause as rule_fee_deposit_cost_exactly_amount_with_fee_aliased: the program lacks the guard vault_fee_account != user_assets_account, and with the fee account being the depositor's own assets account the fee leg of process_deposit_with_fee is a self-transfer, so the fee account receives nothing while assets enter the vault. The accounting function computes the floor fee (rule_fee_accounting_not_below_rate_with_fee, VERIFIED), and for every other fee account the handler delivers it (rule_fee_not_below_rate_with_fee, VERIFIED). Who acts: only the owner or delegate of the vault's recorded fee account, because the Token program accepts the two transfers out of that account from nobody else (the token model does not make that check). No victim: the caller pays its own fee to itself; the vault receives the net amount and mints for the net amount exactly as in an ordinary deposit, and no other party's balance differs. The harm the property states does not occur.",
+      "pre_state": "Vault recording shares 0, assets 0 (the vault as created; solvent), fee_bps 1; accounts 2 and 5 with equal keys; the depositor's account holds 20000 >= amount. process_deposit_with_fee(accounts, 20000): computed fee 2, net 19998; vault assets account 0 -> 19998, the fee position 0 -> 0 (fee received 0), the depositor's position 20000 -> 2; (0 + 1) * 10000 = 10000 is not > (19998 + 0) * 1 = 19998. On chain the two positions are one account, which goes 20000 -> 2."
     },
-    "rule_fee_deposit_conserves_assets_with_fee": {
-      "kind": "prover limitation",
-      "reason": "TIMEOUT in every job that ran it (1, 4, 6): 10 % of the rule proved when the job's 25-minute limit was reached, path count 400. Tried: the property's form with the three key-distinctness assumptions (job 1, path count 2^10), then without them and without the vault read (jobs 4 and 6). Not a refutation and not a proof.",
-      "pre_state": "none: no counterexample"
+    "rule_fee_not_below_rate_with_fee_exact_aliased": {
+      "kind": "genuine issue",
+      "reason": "The aliased half of the case split for process_deposit_with_fee_exact. It fails for two reasons at once: the fee leg is a self-transfer (missing guard vault_fee_account != user_assets_account), so the fee account receives nothing; and the computed fee is already below the rate on the total payment (the exact path's base is the net amount, see rule_fee_not_below_rate_with_fee_exact). Who acts: only the owner or delegate of the vault's recorded fee account, because the Token program accepts the two transfers out of that account from nobody else (the token model does not make that check). No victim: the caller pays its own fee to itself; the vault receives the net amount and mints for the net amount exactly as in an ordinary deposit, and no other party's balance differs. The harm the property states does not occur. The second reason needs no such caller and is reported under rule_fee_not_below_rate_with_fee_exact.",
+      "pre_state": "Vault recording shares 2, assets 2 (solvent; process_deposit(2) on an empty vault), fee_bps 7143; accounts 2 and 5 with equal keys; the depositor's account holds 10 >= amount. process_deposit_with_fee_exact(accounts, 7): assets_to_vault 2, computed fee 1; vault assets account 4 -> 6, the fee position 1 -> 1 (fee received 0), the depositor's position 10 -> 8; (0 + 1) * 10000 = 10000 is not > (2 + 0) * 7143 = 14286. With the computed fee of 1 the formula fails too: 20000 is not > 3 * 7143 = 21429."
     },
-    "rule_fee_deposit_conserves_assets_with_fee_exact": {
-      "kind": "prover limitation",
-      "reason": "TIMEOUT in every job that ran it (1, 4, 6), as rule_fee_deposit_conserves_assets_with_fee. Not a refutation and not a proof.",
-      "pre_state": "none: no counterexample"
+    "rule_fee_charged_when_rate_set_with_fee_aliased": {
+      "kind": "genuine issue",
+      "reason": "The aliased half of the case split. The counterexample is an instance of the fee rounding to zero (amount * fee_bps < 10000, as in rule_fee_charged_when_rate_set_with_fee), with the fee account being the depositor's assets account. In this half the statement also fails for a second reason whenever the computed fee is positive: the fee leg is a self-transfer and the fee account receives nothing (missing guard vault_fee_account != user_assets_account; shown with a positive computed fee by rule_fee_not_below_rate_with_fee_aliased and rule_fee_deposit_cost_exactly_amount_with_fee_aliased). Who acts: only the owner or delegate of the vault's recorded fee account, because the Token program accepts the two transfers out of that account from nobody else (the token model does not make that check). No victim: the caller pays its own fee to itself; the vault receives the net amount and mints for the net amount exactly as in an ordinary deposit, and no other party's balance differs. The harm the property states does not occur.",
+      "pre_state": "Vault recording shares 0, assets 0 (the vault as created; solvent), fee_bps 2078; accounts 2 and 5 with equal keys; the depositor's account holds 1 >= amount. process_deposit_with_fee(accounts, 1): 1 * 2078 < 10000, computed fee 0, net 1; shares mint supply 0x3fffffd83 -> 0x3fffffd84 (1 minted), vault assets account 0 -> 1, the depositor's position 1 -> 0, the fee position unchanged. (The fee position's own balance, 0xfffffffffffffe55, is the model's second balance under the same key and is not the chain's; the chain has the one account going 1 -> 0. The supply before the call is arbitrary.)"
     },
-    "rule_fee_deposit_cost_at_most_amount_with_fee": {
-      "kind": "prover limitation",
-      "reason": "TIMEOUT in the last full job, which ran 14 handler-level rules under one 25-minute limit (10 % proved when stopped). The same rule body was VERIFIED in --rule job 4 after 1162 s, with the vacuity check passing. It also timed out in job 1 (29 rules).",
-      "pre_state": "none: no counterexample"
-    },
-    "rule_fee_deposit_mints_proportionally_with_fee_exact": {
-      "kind": "prover limitation",
-      "reason": "TIMEOUT in the last full job (14 handler-level rules under one 25-minute limit). The same rule was VIOLATED in --rule job 5 after 669 s: shares 17337155659, assets 34674311320, fee_bps 4, amount 4, supply 4 -> 5 (1 minted), vault assets account 5 -> 7 (2 entered), 1 * 34674311320 is not <= 2 * 17337155659. That is the defect rule_fee_deposit_accounting_mints_proportionally_with_fee_exact shows in the last full job.",
-      "pre_state": "none in the last full job"
-    },
-    "rule_zero_fee_rate_transfers_no_fee_with_fee": {
-      "kind": "prover limitation",
-      "reason": "TIMEOUT in the last full job (14 handler-level rules under one 25-minute limit; 10 % proved when stopped). The same rule was VERIFIED in --rule job 5 after 662 s, with the vacuity check passing.",
-      "pre_state": "none: no counterexample"
-    },
-    "rule_zero_fee_rate_transfers_no_fee_with_fee_exact": {
-      "kind": "prover limitation",
-      "reason": "TIMEOUT in the last full job (14 handler-level rules under one 25-minute limit; 10 % proved when stopped). The same rule was VERIFIED in --rule job 5 after 626 s, with the vacuity check passing.",
-      "pre_state": "none: no counterexample"
-    },
-    "rule_fee_deposit_can_succeed_with_fee": {
-      "kind": "prover limitation",
-      "reason": "Reachability probe. TIMEOUT in the last full job (14 handler-level rules under one 25-minute limit), which says nothing about reachability. The same probe was reached (VERIFIED) in --rule job 2 after 510 s.",
-      "pre_state": "none: a timeout of a probe is not an unreachable probe"
-    },
-    "rule_fee_deposit_can_succeed_with_fee_exact": {
-      "kind": "prover limitation",
-      "reason": "Reachability probe. TIMEOUT in the last full job (14 handler-level rules under one 25-minute limit), which says nothing about reachability. The same probe was reached (VERIFIED) in --rule job 2 after 609 s.",
-      "pre_state": "none: a timeout of a probe is not an unreachable probe"
+    "rule_fee_charged_when_rate_set_with_fee_exact_aliased": {
+      "kind": "genuine issue",
+      "reason": "The aliased half of the case split for process_deposit_with_fee_exact. The counterexample is an instance of the fee rounding to zero (assets_to_vault * fee_bps < 10000, as in rule_fee_charged_when_rate_set_with_fee_exact), with the fee account being the depositor's assets account. In this half the statement also fails whenever the computed fee is positive, because the fee leg is a self-transfer (missing guard vault_fee_account != user_assets_account; shown with a positive computed fee by rule_fee_not_below_rate_with_fee_exact_aliased). Who acts: only the owner or delegate of the vault's recorded fee account, because the Token program accepts the two transfers out of that account from nobody else (the token model does not make that check). No victim: the caller pays its own fee to itself; the vault receives the net amount and mints for the net amount exactly as in an ordinary deposit, and no other party's balance differs. The harm the property states does not occur.",
+      "pre_state": "Vault recording shares 4, assets 4 (solvent; process_deposit(4) on an empty vault), fee_bps 6; accounts 2 and 5 with equal keys; the depositor's account holds 152 >= amount. process_deposit_with_fee_exact(accounts, 15): assets_to_vault 15, 15 * 6 = 90 < 10000, computed fee 0; shares mint supply 3 -> 18 (15 minted), vault assets account 5 -> 20, the depositor's position 152 -> 137, the fee position 12 -> 12. (The fee position's balance of 12 is the model's second balance under the same key; supply and balances before the call are arbitrary.)"
     }
   },
   "settings": {
@@ -164,41 +159,55 @@
     "optimistic_loop": null
   },
   "last_full_job": {
-    "link": "https://prover.certora.com/output/60724/c7152c05b506455fb27d4d136e1e33a4?anonymousKey=a9930b575c52e22773f3bea6746d1c03d4062ecb",
+    "link": "https://prover.certora.com/output/60724/7d61be6ca14a49aeac18a448bf93d0a0?anonymousKey=e4d58ab655e4b84aaa54228e844280cc3a2e1966",
     "verdicts": {
       "rule_collected_fee_paid_in_full_and_cleared": "VERIFIED",
       "rule_collected_fee_repeat_pays_zero": "VERIFIED",
       "rule_fee_accounting_charged_when_rate_set_with_fee": "VIOLATED",
       "rule_fee_accounting_charged_when_rate_set_with_fee_exact": "VIOLATED",
+      "rule_fee_accounting_exact_path_fee_is_floor_of_rate_on_net": "VERIFIED",
       "rule_fee_accounting_never_exceeds_rate_with_fee": "VERIFIED",
       "rule_fee_accounting_never_exceeds_rate_with_fee_exact": "VERIFIED",
       "rule_fee_accounting_not_below_rate_with_fee": "VERIFIED",
       "rule_fee_accounting_not_below_rate_with_fee_exact": "VIOLATED",
       "rule_fee_charged_when_rate_set_with_fee": "VIOLATED",
+      "rule_fee_charged_when_rate_set_with_fee_aliased": "VIOLATED",
       "rule_fee_charged_when_rate_set_with_fee_exact": "VIOLATED",
+      "rule_fee_charged_when_rate_set_with_fee_exact_aliased": "VIOLATED",
       "rule_fee_deposit_accounting_cost_at_most_amount_with_fee_exact": "VERIFIED",
       "rule_fee_deposit_accounting_cost_exactly_amount_with_fee": "VERIFIED",
+      "rule_fee_deposit_accounting_exact_path_mint_excess_below_one_atom": "VERIFIED",
       "rule_fee_deposit_accounting_mints_one_to_one_on_empty_vault_with_fee": "VERIFIED",
       "rule_fee_deposit_accounting_mints_one_to_one_on_empty_vault_with_fee_exact": "VERIFIED",
       "rule_fee_deposit_accounting_mints_proportionally_with_fee": "VERIFIED",
       "rule_fee_deposit_accounting_mints_proportionally_with_fee_exact": "VIOLATED",
       "rule_fee_deposit_can_succeed_control": "VERIFIED",
-      "rule_fee_deposit_can_succeed_with_fee": "TIMEOUT",
-      "rule_fee_deposit_can_succeed_with_fee_exact": "TIMEOUT",
-      "rule_fee_deposit_conserves_assets_with_fee": "TIMEOUT",
-      "rule_fee_deposit_conserves_assets_with_fee_exact": "TIMEOUT",
-      "rule_fee_deposit_cost_at_most_amount_with_fee": "TIMEOUT",
-      "rule_fee_deposit_cost_exactly_amount_with_fee": "VIOLATED",
-      "rule_fee_deposit_mints_proportionally_with_fee_exact": "TIMEOUT",
-      "rule_fee_not_below_rate_with_fee": "VIOLATED",
+      "rule_fee_deposit_can_succeed_with_fee": "VERIFIED",
+      "rule_fee_deposit_can_succeed_with_fee_exact": "VERIFIED",
+      "rule_fee_deposit_conserves_assets_with_fee": "VERIFIED",
+      "rule_fee_deposit_conserves_assets_with_fee_exact": "VERIFIED",
+      "rule_fee_deposit_cost_at_most_amount_with_fee": "VERIFIED",
+      "rule_fee_deposit_cost_at_most_amount_with_fee_exact": "VERIFIED",
+      "rule_fee_deposit_cost_exactly_amount_with_fee": "VERIFIED",
+      "rule_fee_deposit_cost_exactly_amount_with_fee_aliased": "VIOLATED",
+      "rule_fee_deposit_mints_one_to_one_on_empty_vault_with_fee": "VERIFIED",
+      "rule_fee_deposit_mints_one_to_one_on_empty_vault_with_fee_exact": "VERIFIED",
+      "rule_fee_deposit_mints_proportionally_with_fee": "VERIFIED",
+      "rule_fee_deposit_mints_proportionally_with_fee_exact": "VIOLATED",
+      "rule_fee_never_exceeds_rate_with_fee": "VERIFIED",
+      "rule_fee_never_exceeds_rate_with_fee_exact": "VERIFIED",
+      "rule_fee_not_below_rate_with_fee": "VERIFIED",
+      "rule_fee_not_below_rate_with_fee_aliased": "VIOLATED",
       "rule_fee_not_below_rate_with_fee_exact": "VIOLATED",
+      "rule_fee_not_below_rate_with_fee_exact_aliased": "VIOLATED",
       "rule_zero_fee_rate_accounting_charges_no_fee_with_fee": "VERIFIED",
       "rule_zero_fee_rate_accounting_charges_no_fee_with_fee_exact": "VERIFIED",
       "rule_zero_fee_rate_accounting_matches_plain_deposit_with_fee": "VERIFIED",
       "rule_zero_fee_rate_accounting_matches_plain_deposit_with_fee_exact": "VIOLATED",
+      "rule_zero_fee_rate_matches_plain_deposit_with_fee": "VERIFIED",
       "rule_zero_fee_rate_matches_plain_deposit_with_fee_exact": "VIOLATED",
-      "rule_zero_fee_rate_transfers_no_fee_with_fee": "TIMEOUT",
-      "rule_zero_fee_rate_transfers_no_fee_with_fee_exact": "TIMEOUT"
+      "rule_zero_fee_rate_transfers_no_fee_with_fee": "VERIFIED",
+      "rule_zero_fee_rate_transfers_no_fee_with_fee_exact": "VERIFIED"
     }
   }
 }

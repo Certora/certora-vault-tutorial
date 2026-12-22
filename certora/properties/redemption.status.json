@@ -51,7 +51,7 @@
     "optimistic_loop": null
   },
   "last_full_job": {
-    "link": "https://prover.certora.com/output/60724/77508f55ef044f4993bfa389e270ddc3?anonymousKey=780dfbfab8c1548e73cfed03dc430f5dbc31b107",
+    "link": "https://prover.certora.com/output/60724/05e5d164c46f46e884d5121bacb4e717?anonymousKey=5d0490cbfa1d4de4631a82dff931015dbbe3eeef",
     "verdicts": {
       "rule_deposit_accounting_returns_what_it_records_vault_deposit_assets": "VERIFIED",
       "rule_deposit_accounting_returns_what_it_records_vault_deposit_assets_exact": "VERIFIED",

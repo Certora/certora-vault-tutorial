@@ -216,13 +216,15 @@ pub fn rule_jit_deposit_cannot_capture_reward_accounting() {
 /// No assumption about the pre-state. Two cases are outside the assertion, each decided by a
 /// value the rule reads:
 /// * the depositor's assets account (account 4) has the key of the vault assets account
-///   (account 1): the transfer stand-in then moves nothing (the `deposits` component's
-///   finding); a successful `process_redeem_shares` into that account is refused by its
-///   `SelfTransfer` guard, so the case is not part of the sequence;
-/// * the recorded shares are unchanged by the deposit: a deposit of the program always mints
-///   at least one share (`Vault::mint_shares` requires a non-zero amount), so this is only
-///   the model's spurious success of `process_deposit`, which changes nothing (see the
-///   comment at property `slash_removes_exactly_the_amount`).
+///   (account 1): the transfer stand-in then moves no token, so the deposit adds nothing to
+///   the balance, and the rule asserts nothing there. `process_deposit` does not compare the
+///   two accounts (the `deposits` component's finding,
+///   `rule_deposit_rejects_vault_assets_account_as_source_process_deposit`), and the harm of
+///   that case needs the Token program to accept a transfer out of the vault's own account on
+///   the depositor's authority;
+/// * the recorded shares are unchanged by the deposit: a successful deposit always mints at
+///   least one share (`Vault::mint_shares` requires a non-zero amount and adds it with
+///   `checked_add`), so no successful `process_deposit` is in this case.
 #[rule]
 pub fn rule_jit_reward_booked_after_deposit_was_held_before_it() {
     let account_array = crate::certora_handler_accounts!(process_deposit);
@@ -272,8 +274,11 @@ pub fn rule_jit_reward_booked_after_deposit_was_held_before_it() {
 /// `crate::processor::process_update_reward`, with a depositor's assets account (account 4)
 /// that is not the vault assets account, succeeds and leaves recorded shares 11 (3 minted),
 /// recorded assets 84, and the depositor's assets account lower by exactly the 4 deposited.
-/// The model's spurious success of `process_deposit` mints nothing, so it cannot be this
-/// witness.
+/// A successful deposit always mints at least one share (`Vault::mint_shares` requires a
+/// non-zero amount); this witness is required to have minted exactly 3 and paid exactly 4.
+/// It goes through `DepositContext`'s two PDA checks under the stand-in of
+/// `invariants::pda` (a success for some derived addresses) and through the transfer and
+/// mint stand-ins of `invariants::cpi` (no owner or authority check).
 #[rule]
 pub fn rule_jit_unbooked_reward_can_be_booked_right_after_a_deposit() {
     let account_array = crate::certora_handler_accounts!(process_deposit);
@@ -408,19 +413,10 @@ pub fn rule_slash_authority_is_slash_admin() {
 //
 // Three strict handler-level rules, one per conjunct of the property
 // (`rule_slash_assets_decrease_by_amount`, `rule_slash_shares_unchanged`,
-// `rule_slash_destination_receives_amount`). Then rules that stand BESIDE the two strict
-// rules the prover reports VIOLATED, never in their place: two weaker handler-level rules, a
-// reachability probe of the real success path, and two rules on the accounting function
-// below the handler, `crate::operations::vault_process_slash`.
-//
-// Why two strict rules are VIOLATED in this build (a limitation of the model, not a behaviour
-// of the program; the commentary has the counterexamples, the disassembly and the probe job):
-// when the PDA derivation in `VaultAssetsAccount::check_vault` fails, `?` converts the
-// `PubkeyError` to a `ProgramError`, and the compiled conversion loads the `ProgramError`'s
-// tag from a three-entry table in the binary's read-only data. The prover leaves the value of
-// that load unconstrained, so the error can come back with the bit pattern of `Ok(())`:
-// `process_slash` returns out of its validation, having slashed nothing, and its result reads
-// as a success. In the program that path returns `Err(ProgramError::InvalidSeeds)`.
+// `rule_slash_destination_receives_amount`). Then rules that stand BESIDE the three strict
+// rules, never in their place: a reachability probe of a slash of a non-zero amount, and two
+// supporting rules on the accounting function below the handler,
+// `crate::operations::vault_process_slash`.
 // ---------------------------------------------------------------------------------------------
 
 /// A successful `process_slash` with argument `amount` decreases the vault's recorded assets
@@ -501,90 +497,14 @@ pub fn rule_slash_destination_receives_amount() {
     core::mem::forget(account_array);
 }
 
-/// `rule_slash_assets_decrease_by_amount` in the form the model's spurious success cannot
-/// fail: a successful `process_slash` either leaves the vault's recorded assets as they were
-/// or decreases them by exactly `amount`. It is WEAKER than the property (it does not say
-/// that a successful slash of a non-zero amount moves anything) and stands beside the strict
-/// rule, not in its place.
-#[rule]
-pub fn rule_slash_assets_unchanged_or_decrease_by_amount() {
-    let account_array = crate::certora_handler_accounts!(process_slash);
-    let accounts: &[AccountInfo] = &account_array[..];
-
-    let pre_assets: u64 = {
-        let vault = vault_of(&accounts[0]);
-        vault.num_assets()
-    };
-    let amount: u64 = nondet();
-    clog!(pre_assets, amount);
-
-    crate::processor::process_slash(accounts, amount).unwrap();
-
-    let post_assets: u64 = {
-        let vault = vault_of(&accounts[0]);
-        vault.num_assets()
-    };
-    clog!(post_assets);
-    cvlr_assert!(
-        post_assets == pre_assets
-            || NativeInt::from(post_assets) + NativeInt::from(amount) == NativeInt::from(pre_assets)
-    );
-
-    core::mem::forget(account_array);
-}
-
-/// The two "exactly `amount`" conjuncts together, in the form the model's spurious success
-/// cannot fail: after a successful `process_slash` whose destination (account 2) is not the
-/// vault assets account (account 1; a difference of account keys), EITHER the recorded assets
-/// and the destination's balance are both what they were, OR the recorded assets are lower by
-/// exactly `amount` and the destination's balance is higher by exactly `amount`. So no
-/// success books a decrease without paying the destination the same amount, or pays without
-/// booking. WEAKER than the property in the first alternative only (it does not say that a
-/// successful slash of a non-zero amount moves anything); beside the strict rules, not in
-/// their place.
-#[rule]
-pub fn rule_slash_books_and_pays_amount_or_changes_nothing() {
-    let account_array = crate::certora_handler_accounts!(process_slash);
-    let accounts: &[AccountInfo] = &account_array[..];
-
-    let pre_assets: u64 = {
-        let vault = vault_of(&accounts[0]);
-        vault.num_assets()
-    };
-    let destination_is_vault_assets_account: bool = accounts[2].key == accounts[1].key;
-    let pre_destination_balance: u64 = spl_token_account_get_amount(&accounts[2]);
-    let amount: u64 = nondet();
-    clog!(destination_is_vault_assets_account, pre_assets, pre_destination_balance, amount);
-
-    crate::processor::process_slash(accounts, amount).unwrap();
-
-    let post_assets: u64 = {
-        let vault = vault_of(&accounts[0]);
-        vault.num_assets()
-    };
-    let post_destination_balance: u64 = spl_token_account_get_amount(&accounts[2]);
-    clog!(post_assets, post_destination_balance);
-    if !destination_is_vault_assets_account {
-        let nothing_changed: bool =
-            post_assets == pre_assets && post_destination_balance == pre_destination_balance;
-        let booked_and_paid_amount: bool = NativeInt::from(post_assets) + NativeInt::from(amount)
-            == NativeInt::from(pre_assets)
-            && NativeInt::from(post_destination_balance)
-                == NativeInt::from(pre_destination_balance) + NativeInt::from(amount);
-        clog!(nothing_changed, booked_and_paid_amount);
-        cvlr_assert!(nothing_changed || booked_and_paid_amount);
-    }
-
-    core::mem::forget(account_array);
-}
-
-/// Reachability probe of the real success path (a `satisfy` rule: it shows ONE execution, not
-/// that every success is of this kind): some successful `process_slash` with a non-zero
-/// `amount` and a destination (account 2) that is not the vault assets account (account 1)
-/// lowers the vault's recorded assets and raises the destination's balance. The model's
-/// spurious success changes nothing, so it cannot be this witness: a reached probe shows that
-/// the path through `crate::operations::vault_process_slash` and the token transfer exists in
-/// the model, which the vacuity check of the other `process_slash` rules does not show.
+/// Reachability probe of a slash that moves something (a `satisfy` rule: it shows ONE
+/// execution, not that every success is of this kind): some successful `process_slash` with a
+/// non-zero `amount` and a destination (account 2) that is not the vault assets account
+/// (account 1) lowers the vault's recorded assets and raises the destination's balance. A
+/// successful slash of `amount` 0 changes nothing and satisfies every other `process_slash`
+/// rule, so their vacuity check alone does not show that a slash of a non-zero amount
+/// succeeds in the model: a reached probe shows that the path through
+/// `crate::operations::vault_process_slash` and the token transfer exists for one.
 #[rule]
 pub fn rule_slash_can_book_and_pay_a_nonzero_amount() {
     let account_array = crate::certora_handler_accounts!(process_slash);
