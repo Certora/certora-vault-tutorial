@@ -1,0 +1,17 @@
+[
+  {
+    "file": "Cargo.toml",
+    "change": "[workspace.dependencies] cvlr = \"0.4.1\" -> \"0.6.4\"",
+    "reason": "certora-cvlr setup refused: this AutoProver build supports only cvlr 0.6.4. Re-resolved with `cargo +stable update -p cvlr --precise 0.6.4` (the cvlr-* sub-crates follow). cvlr is an optional dependency, linked only under the `certora` feature."
+  },
+  {
+    "file": "Cargo.toml",
+    "change": "[workspace.dependencies] cvlr-solana = \"0.4.4\" -> \"0.4.7\"",
+    "reason": "certora-cvlr setup refused: this AutoProver build supports only cvlr-solana 0.4.7. Re-resolved with `cargo +stable update -p cvlr-solana`. Optional dependency, linked only under the `certora` feature. cvlr-solana 0.4.7 still links the 0.4.1 cvlr-asserts/log/mathint/nondet sub-crates, so the lock holds both lines."
+  },
+  {
+    "file": "Cargo.lock",
+    "change": "cvlr 0.4.1 -> 0.6.4 and its sub-crates; cvlr-solana 0.4.4 -> 0.4.7; no Solana platform crate moved (solana-program stays 1.18.26)",
+    "reason": "Lock re-resolved for the two crates above only. The lock before the move is saved as certora/logs/Cargo.lock.before-move."
+  }
+]

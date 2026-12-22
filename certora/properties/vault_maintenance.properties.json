@@ -1,0 +1,36 @@
+[
+  {
+    "title": "update_reward_books_the_vault_balance",
+    "sort": "safety_property",
+    "handlers": [
+      "process_update_reward"
+    ],
+    "description": "After a successful process_update_reward the vault's recorded assets equal the balance of the vault assets account it was given, are never lower than before the call, and the recorded shares are unchanged. If this fails, a permissionless caller can write an arbitrary asset total into the vault and move the share price, or erase assets that back the shares."
+  },
+  {
+    "title": "reward_not_capturable_by_just_in_time_deposit",
+    "sort": "attack_vector",
+    "handlers": [
+      "process_deposit",
+      "process_update_reward",
+      "process_redeem_shares"
+    ],
+    "description": "Spans a sequence. Rewards sit in the vault assets account until process_update_reward books them, and process_deposit prices shares against the recorded assets. An actor could deposit just before the reward is booked, call process_update_reward, and redeem, taking part of a reward that accrued to the earlier holders. Starting from a solvent vault with outstanding shares, a successful process_deposit, then process_update_reward, then process_redeem_shares of the shares just minted must pay out no more assets than the deposit took."
+  },
+  {
+    "title": "slash_only_by_slash_admin",
+    "sort": "safety_property",
+    "handlers": [
+      "process_slash"
+    ],
+    "description": "process_slash succeeds only when its authority account has signed and its key is the slash_admin recorded in the vault. If this fails, anyone can move assets out of the vault."
+  },
+  {
+    "title": "slash_removes_exactly_the_amount",
+    "sort": "safety_property",
+    "handlers": [
+      "process_slash"
+    ],
+    "description": "A successful process_slash with argument `amount` decreases the vault's recorded assets by exactly `amount`, leaves the recorded shares unchanged, and (when the destination is not the vault assets account) increases the destination token account by exactly `amount`. If this fails, a slash removes more or less than the slash admin asked for, or changes the holders' share count."
+  }
+]

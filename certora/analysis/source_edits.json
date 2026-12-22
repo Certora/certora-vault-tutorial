@@ -1,0 +1,38 @@
+[
+  {
+    "file": "programs/vault/src/lib.rs",
+    "edit": "`pub mod certora;` is now gated with `#[cfg(feature = \"certora\")]`",
+    "gate": "certora",
+    "component": "all",
+    "phase": "3 (setup)",
+    "reason": "setup rewrote src/certora/mod.rs without the per-module cfg gates the tutorial had, so the harness would otherwise be compiled (and fail, cvlr being optional) in a build without the feature.",
+    "cost_to_verdicts": "None. The harness is not part of the deployed program."
+  },
+  {
+    "file": "programs/vault/src/processor/spl_token_utils.rs",
+    "edit": "the five `cvlr::mock_fn(with=crate::certora::mocks::processor::<f>)` attributes now name `crate::certora::specs::invariants::cpi::<f>`",
+    "gate": "certora (the attributes are inside `cfg_attr(feature = \"certora\", ...)`)",
+    "component": "all",
+    "phase": "3 (setup)",
+    "reason": "setup owns src/certora/mod.rs and no longer declares the tutorial's `mocks` module, so the token-CPI stand-ins were moved unchanged (minus their pubkey log lines, which do not compile against cvlr-log 0.6.4) to src/certora/specs/invariants/cpi.rs.",
+    "cost_to_verdicts": "None beyond what the tutorial already had: in the verified build each token CPI is the cvlr-solana token model, which moves amounts and checks no owner, authority, signer or mint. The program's own CPI functions are empty stubs, so the model is the only definition of the CPI's effect."
+  },
+  {
+    "file": "programs/vault/src/state.rs",
+    "edit": "`create_vault_assets_account_address` and `create_vault_shares_mint_address` each carry `#[cfg_attr(feature = \"certora\", cvlr::mock_fn(with=crate::certora::specs::invariants::pda::<same name>))]`. The stand-ins (src/certora/specs/invariants/pda.rs) return a well-formed arbitrary result: `Ok` of an arbitrary address or `Err(PubkeyError::InvalidSeeds)`.",
+    "gate": "certora",
+    "component": "all (requested by vault_maintenance and protocol in round 1; the derivation is reached from DepositContext and SlashContext, which every unit's build compiles)",
+    "phase": "6, barrier after round 1",
+    "reason": "The setup-provided points-to summary of `Pubkey::create_program_address` returns a `Result<Pubkey, PubkeyError>` with arbitrary discriminant and error bytes; the program's `?` turned an out-of-range error byte into a `ProgramError` that read as `Ok(())`, so `process_slash`, `process_deposit` and `process_deposit_exact` could read as succeeding from their account validation having done nothing (vault_maintenance job 1ab647a8a1604d3c94d850842570aad2). That made 'a success moved something' rules fail spuriously and could make a reachability probe succeed falsely.",
+    "cost_to_verdicts": "The PDA check accepts or refuses any account, independently of the vault key and bump. Assertions hold for every outcome of the derivation, so no verified rule depends on which address is derived; no rule can establish that only the canonical PDA is accepted, and a reachability witness through DepositContext or SlashContext shows success for some derived address, not for the real one. Every unit was re-run in full after this edit."
+  },
+  {
+    "file": "programs/vault/src/certora/specs/invariants/cpi.rs (shared harness, not program source)",
+    "edit": "the two transfer stand-ins (`spl_transfer_assets_from_user`, `spl_transfer_assets_from_vault`) now assume the source token account holds at least the amount before calling the cvlr-solana transfer model",
+    "gate": "certora",
+    "component": "all",
+    "phase": "6, barrier after round 1 (protocol judge, point 12)",
+    "reason": "The cvlr-solana transfer model makes its insufficient-funds check only when source and destination keys differ; the Token program makes it for a self-transfer too. Round-1 counterexamples of the self-transfer cases had a source balance below the amount, a state the chain refuses.",
+    "cost_to_verdicts": "None: an execution the Token program would refuse is pruned, as it already was for distinct keys."
+  }
+]

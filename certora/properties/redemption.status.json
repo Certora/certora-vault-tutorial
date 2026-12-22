@@ -1,0 +1,80 @@
+{
+  "property_rules": {
+    "redeem_pays_at_most_proportional_assets": [
+      "rule_redeem_pays_at_most_proportional_assets",
+      "rule_redeem_pays_the_redeemer_the_recorded_decrease",
+      "rule_redeem_pays_at_most_proportional_assets_accounting",
+      "rule_redeem_handler_applies_vault_redeem_shares"
+    ],
+    "redeem_not_short_beyond_rounding": [
+      "rule_redeem_not_short_beyond_rounding",
+      "rule_redeem_pays_the_redeemer_the_recorded_decrease",
+      "rule_redeem_not_short_beyond_rounding_accounting_shares_outstanding",
+      "rule_redeem_handler_applies_vault_redeem_shares"
+    ],
+    "redeem_burns_exactly_and_pays_the_redeemer": [
+      "rule_redeem_burns_exactly_amount",
+      "rule_redeem_pays_the_redeemer_the_recorded_decrease",
+      "rule_redeem_never_pays_into_the_passed_vault_assets_account",
+      "rule_redeem_never_pays_into_the_recorded_vault_assets_account"
+    ],
+    "redeem_can_exit": [
+      "rule_redeem_can_exit_partial",
+      "rule_redeem_can_exit_partial_control",
+      "rule_redeem_can_exit_full",
+      "rule_redeem_can_exit_full_control",
+      "rule_redeem_exit_accounting_never_errs",
+      "rule_redeem_exit_accounting_can_err_above_shares"
+    ],
+    "deposit_then_redeem_gives_no_profit": [
+      "rule_deposit_then_redeem_gives_no_profit_accounting_deposit",
+      "rule_deposit_then_redeem_gives_no_profit_accounting_deposit_exact",
+      "rule_deposit_accounting_returns_what_it_records_vault_deposit_assets",
+      "rule_deposit_accounting_returns_what_it_records_vault_deposit_assets_exact",
+      "rule_redeem_accounting_returns_what_it_records",
+      "rule_deposit_handler_applies_vault_deposit_assets",
+      "rule_deposit_exact_handler_applies_vault_deposit_assets_exact",
+      "rule_redeem_handler_applies_vault_redeem_shares",
+      "rule_redeem_pays_the_redeemer_the_recorded_decrease"
+    ]
+  },
+  "partial": {
+    "redeem_pays_at_most_proportional_assets": "The bound is proved at the handler on what the vault's recorded assets decrease by (rule_redeem_pays_at_most_proportional_assets). That this decrease is what is 'paid to the redeemer' is rule_redeem_pays_the_redeemer_the_recorded_decrease, a statement about a token balance. In the repository's source the token CPI functions (processor/spl_token_utils.rs) are empty stubs: the shipped program moves no token. The statement is about the amounts and the accounts the handler hands to its CPI functions, as the cvlr-solana token models move them, with distinct accounts in disjoint memory; the models perform none of the Token program's checks (owner, authority and signer, mint match).",
+    "redeem_not_short_beyond_rounding": "The inequality is proved at the handler, under the property's own precondition shares_before > 0, on what the vault's recorded assets decrease by (rule_redeem_not_short_beyond_rounding). That this decrease is what the redeemer is paid is rule_redeem_pays_the_redeemer_the_recorded_decrease, a statement about a token balance. In the repository's source the token CPI functions (processor/spl_token_utils.rs) are empty stubs: the shipped program moves no token. The statement is about the amounts and the accounts the handler hands to its CPI functions, as the cvlr-solana token models move them, with distinct accounts in disjoint memory; the models perform none of the Token program's checks (owner, authority and signer, mint match).",
+    "redeem_burns_exactly_and_pays_the_redeemer": "One on-chain account passed in two positions is covered only as two accounts with equal keys and separate data (the accounts of a rule never share data). In the repository's source the token CPI functions (processor/spl_token_utils.rs) are empty stubs: the shipped program moves no token. The statement is about the amounts and the accounts the handler hands to its CPI functions, as the cvlr-solana token models move them, with distinct accounts in disjoint memory; the models perform none of the Token program's checks (owner, authority and signer, mint match). No rule says WHOSE shares are burned: the handler requires a signer at position 5 and compares it with nothing, so the property must not be read as 'only the holder can redeem its shares' (on chain that is the Token program's burn check).",
+    "redeem_can_exit": "The two probes show that ONE call succeeds in each case (a partial amount 0 < amount < shares_before, and amount == shares_before > 0), not that every such call succeeds. Each witness necessarily goes through the token CPI stand-ins (burn, transfer), which perform none of the Token program's checks (authority, owner, mint), so the Token program accepting the witness is not shown; in the shipped source those CPI functions are empty stubs. The assertion rule beside the probes (rule_redeem_exit_accounting_never_errs) is on crate::operations::vault_redeem_shares, not on the handler: no rule shows that the handler accepts every such call (its remaining refusals are the caller-side guards, which panic in the verified build and are pruned, and the token program id check). That rule's range is the probes' own, 0 < amount <= shares_before on a solvent vault; it rests on no other assumption about the state.",
+    "deposit_then_redeem_gives_no_profit": "No rule runs two handlers in sequence. The direct handler-level sequence rules in recorded terms (rule_deposit_then_redeem_gives_no_profit_process_deposit and rule_deposit_then_redeem_gives_no_profit_process_deposit_exact: the deposit handler, then process_redeem_shares on the same AccountInfos with the two user token accounts in swapped positions, of exactly the rise of the recorded shares, asserting that the recorded assets end no lower than they started) were submitted alone in job f9801e110c284f70b36c7106ae5f417e and both ended TIMEOUT at the 60-minute job limit (about 2^27 paths, 50 % proved; about 2^28 paths, 12 % proved); they were removed from the module and have no verdict. What this module proves instead, all VERIFIED, gives the property in RECORDED terms (the vault's recorded assets fall across the redeem by no more than they rose across the deposit) by a composition done by hand, not by one rule: (a) on the accounting functions, vault_deposit_assets or vault_deposit_assets_exact followed by vault_redeem_shares of exactly shares_to_user on one solvent Vault returns assets_to_user <= assets_to_vault (rule_deposit_then_redeem_gives_no_profit_accounting_deposit, rule_deposit_then_redeem_gives_no_profit_accounting_deposit_exact); (b) the returned amounts are the recorded changes (rule_deposit_accounting_returns_what_it_records_vault_deposit_assets, rule_deposit_accounting_returns_what_it_records_vault_deposit_assets_exact, rule_redeem_accounting_returns_what_it_records); (c) a successful call of each handler changes the recorded shares and assets exactly as its accounting function does on a Vault with the same recorded amounts, whatever accounts the call is given (rule_deposit_handler_applies_vault_deposit_assets, rule_deposit_exact_handler_applies_vault_deposit_assets_exact, rule_redeem_handler_applies_vault_redeem_shares). The composition uses that the three accounting functions read and write only the recorded shares and assets. In (c) for the two deposits, Vault::mint_shares and Vault::add_token refuse a zero amount with panic!() in the verified build, so the model call prunes such a path instead of returning Err, and the assertion that the model call is Ok cannot observe a handler success on which the separate call would have refused that way. Token side. Redeem leg, this module: the redeemer's assets account rises by exactly the recorded decrease (rule_redeem_pays_the_redeemer_the_recorded_decrease). Deposit legs, left to the deposits module (not repeated here; names and verdicts as in deposits.status.json at hand-over, all five VERIFIED in its last full job edc3ca5aa423472ea23125333430db49): the depositor's shares account rises by exactly the recorded shares minted, so 'the shares just minted' is the rise of the recorded shares (rule_deposit_token_movements_shares_process_deposit, rule_deposit_token_movements_shares_process_deposit_exact); for process_deposit_exact the depositor's assets account falls by exactly the recorded rise (rule_deposit_token_movements_assets_from_user_process_deposit_exact; vault side rule_deposit_token_movements_assets_to_vault_process_deposit_exact); for process_deposit the same only when the depositor's assets account is not the vault's assets account (rule_deposit_token_movements_assets_process_deposit_distinct_source). For process_deposit with the vault's assets account as the source the property is NOT established, and under the token model it is false: the deposit takes nothing, the redeem pays out (deposits module: rule_deposit_takes_exactly_amount_process_deposit and rule_deposit_rejects_vault_assets_account_as_source_process_deposit, both VIOLATED). That case needs BOTH of two things: the program lacks a guard of its own that process_deposit_exact, both fee deposits and process_redeem_shares have (the require_ne! is commented out in processor/deposit.rs); AND the Token program would have to accept a transfer from the vault's assets account to itself authorised by a key that is neither its owner nor its delegate, which SPL Token refuses (it validates the authority before its self-transfer return), while in the shipped source the CPI is an empty stub and nothing checks. Who acts: any signer; it chooses user_assets_account. The PDA stand-ins (invariants/pda.rs) are on the path of every deposit-handler rule: those verdicts hold for every outcome of the derivation and establish nothing about which address is accepted. In the repository's source the token CPI functions (processor/spl_token_utils.rs) are empty stubs: the shipped program moves no token. The statement is about the amounts and the accounts the handler hands to its CPI functions, as the cvlr-solana token models move them, with distinct accounts in disjoint memory; the models perform none of the Token program's checks (owner, authority and signer, mint match)."
+  },
+  "expected_failures": {},
+  "settings": {
+    "loop_iter": 2,
+    "optimistic_loop": null
+  },
+  "last_full_job": {
+    "link": "https://prover.certora.com/output/60724/77508f55ef044f4993bfa389e270ddc3?anonymousKey=780dfbfab8c1548e73cfed03dc430f5dbc31b107",
+    "verdicts": {
+      "rule_deposit_accounting_returns_what_it_records_vault_deposit_assets": "VERIFIED",
+      "rule_deposit_accounting_returns_what_it_records_vault_deposit_assets_exact": "VERIFIED",
+      "rule_deposit_exact_handler_applies_vault_deposit_assets_exact": "VERIFIED",
+      "rule_deposit_handler_applies_vault_deposit_assets": "VERIFIED",
+      "rule_deposit_then_redeem_gives_no_profit_accounting_deposit": "VERIFIED",
+      "rule_deposit_then_redeem_gives_no_profit_accounting_deposit_exact": "VERIFIED",
+      "rule_redeem_accounting_returns_what_it_records": "VERIFIED",
+      "rule_redeem_burns_exactly_amount": "VERIFIED",
+      "rule_redeem_can_exit_full": "VERIFIED",
+      "rule_redeem_can_exit_full_control": "VERIFIED",
+      "rule_redeem_can_exit_partial": "VERIFIED",
+      "rule_redeem_can_exit_partial_control": "VERIFIED",
+      "rule_redeem_exit_accounting_can_err_above_shares": "VERIFIED",
+      "rule_redeem_exit_accounting_never_errs": "VERIFIED",
+      "rule_redeem_handler_applies_vault_redeem_shares": "VERIFIED",
+      "rule_redeem_never_pays_into_the_passed_vault_assets_account": "VERIFIED",
+      "rule_redeem_never_pays_into_the_recorded_vault_assets_account": "VERIFIED",
+      "rule_redeem_not_short_beyond_rounding": "VERIFIED",
+      "rule_redeem_not_short_beyond_rounding_accounting_shares_outstanding": "VERIFIED",
+      "rule_redeem_pays_at_most_proportional_assets": "VERIFIED",
+      "rule_redeem_pays_at_most_proportional_assets_accounting": "VERIFIED",
+      "rule_redeem_pays_the_redeemer_the_recorded_decrease": "VERIFIED"
+    }
+  }
+}

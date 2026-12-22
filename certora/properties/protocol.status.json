@@ -1,0 +1,271 @@
+{
+  "property_rules": {
+    "recorded_shares_equal_mint_supply": [
+      "rule_shares_equal_mint_supply_process_deposit",
+      "rule_shares_equal_mint_supply_process_deposit_exact",
+      "rule_shares_equal_mint_supply_process_deposit_with_fee",
+      "rule_shares_equal_mint_supply_process_deposit_with_fee_exact",
+      "rule_shares_equal_mint_supply_process_redeem_shares"
+    ],
+    "recorded_assets_backed_by_vault_token_account": [
+      "rule_assets_backed_process_deposit",
+      "rule_assets_backed_process_deposit_exact",
+      "rule_assets_backed_process_deposit_with_fee",
+      "rule_assets_backed_process_deposit_with_fee_exact",
+      "rule_assets_backed_process_redeem_shares",
+      "rule_assets_backed_process_update_reward",
+      "rule_assets_backed_process_slash",
+      "rule_assets_backed_process_deposit_distinct_accounts"
+    ],
+    "recorded_assets_track_token_movement": [
+      "rule_assets_track_tokens_process_deposit",
+      "rule_assets_track_tokens_process_deposit_exact",
+      "rule_assets_track_tokens_process_deposit_with_fee",
+      "rule_assets_track_tokens_process_deposit_with_fee_exact",
+      "rule_assets_track_tokens_process_redeem_shares",
+      "rule_assets_track_tokens_process_slash",
+      "rule_assets_track_tokens_process_deposit_distinct_accounts",
+      "rule_assets_track_tokens_process_slash_distinct_accounts"
+    ],
+    "share_price_never_decreases": [
+      "rule_share_price_never_decreases_process_deposit",
+      "rule_share_price_never_decreases_process_deposit_exact",
+      "rule_share_price_never_decreases_process_deposit_with_fee",
+      "rule_share_price_never_decreases_process_deposit_with_fee_exact",
+      "rule_share_price_never_decreases_process_redeem_shares",
+      "rule_share_price_never_decreases_process_update_reward",
+      "rule_share_price_never_decreases_vault_deposit_assets",
+      "rule_share_price_never_decreases_vault_deposit_assets_exact",
+      "rule_share_price_never_decreases_vault_deposit_assets_with_fee",
+      "rule_share_price_never_decreases_vault_deposit_assets_with_fee_exact",
+      "rule_share_price_never_decreases_vault_redeem_shares",
+      "rule_share_price_never_decreases_vault_update_reward"
+    ],
+    "deposit_rounding_loss_bounded": [
+      "rule_deposit_rounding_loss_bounded_vault_deposit_assets",
+      "rule_deposit_rounding_loss_bounded_vault_deposit_assets_exact",
+      "rule_deposit_rounding_loss_bounded_vault_deposit_assets_with_fee",
+      "rule_deposit_rounding_loss_bounded_vault_deposit_assets_with_fee_exact"
+    ],
+    "no_assets_without_shares": [
+      "rule_no_assets_without_shares_process_deposit",
+      "rule_no_assets_without_shares_process_deposit_exact",
+      "rule_no_assets_without_shares_process_deposit_with_fee",
+      "rule_no_assets_without_shares_process_deposit_with_fee_exact",
+      "rule_no_assets_without_shares_process_redeem_shares",
+      "rule_no_assets_without_shares_process_update_reward",
+      "rule_no_assets_without_shares_process_slash",
+      "rule_no_assets_without_shares_vault_deposit_assets",
+      "rule_no_assets_without_shares_vault_deposit_assets_exact",
+      "rule_no_assets_without_shares_vault_deposit_assets_with_fee",
+      "rule_no_assets_without_shares_vault_deposit_assets_with_fee_exact",
+      "rule_no_assets_without_shares_vault_redeem_shares",
+      "rule_no_assets_without_shares_vault_process_slash"
+    ],
+    "user_fund_movements_require_signer": [
+      "rule_requires_signer_deposit_context_load",
+      "rule_requires_signer_deposit_with_fee_context_load",
+      "rule_requires_signer_redeem_shares_context_load"
+    ],
+    "handlers_accept_only_the_vaults_own_accounts": [
+      "rule_own_accounts_deposit_context_load",
+      "rule_own_accounts_deposit_with_fee_context_load",
+      "rule_own_accounts_redeem_shares_context_load",
+      "rule_own_accounts_process_update_reward",
+      "rule_own_accounts_process_slash_vault_assets",
+      "rule_own_accounts_process_slash_assets_mint",
+      "rule_own_accounts_slash_context_load_token_program"
+    ],
+    "vault_account_owned_by_program": [
+      "rule_vault_owned_by_program_process_deposit",
+      "rule_vault_owned_by_program_process_deposit_exact",
+      "rule_vault_owned_by_program_process_deposit_with_fee",
+      "rule_vault_owned_by_program_process_deposit_with_fee_exact",
+      "rule_vault_owned_by_program_process_redeem_shares",
+      "rule_vault_owned_by_program_process_update_reward",
+      "rule_vault_owned_by_program_process_slash"
+    ]
+  },
+  "partial": {
+    "recorded_assets_backed_by_vault_token_account": "The balance is read from the account in the vault-assets position. Two positions holding the same key share no data in the model, so a fee paid to a fee account that is the vault assets account itself (vault.fee_token_account == vault.vault_assets_account, a configuration DepositWithFeeContext does not reject) does not show in that balance. At process_slash the account in that position is tied to the vault only by the PDA check, whose derivation is the stand-in of invariants/pda.rs (an arbitrary address per call), not by a comparison with vault.vault_assets_account (see rule_own_accounts_process_slash_vault_assets); the rule holds for whichever account the check accepts. At process_deposit the strict rule is VIOLATED for a transfer within one key and the companion rule_assets_backed_process_deposit_distinct_accounts covers every other call. There is no base case: no instruction creates a Vault or its token account.",
+    "recorded_assets_track_token_movement": "The balance is read from the account in the vault-assets position. Two positions holding the same key share no data in the model, so a fee paid to a fee account that is the vault assets account itself (vault.fee_token_account == vault.vault_assets_account, a configuration DepositWithFeeContext does not reject) does not show in that balance; by the code the property is false there for the two fee deposits (the fee arrives in the vault's token account unrecorded and is later booked as reward by process_update_reward), which the VERIFIED rule_assets_track_tokens_process_deposit_with_fee cannot show. At process_slash the account in the vault-assets position is tied to the vault only by the PDA check, whose derivation is the stand-in of invariants/pda.rs (see rule_own_accounts_process_slash_vault_assets). At process_deposit and process_slash the strict rules are VIOLATED for a transfer within one key and the ..._distinct_accounts companions cover every other call.",
+    "deposit_rounding_loss_bounded": "Checked on the accounting functions crate::operations::vault_deposit_assets* only: the minted shares and the assets that entered the vault are the function's shares_to_user and assets_to_vault, the amounts the handler hands to the mint and transfer CPIs, not the token amounts moved; the handler's validation and CPIs are outside the rules. Handler-level rules over the token amounts are not in the module: those of process_deposit and process_deposit_with_fee were VIOLATED in the round-2 --rule job J1 (b7eecc117c8a41ccb9f4843e45e5e838) and were left out so that the full run fits one job (the slowest and the third-slowest rule of J1; the round-1 judge does not require them); those of process_deposit_exact and process_deposit_with_fee_exact TIMED OUT once in round 1 (job ad522aec0adb45acb5ac907334267abc) and were not tried again.",
+    "no_assets_without_shares": "Preservation only: there is no base case, because no instruction creates a Vault. The step fails at process_update_reward (expected failure), so the predicate is not an invariant of the program.",
+    "share_price_never_decreases": "At process_deposit_with_fee_exact the rules hold because vault_deposit_assets_with_fee_exact writes neither recorded total: the recorded price cannot move there. The tokens and the shares do move without being recorded (rule_shares_equal_mint_supply_process_deposit_with_fee_exact and rule_assets_track_tokens_process_deposit_with_fee_exact, both VIOLATED), so the rules say nothing about the real backing of a share at that handler.",
+    "user_fund_movements_require_signer": "The rules prove that the handler's validation (crate::loaders::<Context>::load, the first statement of each handler) accepts only a signer in the authority position. That the handler then makes the token transfer or burn under that same account is not observable: the program's CPI functions are empty stubs, and the stand-ins of invariants/cpi.rs ignore the authority.",
+    "handlers_accept_only_the_vaults_own_accounts": "(a) For process_deposit, process_deposit_exact, process_deposit_with_fee, process_deposit_with_fee_exact and process_redeem_shares, and for the token program of process_slash, the conditions are shown on crate::loaders::<Context>::load, the handler's first statement, not on the whole handler. (b) That process_slash takes the vault's recorded assets account is NOT established: SlashContext::validate compares the account only with the PDA derivation, which the stand-in of invariants/pda.rs leaves arbitrary, and never with vault.vault_assets_account (rule_own_accounts_process_slash_vault_assets, VIOLATED, prover limitation). (c) That process_slash takes the recorded assets mint is refuted (rule_own_accounts_process_slash_assets_mint, VIOLATED, genuine issue)."
+  },
+  "expected_failures": {
+    "rule_shares_equal_mint_supply_process_deposit_with_fee_exact": {
+      "kind": "genuine issue",
+      "reason": "process_deposit_with_fee_exact mints shares_to_user through the token program, but its accounting function vault_deposit_assets_with_fee_exact never calls Vault::mint_shares: the mint's supply grows and the vault's recorded shares do not. Independent of the state.",
+      "pre_state": "Last full job: recorded shares 13 = supply 13, recorded assets 14 (solvent), fee_bps 127; process_deposit_with_fee_exact(amount 6) succeeds (two transfers and the mint in the trace); after: recorded shares 13, supply 18. Reached by: process_deposit(13) into an empty vault, 1 asset token sent to the vault's token account and booked by the permissionless process_update_reward (13 / 14), then the deposit (fee floor(6*127/10000) = 0, 5 shares for 5 assets; no zero divisor). The rule assumes the proved shared invariant vault_solvent on the pre-state (rule_vault_solvent_process_deposit, _deposit_exact, _deposit_with_fee, _deposit_with_fee_exact, _redeem_shares, _update_reward, _slash), so the counterexample starts from a solvent vault. Who acts: any depositor, signing as authority (checked) and passing the vault's recorded accounts (checked); no vault authority is needed; the Token program only does what it is asked (a mint by the program)."
+    },
+    "rule_assets_backed_process_deposit": {
+      "kind": "genuine issue",
+      "reason": "process_deposit does not reject a user assets account that is the vault assets account itself: the require_ne! guard its four sibling handlers have (VaultError::SelfTransfer) is commented out. That missing guard is the program's. A transfer of an account to itself moves nothing, and the handler still credits the vault's recorded assets and mints shares. For the books to diverge on chain two more things are needed, both checked by the Token program before it treats a self-transfer as a no-op (spl-token 4.0.3 Processor::process_transfer): (1) authority: the transfer OUT of the vault's token account is authorised by the depositor's signer, so that signer must be the SPL owner or a delegate of the vault's token account; the program neither records nor checks who that is, and the comment of the stubbed transfer-out CPI names a PDA, in which case the Token program refuses the call; (2) funds: the vault's token account must hold at least the amount. The model checks (2) (invariants/cpi.rs) and not (1). So: a guard the program lacks (genuine), whose exploitation on chain additionally needs the caller to hold SPL authority over the vault's token account.",
+      "pre_state": "Last full job: recorded shares 3, recorded assets 3, vault assets balance 3 (the same 3 at the user-assets position, which carries the same key: transfer_within_one_key = 1); process_deposit(amount 1) succeeds (transfer and mint in the trace); after: recorded assets 4, balance 3. The vault's balance covers the amount. Reached by: process_deposit(3) into an empty vault, then the call. The rule assumes the proved shared invariant vault_solvent on the pre-state (rule_vault_solvent_process_deposit, _deposit_exact, _deposit_with_fee, _deposit_with_fee_exact, _redeem_shares, _update_reward, _slash), so the counterexample starts from a solvent vault. It also assumes that two positions carrying one key show one balance (on chain they are one account). Who acts: the caller, with its own signer as authority, not an authority the vault records; it chooses the account list. With the two keys different the rule holds: rule_assets_backed_process_deposit_distinct_accounts, VERIFIED in the same job."
+    },
+    "rule_assets_track_tokens_process_deposit": {
+      "kind": "genuine issue",
+      "reason": "process_deposit does not reject a user assets account that is the vault assets account itself: the require_ne! guard its four sibling handlers have (VaultError::SelfTransfer) is commented out. That missing guard is the program's. A transfer of an account to itself moves nothing, and the handler still credits the vault's recorded assets and mints shares. For the books to diverge on chain two more things are needed, both checked by the Token program before it treats a self-transfer as a no-op (spl-token 4.0.3 Processor::process_transfer): (1) authority: the transfer OUT of the vault's token account is authorised by the depositor's signer, so that signer must be the SPL owner or a delegate of the vault's token account; the program neither records nor checks who that is, and the comment of the stubbed transfer-out CPI names a PDA, in which case the Token program refuses the call; (2) funds: the vault's token account must hold at least the amount. The model checks (2) (invariants/cpi.rs) and not (1). So: a guard the program lacks (genuine), whose exploitation on chain additionally needs the caller to hold SPL authority over the vault's token account.",
+      "pre_state": "Last full job: recorded shares 0, recorded assets 0, vault assets balance 1 (the same 1 at the user-assets position, which carries the same key: transfer_within_one_key = 1); process_deposit(amount 1) succeeds (transfer and mint in the trace); after: recorded assets 1, balance 1: the books grew by 1 and the balance by 0. The vault's balance covers the amount. Reached by: an empty vault whose token account was sent 1 token by a plain token transfer. The rule assumes the proved shared invariant vault_solvent on the pre-state (rule_vault_solvent_process_deposit, _deposit_exact, _deposit_with_fee, _deposit_with_fee_exact, _redeem_shares, _update_reward, _slash), so the counterexample starts from a solvent vault. It also assumes that two positions carrying one key show one balance. Who acts: the caller, with its own signer as authority; it chooses the account list. With the two keys different the rule holds: rule_assets_track_tokens_process_deposit_distinct_accounts, VERIFIED in the same job."
+    },
+    "rule_assets_track_tokens_process_deposit_with_fee_exact": {
+      "kind": "genuine issue",
+      "reason": "process_deposit_with_fee_exact transfers assets_to_vault into the vault's token account, but vault_deposit_assets_with_fee_exact never calls Vault::add_token: the tokens arrive and the recorded assets do not change. Independent of the state.",
+      "pre_state": "Last full job: recorded shares 1261, recorded assets 1261, fee_bps 0, vault assets balance 2086, two different keys; process_deposit_with_fee_exact(amount 2^64 - 4585) succeeds (two transfers and the mint in the trace); after: recorded assets 1261, balance 2^64 - 2499 (it grew by the whole amount). The solver chose an extreme amount; any deposit that mints a share does the same (the supply rule's counterexample uses amount 6). Reached by: process_deposit(1261) into an empty vault, 825 tokens sent to the vault's token account, then the deposit; shares == assets, so no division is made. The rule assumes the proved shared invariant vault_solvent on the pre-state (rule_vault_solvent_process_deposit, _deposit_exact, _deposit_with_fee, _deposit_with_fee_exact, _redeem_shares, _update_reward, _slash), so the counterexample starts from a solvent vault. Who acts: any depositor, signing as authority and passing the vault's recorded accounts; no vault authority is needed. The unrecorded tokens are then booked as reward to the recorded shares by the permissionless process_update_reward."
+    },
+    "rule_assets_track_tokens_process_slash": {
+      "kind": "genuine issue",
+      "reason": "process_slash does not reject a destination that is the vault assets account itself (it has no SelfTransfer guard): the recorded assets fall by the slashed amount and no token leaves the account. On chain the transfer is made under the vault's own authority, and a funded transfer of an account to itself is a no-op the Token program accepts, so no external program has to misbehave; the caller must be the vault's recorded slash_admin.",
+      "pre_state": "Last full job: recorded shares 0, recorded assets 1, vault assets balance 1 (the same 1 at the destination position, which carries the same key: transfer_within_one_key = 1); process_slash(amount 1) succeeds ('transferring assets from vault' in the trace); after: recorded assets 0, balance 1. The vault's balance covers the amount. The pre-state 0 shares / 1 asset is reached from an empty vault by 1 token sent to its token account and process_update_reward (the no_assets_without_shares failure); the counterexample's fee_bps (2^64 - 2068) is not read by process_slash and is written by no instruction. The rule assumes the proved shared invariant vault_solvent on the pre-state (rule_vault_solvent_process_deposit, _deposit_exact, _deposit_with_fee, _deposit_with_fee_exact, _redeem_shares, _update_reward, _slash), so the counterexample starts from a solvent vault. Who acts: the signer must be the vault's recorded slash_admin (SlashContext checks its key and signature), a trusted authority, who chooses the destination. With the two keys different the rule holds: rule_assets_track_tokens_process_slash_distinct_accounts, VERIFIED in the same job."
+    },
+    "rule_share_price_never_decreases_process_deposit_exact": {
+      "kind": "genuine issue",
+      "reason": "The exact deposit mints q = floor(amount * shares / assets) shares and takes floor(q * assets / shares) assets: rounded down, in the depositor's favour, so the depositor pays less than the shares are worth at the current price and every existing share loses value. (Vault::convert_shares_to_assets_ceil exists and is unused.)",
+      "pre_state": "Last full job: solvent vault, shares 2, assets 3; process_deposit_exact(amount 2) succeeds (transfer and mint in the trace): 1 share minted for 1 asset; after: shares 3, assets 4, and 4*2 = 8 < 3*3 = 9. No zero divisor. Reached by: process_deposit(2) into an empty vault, 1 asset token sent to the vault's token account and booked by the permissionless process_update_reward (2 / 3), then process_deposit_exact(2). vault_solvent is the property's own premise and the proved shared invariant (rule_vault_solvent_process_*). Who acts: any depositor, signing its own deposit; no authority."
+    },
+    "rule_share_price_never_decreases_vault_deposit_assets_exact": {
+      "kind": "genuine issue",
+      "reason": "The same defect on the accounting function crate::operations::vault_deposit_assets_exact: it takes floor(shares_to_user * assets / shares) assets for the shares it mints, less than they are worth, and the difference comes out of every existing share.",
+      "pre_state": "Last full job: solvent vault, shares 8, assets 12; vault_deposit_assets_exact(amount 14): 9 shares for 13 assets; after: shares 17, assets 25, and 25*8 = 200 < 12*17 = 204. Reached by: process_deposit(8) into an empty vault, 4 asset tokens sent to the vault's token account and booked by process_update_reward, then process_deposit_exact(14) (the guards above the function, DepositContext and the SelfTransfer check, admit it; the handler-level rule fails the same way). Who acts: any depositor."
+    },
+    "rule_deposit_rounding_loss_bounded_vault_deposit_assets": {
+      "kind": "genuine issue",
+      "reason": "The plain deposit takes the whole amount and mints floor(amount * shares / assets) shares: when a share is worth several atoms the remainder is given to the existing holders. This is the inflation attack the README itself documents, with the exact deposit as its stated mitigation (the exact-deposit rule is VERIFIED).",
+      "pre_state": "Last full job: solvent vault, shares 8, assets 13; vault_deposit_assets(amount 3): 1 share minted for 3 assets; after: shares 9, assets 16, the share redeems for floor(16/9) = 1: loss 2 atoms, above the 1 atom the property allows. Reached by: process_deposit(8) into an empty vault, 5 asset tokens sent to the vault's token account and booked by the permissionless process_update_reward, then the victim's process_deposit(3). Who acts: the attacker needs no authority (a deposit, a token transfer, a call anyone can make); the victim signs its own deposit. On the handler the same rule was VIOLATED in the round-2 --rule job J1 (not part of the module)."
+    },
+    "rule_deposit_rounding_loss_bounded_vault_deposit_assets_with_fee": {
+      "kind": "genuine issue",
+      "reason": "The fee deposit adds the whole net amount and mints floor(net * shares / assets) shares: the same rounding loss as the plain deposit (the documented inflation attack; the exact fee deposit's rule is VERIFIED).",
+      "pre_state": "Last full job: solvent vault, shares 2, assets 9, fee_bps 1250; vault_deposit_assets_with_fee(amount 8): fee 1, 7 assets in, 1 share minted; after: shares 3, assets 16, the share redeems for floor(16/3) = 5: loss 2 atoms. Reached by: a deposit of 2 into an empty vault, 7 asset tokens sent to the vault's token account and booked by process_update_reward, then the victim's process_deposit_with_fee(8). Who acts: the attacker needs no authority; the victim signs its own deposit. On the handler the same rule was VIOLATED in the round-2 --rule job J1 (not part of the module)."
+    },
+    "rule_no_assets_without_shares_process_update_reward": {
+      "kind": "genuine issue",
+      "reason": "process_update_reward sets the recorded assets to the balance of the vault's token account whatever the recorded shares are. A vault with no shares then records assets no share can claim; from there a deposit computes floor(amount * 0 / assets) = 0 shares and Vault::mint_shares refuses it, so process_deposit, process_deposit_exact and process_deposit_with_fee can no longer succeed (process_deposit_with_fee_exact divides by the zero shares and fails with MathOverflow in the deployed build). Only the slash admin can undo it.",
+      "pre_state": "Last full job: shares 0, assets 0 (a vault before its first deposit, or after its last redemption), vault assets balance 2^64 - 1 (any positive balance does it); process_update_reward succeeds; after: shares 0, assets 2^64 - 1. The rule assumes the proved shared invariant vault_solvent on the pre-state (rule_vault_solvent_process_deposit, _deposit_exact, _deposit_with_fee, _deposit_with_fee_exact, _redeem_shares, _update_reward, _slash), so the counterexample starts from a solvent vault. Who acts: anyone. Tokens reach the vault's token account by a plain token transfer, which needs no instruction of this program, and process_update_reward has no signer."
+    },
+    "rule_own_accounts_process_slash_vault_assets": {
+      "kind": "prover limitation",
+      "reason": "Unprovable under the stand-in of invariants/pda.rs, not shown to be a defect. SlashContext::validate has no comparison of the vault assets account with vault.vault_assets_account (the deposit, redeem and reward contexts have one); it only runs VaultAssetsAccount::check_vault, which compares the account's key with the address create_vault_assets_account_address derives. That derivation is replaced by the stand-in of invariants/pda.rs, which returns an arbitrary well-formed address per call, so the check accepts any account and the rule cannot establish which one. On chain the accepted account is the PDA of (VAULT_ASSETS, vault key, recorded bump); it is the recorded account only if the vault was created with vault_assets_account equal to that PDA, a fact fixed at creation that no instruction of the program establishes or checks.",
+      "pre_state": "Last full job: vault_assets_is_recorded = 0, recorded shares 0 and assets 0, process_slash(amount 0) succeeds; the trace reaches 'transferring assets from vault', so the handler ran through its CPI (not the false success of round 1), with the vault assets account accepted against an address the stand-in chose. Signer: the vault's recorded slash_admin."
+    },
+    "rule_own_accounts_process_slash_assets_mint": {
+      "kind": "genuine issue",
+      "reason": "SlashContext::validate never compares the assets mint account with vault.assets_mint (every other context that takes the mint does), and process_slash hands the account to the transfer CPI. The missing comparison is the program's. Harm needs more: what a wrong mint does on chain depends on the CPI the empty stub stands for (a plain Token Transfer ignores the mint, a TransferChecked refuses a mint that is not the source account's), and the caller is the trusted slash_admin.",
+      "pre_state": "Last full job: assets_mint_is_recorded = 0, recorded shares 2, assets 7016 (solvent), process_slash(amount 1) succeeds; the trace reaches 'transferring assets from vault'. No division is made in process_slash. The rule assumes the proved shared invariant vault_solvent on the pre-state (rule_vault_solvent_process_deposit, _deposit_exact, _deposit_with_fee, _deposit_with_fee_exact, _redeem_shares, _update_reward, _slash), so the counterexample starts from a solvent vault. Signer: must be the vault's recorded slash_admin, who chooses the mint account passed."
+    },
+    "rule_vault_owned_by_program_process_deposit": {
+      "kind": "genuine issue",
+      "reason": "No handler compares the vault account's owner with the program id: VaultInfo::try_from, the vault validation every context's load starts with, only checks assets_mint != shares_mint (the source carries the comment '// owned by vault program' and no check). The check is the program's own to make. A caller can pass an account it created and filled itself as the vault, with any admin keys, totals and recorded addresses. The model has no runtime write rule; see pre_state for what the runtime does to this call on chain.",
+      "pre_state": "Last full job: vault_owner_is_program = 0, forged vault with shares 6, assets 7; process_deposit(amount 3) succeeds (transfer and mint in the trace). The rule assumes the proved shared invariant vault_solvent on the pre-state (rule_vault_solvent_process_deposit, _deposit_exact, _deposit_with_fee, _deposit_with_fee_exact, _redeem_shares, _update_reward, _slash), so the counterexample starts from a solvent vault. Who acts: any caller, signing only as its own authority; the forged vault's recorded keys make the caller's other accounts pass validation, and for process_slash the forged vault names the caller as slash_admin. What stands in the way on chain is not the program but the runtime, which refuses an instruction in which a program changes the data of an account it does not own: this call writes shares and assets (every successful process_deposit does, both amounts are guarded > 0), so on chain it fails as a whole: for this handler the runtime, not the program, stops a forged vault."
+    },
+    "rule_vault_owned_by_program_process_deposit_exact": {
+      "kind": "genuine issue",
+      "reason": "No handler compares the vault account's owner with the program id: VaultInfo::try_from, the vault validation every context's load starts with, only checks assets_mint != shares_mint (the source carries the comment '// owned by vault program' and no check). The check is the program's own to make. A caller can pass an account it created and filled itself as the vault, with any admin keys, totals and recorded addresses. The model has no runtime write rule; see pre_state for what the runtime does to this call on chain.",
+      "pre_state": "Last full job: vault_owner_is_program = 0, forged vault with shares 0, assets 0; process_deposit_exact(amount 1) succeeds (transfer and mint in the trace; shares == assets, no division). The rule assumes the proved shared invariant vault_solvent on the pre-state (rule_vault_solvent_process_deposit, _deposit_exact, _deposit_with_fee, _deposit_with_fee_exact, _redeem_shares, _update_reward, _slash), so the counterexample starts from a solvent vault. Who acts: any caller, signing only as its own authority; the forged vault's recorded keys make the caller's other accounts pass validation, and for process_slash the forged vault names the caller as slash_admin. What stands in the way on chain is not the program but the runtime, which refuses an instruction in which a program changes the data of an account it does not own: this call writes shares and assets (every successful process_deposit_exact does), so on chain it fails as a whole: for this handler the runtime, not the program, stops a forged vault."
+    },
+    "rule_vault_owned_by_program_process_deposit_with_fee": {
+      "kind": "genuine issue",
+      "reason": "No handler compares the vault account's owner with the program id: VaultInfo::try_from, the vault validation every context's load starts with, only checks assets_mint != shares_mint (the source carries the comment '// owned by vault program' and no check). The check is the program's own to make. A caller can pass an account it created and filled itself as the vault, with any admin keys, totals and recorded addresses. The model has no runtime write rule; see pre_state for what the runtime does to this call on chain.",
+      "pre_state": "Last full job: vault_owner_is_program = 0, forged vault with shares 6, assets 7; process_deposit_with_fee(amount 5000) succeeds (two transfers and the mint in the trace). The rule assumes the proved shared invariant vault_solvent on the pre-state (rule_vault_solvent_process_deposit, _deposit_exact, _deposit_with_fee, _deposit_with_fee_exact, _redeem_shares, _update_reward, _slash), so the counterexample starts from a solvent vault. Who acts: any caller, signing only as its own authority; the forged vault's recorded keys make the caller's other accounts pass validation, and for process_slash the forged vault names the caller as slash_admin. What stands in the way on chain is not the program but the runtime, which refuses an instruction in which a program changes the data of an account it does not own: this call writes shares and assets (every successful process_deposit_with_fee does), so on chain it fails as a whole: for this handler the runtime, not the program, stops a forged vault."
+    },
+    "rule_vault_owned_by_program_process_deposit_with_fee_exact": {
+      "kind": "genuine issue",
+      "reason": "No handler compares the vault account's owner with the program id: VaultInfo::try_from, the vault validation every context's load starts with, only checks assets_mint != shares_mint (the source carries the comment '// owned by vault program' and no check). The check is the program's own to make. A caller can pass an account it created and filled itself as the vault, with any admin keys, totals and recorded addresses. The model has no runtime write rule; see pre_state for what the runtime does to this call on chain.",
+      "pre_state": "Last full job: vault_owner_is_program = 0, forged vault with shares 7, assets 21; process_deposit_with_fee_exact(amount 3) succeeds (two transfers and the mint in the trace; both divisors are non-zero). The rule assumes the proved shared invariant vault_solvent on the pre-state (rule_vault_solvent_process_deposit, _deposit_exact, _deposit_with_fee, _deposit_with_fee_exact, _redeem_shares, _update_reward, _slash), so the counterexample starts from a solvent vault. Who acts: any caller, signing only as its own authority; the forged vault's recorded keys make the caller's other accounts pass validation, and for process_slash the forged vault names the caller as slash_admin. What stands in the way on chain is not the program but the runtime, which refuses an instruction in which a program changes the data of an account it does not own: process_deposit_with_fee_exact never writes the vault, so the runtime does not stop this call: it goes through on chain with a forged vault. What it can then move depends on the accounts the forged vault names and on the authority the stubbed CPIs sign with, which the shipped source does not contain."
+    },
+    "rule_vault_owned_by_program_process_redeem_shares": {
+      "kind": "genuine issue",
+      "reason": "No handler compares the vault account's owner with the program id: VaultInfo::try_from, the vault validation every context's load starts with, only checks assets_mint != shares_mint (the source carries the comment '// owned by vault program' and no check). The check is the program's own to make. A caller can pass an account it created and filled itself as the vault, with any admin keys, totals and recorded addresses. The model has no runtime write rule; see pre_state for what the runtime does to this call on chain.",
+      "pre_state": "Last full job: vault_owner_is_program = 0, forged vault with shares 0, assets 0; process_redeem_shares(amount 0) succeeds (burn and transfer in the trace; shares == assets, so no division is made and the success exists in the deployed build too). The rule assumes the proved shared invariant vault_solvent on the pre-state (rule_vault_solvent_process_deposit, _deposit_exact, _deposit_with_fee, _deposit_with_fee_exact, _redeem_shares, _update_reward, _slash), so the counterexample starts from a solvent vault. Who acts: any caller, signing only as its own authority; the forged vault's recorded keys make the caller's other accounts pass validation, and for process_slash the forged vault names the caller as slash_admin. What stands in the way on chain is not the program but the runtime, which refuses an instruction in which a program changes the data of an account it does not own: this call changes nothing in the vault, so the runtime does not stop it; a redemption that changes shares or assets is stopped by the runtime. What a non-writing call can move depends on the authority the stubbed CPIs sign with, which the shipped source does not contain."
+    },
+    "rule_vault_owned_by_program_process_update_reward": {
+      "kind": "genuine issue",
+      "reason": "No handler compares the vault account's owner with the program id: VaultInfo::try_from, the vault validation every context's load starts with, only checks assets_mint != shares_mint (the source carries the comment '// owned by vault program' and no check). The check is the program's own to make. A caller can pass an account it created and filled itself as the vault, with any admin keys, totals and recorded addresses. The model has no runtime write rule; see pre_state for what the runtime does to this call on chain.",
+      "pre_state": "Last full job: vault_owner_is_program = 0, forged vault with shares 2^64 - 1, assets 2^64 - 1; process_update_reward() succeeds with no reward to book. The rule assumes the proved shared invariant vault_solvent on the pre-state (rule_vault_solvent_process_deposit, _deposit_exact, _deposit_with_fee, _deposit_with_fee_exact, _redeem_shares, _update_reward, _slash), so the counterexample starts from a solvent vault. Who acts: any caller, signing only as its own authority; the forged vault's recorded keys make the caller's other accounts pass validation, and for process_slash the forged vault names the caller as slash_admin. What stands in the way on chain is not the program but the runtime, which refuses an instruction in which a program changes the data of an account it does not own: this call changes nothing in the vault, so the runtime does not stop it; a call that books a reward is stopped by the runtime."
+    },
+    "rule_vault_owned_by_program_process_slash": {
+      "kind": "genuine issue",
+      "reason": "No handler compares the vault account's owner with the program id: VaultInfo::try_from, the vault validation every context's load starts with, only checks assets_mint != shares_mint (the source carries the comment '// owned by vault program' and no check). The check is the program's own to make. A caller can pass an account it created and filled itself as the vault, with any admin keys, totals and recorded addresses. The model has no runtime write rule; see pre_state for what the runtime does to this call on chain.",
+      "pre_state": "Last full job: vault_owner_is_program = 0, forged vault with shares 7124, assets 2^64 - 8417; process_slash(amount 0) succeeds; the trace reaches 'transferring assets from vault' (a real path, not the false success of round 1). The rule assumes the proved shared invariant vault_solvent on the pre-state (rule_vault_solvent_process_deposit, _deposit_exact, _deposit_with_fee, _deposit_with_fee_exact, _redeem_shares, _update_reward, _slash), so the counterexample starts from a solvent vault. Who acts: any caller, signing only as its own authority; the forged vault's recorded keys make the caller's other accounts pass validation, and for process_slash the forged vault names the caller as slash_admin. What stands in the way on chain is not the program but the runtime, which refuses an instruction in which a program changes the data of an account it does not own: this call changes nothing in the vault, so the runtime does not stop it; a slash of a positive amount is stopped by the runtime. What a non-writing call can move depends on the authority the stubbed CPIs sign with, which the shipped source does not contain."
+    }
+  },
+  "settings": {
+    "loop_iter": 2,
+    "optimistic_loop": null
+  },
+  "last_full_job": {
+    "link": "https://prover.certora.com/output/60724/2783f67a93a24978a37be91c198be211?anonymousKey=3b32e094c551799a90abf74901eab8a8c2b6e412",
+    "verdicts": {
+      "rule_assets_backed_process_deposit": "VIOLATED",
+      "rule_assets_backed_process_deposit_distinct_accounts": "VERIFIED",
+      "rule_assets_backed_process_deposit_exact": "VERIFIED",
+      "rule_assets_backed_process_deposit_with_fee": "VERIFIED",
+      "rule_assets_backed_process_deposit_with_fee_exact": "VERIFIED",
+      "rule_assets_backed_process_redeem_shares": "VERIFIED",
+      "rule_assets_backed_process_slash": "VERIFIED",
+      "rule_assets_backed_process_update_reward": "VERIFIED",
+      "rule_assets_track_tokens_process_deposit": "VIOLATED",
+      "rule_assets_track_tokens_process_deposit_distinct_accounts": "VERIFIED",
+      "rule_assets_track_tokens_process_deposit_exact": "VERIFIED",
+      "rule_assets_track_tokens_process_deposit_with_fee": "VERIFIED",
+      "rule_assets_track_tokens_process_deposit_with_fee_exact": "VIOLATED",
+      "rule_assets_track_tokens_process_redeem_shares": "VERIFIED",
+      "rule_assets_track_tokens_process_slash": "VIOLATED",
+      "rule_assets_track_tokens_process_slash_distinct_accounts": "VERIFIED",
+      "rule_deposit_rounding_loss_bounded_vault_deposit_assets": "VIOLATED",
+      "rule_deposit_rounding_loss_bounded_vault_deposit_assets_exact": "VERIFIED",
+      "rule_deposit_rounding_loss_bounded_vault_deposit_assets_with_fee": "VIOLATED",
+      "rule_deposit_rounding_loss_bounded_vault_deposit_assets_with_fee_exact": "VERIFIED",
+      "rule_no_assets_without_shares_process_deposit": "VERIFIED",
+      "rule_no_assets_without_shares_process_deposit_exact": "VERIFIED",
+      "rule_no_assets_without_shares_process_deposit_with_fee": "VERIFIED",
+      "rule_no_assets_without_shares_process_deposit_with_fee_exact": "VERIFIED",
+      "rule_no_assets_without_shares_process_redeem_shares": "VERIFIED",
+      "rule_no_assets_without_shares_process_slash": "VERIFIED",
+      "rule_no_assets_without_shares_process_update_reward": "VIOLATED",
+      "rule_no_assets_without_shares_vault_deposit_assets": "VERIFIED",
+      "rule_no_assets_without_shares_vault_deposit_assets_exact": "VERIFIED",
+      "rule_no_assets_without_shares_vault_deposit_assets_with_fee": "VERIFIED",
+      "rule_no_assets_without_shares_vault_deposit_assets_with_fee_exact": "VERIFIED",
+      "rule_no_assets_without_shares_vault_process_slash": "VERIFIED",
+      "rule_no_assets_without_shares_vault_redeem_shares": "VERIFIED",
+      "rule_own_accounts_deposit_context_load": "VERIFIED",
+      "rule_own_accounts_deposit_with_fee_context_load": "VERIFIED",
+      "rule_own_accounts_process_slash_assets_mint": "VIOLATED",
+      "rule_own_accounts_process_slash_vault_assets": "VIOLATED",
+      "rule_own_accounts_process_update_reward": "VERIFIED",
+      "rule_own_accounts_redeem_shares_context_load": "VERIFIED",
+      "rule_own_accounts_slash_context_load_token_program": "VERIFIED",
+      "rule_requires_signer_deposit_context_load": "VERIFIED",
+      "rule_requires_signer_deposit_with_fee_context_load": "VERIFIED",
+      "rule_requires_signer_redeem_shares_context_load": "VERIFIED",
+      "rule_share_price_never_decreases_process_deposit": "VERIFIED",
+      "rule_share_price_never_decreases_process_deposit_exact": "VIOLATED",
+      "rule_share_price_never_decreases_process_deposit_with_fee": "VERIFIED",
+      "rule_share_price_never_decreases_process_deposit_with_fee_exact": "VERIFIED",
+      "rule_share_price_never_decreases_process_redeem_shares": "VERIFIED",
+      "rule_share_price_never_decreases_process_update_reward": "VERIFIED",
+      "rule_share_price_never_decreases_vault_deposit_assets": "VERIFIED",
+      "rule_share_price_never_decreases_vault_deposit_assets_exact": "VIOLATED",
+      "rule_share_price_never_decreases_vault_deposit_assets_with_fee": "VERIFIED",
+      "rule_share_price_never_decreases_vault_deposit_assets_with_fee_exact": "VERIFIED",
+      "rule_share_price_never_decreases_vault_redeem_shares": "VERIFIED",
+      "rule_share_price_never_decreases_vault_update_reward": "VERIFIED",
+      "rule_shares_equal_mint_supply_process_deposit": "VERIFIED",
+      "rule_shares_equal_mint_supply_process_deposit_exact": "VERIFIED",
+      "rule_shares_equal_mint_supply_process_deposit_with_fee": "VERIFIED",
+      "rule_shares_equal_mint_supply_process_deposit_with_fee_exact": "VIOLATED",
+      "rule_shares_equal_mint_supply_process_redeem_shares": "VERIFIED",
+      "rule_vault_owned_by_program_process_deposit": "VIOLATED",
+      "rule_vault_owned_by_program_process_deposit_exact": "VIOLATED",
+      "rule_vault_owned_by_program_process_deposit_with_fee": "VIOLATED",
+      "rule_vault_owned_by_program_process_deposit_with_fee_exact": "VIOLATED",
+      "rule_vault_owned_by_program_process_redeem_shares": "VIOLATED",
+      "rule_vault_owned_by_program_process_slash": "VIOLATED",
+      "rule_vault_owned_by_program_process_update_reward": "VIOLATED"
+    }
+  }
+}

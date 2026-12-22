@@ -1,0 +1,31 @@
+{
+  "property_rules": {
+    "vault_solvent": [
+      "rule_vault_solvent_process_deposit",
+      "rule_vault_solvent_process_deposit_exact",
+      "rule_vault_solvent_process_deposit_with_fee",
+      "rule_vault_solvent_process_deposit_with_fee_exact",
+      "rule_vault_solvent_process_redeem_shares",
+      "rule_vault_solvent_process_update_reward",
+      "rule_vault_solvent_process_slash"
+    ]
+  },
+  "partial": {},
+  "expected_failures": {},
+  "settings": {
+    "loop_iter": 2,
+    "optimistic_loop": null
+  },
+  "last_full_job": {
+    "link": "https://prover.certora.com/output/60724/2c3643c9803e46768de08f42feabb304?anonymousKey=ec9f6a78fba2b43e59f5e51854a40152f5ebd35f",
+    "verdicts": {
+      "rule_vault_solvent_process_deposit": "VERIFIED",
+      "rule_vault_solvent_process_deposit_exact": "VERIFIED",
+      "rule_vault_solvent_process_deposit_with_fee": "VERIFIED",
+      "rule_vault_solvent_process_deposit_with_fee_exact": "VERIFIED",
+      "rule_vault_solvent_process_redeem_shares": "VERIFIED",
+      "rule_vault_solvent_process_slash": "VERIFIED",
+      "rule_vault_solvent_process_update_reward": "VERIFIED"
+    }
+  }
+}

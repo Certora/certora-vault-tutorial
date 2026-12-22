@@ -1,14 +1,5 @@
-#[cfg(feature = "certora")]
-pub mod nondet;
+//! Certora verification harness.
+//!
+//! Compiled only under the `certora` feature, which `lib.rs` gates this module on.
 
-#[cfg(feature = "certora")]
-pub mod log;
-
-#[cfg(feature = "certora")]
-pub mod mocks;
-
-#[cfg(feature = "certora")]
-pub mod constants;
-
-#[cfg(feature = "certora")]
 pub mod specs;

@@ -1,0 +1,119 @@
+[
+  {
+    "title": "recorded_shares_equal_mint_supply",
+    "sort": "invariant",
+    "handlers": [
+      "process_deposit",
+      "process_deposit_exact",
+      "process_deposit_with_fee",
+      "process_deposit_with_fee_exact",
+      "process_redeem_shares"
+    ],
+    "description": "The vault's recorded shares equal the supply of its shares mint. Every handler that mints or burns shares preserves it: if it holds before a successful process_deposit, process_deposit_exact, process_deposit_with_fee, process_deposit_with_fee_exact or process_redeem_shares, it holds after. If this fails, shares exist that the vault does not count (their holders cannot all redeem, and the price every other holder gets is wrong) or the vault counts shares nobody holds."
+  },
+  {
+    "title": "recorded_assets_backed_by_vault_token_account",
+    "sort": "invariant",
+    "handlers": [
+      "process_deposit",
+      "process_deposit_exact",
+      "process_deposit_with_fee",
+      "process_deposit_with_fee_exact",
+      "process_redeem_shares",
+      "process_update_reward",
+      "process_slash"
+    ],
+    "description": "The vault's recorded assets never exceed the balance of the vault assets token account. Every handler preserves it: if it holds before a successful process_deposit, process_deposit_exact, process_deposit_with_fee, process_deposit_with_fee_exact, process_redeem_shares, process_update_reward or process_slash, it holds after. If this fails, the vault promises holders assets it does not hold, and the last redeemers cannot be paid."
+  },
+  {
+    "title": "recorded_assets_track_token_movement",
+    "sort": "safety_property",
+    "handlers": [
+      "process_deposit",
+      "process_deposit_exact",
+      "process_deposit_with_fee",
+      "process_deposit_with_fee_exact",
+      "process_redeem_shares",
+      "process_slash"
+    ],
+    "description": "In a successful process_deposit, process_deposit_exact, process_deposit_with_fee, process_deposit_with_fee_exact, process_redeem_shares or process_slash, the vault's recorded assets change by exactly the amount by which the balance of the vault assets token account changes. If this fails, assets enter or leave the vault's token account without being credited to or debited from the holders' recorded total, so a depositor's payment is not credited to the vault's books or a payout is not debited from them."
+  },
+  {
+    "title": "share_price_never_decreases",
+    "sort": "safety_property",
+    "handlers": [
+      "process_deposit",
+      "process_deposit_exact",
+      "process_deposit_with_fee",
+      "process_deposit_with_fee_exact",
+      "process_redeem_shares",
+      "process_update_reward"
+    ],
+    "description": "No dilution. For a solvent vault, no successful process_deposit, process_deposit_exact, process_deposit_with_fee, process_deposit_with_fee_exact, process_redeem_shares or process_update_reward lowers the assets backing each share: assets_after * shares_before >= assets_before * shares_after (README, 'No dilution'; process_slash is the one intended exception). If this fails, an ordinary user action transfers value away from the existing holders."
+  },
+  {
+    "title": "deposit_rounding_loss_bounded",
+    "sort": "attack_vector",
+    "handlers": [
+      "process_deposit",
+      "process_deposit_exact",
+      "process_deposit_with_fee",
+      "process_deposit_with_fee_exact"
+    ],
+    "description": "Inflation attack. An actor who goes first can inflate the share price (deposit a dust amount, send assets to the vault's token account, have process_update_reward book them) so that a later depositor's shares round down and the depositor loses assets to the earlier holder. For a solvent vault, immediately after a successful process_deposit, process_deposit_exact, process_deposit_with_fee or process_deposit_with_fee_exact, the assets the minted shares can be redeemed for at the vault's new price are at least the assets that entered the vault for them minus one atom (README, 'Inflation attack': with the exact deposit the loss is limited to 1 atom)."
+  },
+  {
+    "title": "no_assets_without_shares",
+    "sort": "invariant",
+    "handlers": [
+      "process_deposit",
+      "process_deposit_exact",
+      "process_deposit_with_fee",
+      "process_deposit_with_fee_exact",
+      "process_redeem_shares",
+      "process_update_reward",
+      "process_slash"
+    ],
+    "description": "A vault with zero recorded shares has zero recorded assets. Every handler preserves it: if it holds before a successful process_deposit, process_deposit_exact, process_deposit_with_fee, process_deposit_with_fee_exact, process_redeem_shares, process_update_reward or process_slash, it holds after. If this fails, assets are recorded that no share can claim, and since a deposit into a vault with zero shares and positive assets mints zero shares, the vault can no longer take deposits."
+  },
+  {
+    "title": "user_fund_movements_require_signer",
+    "sort": "safety_property",
+    "handlers": [
+      "process_deposit",
+      "process_deposit_exact",
+      "process_deposit_with_fee",
+      "process_deposit_with_fee_exact",
+      "process_redeem_shares"
+    ],
+    "description": "process_deposit, process_deposit_exact, process_deposit_with_fee, process_deposit_with_fee_exact and process_redeem_shares succeed only when the authority account, which the token transfer or burn is made under, has signed the transaction. If this fails, anyone can move another user's assets into the vault or burn another user's shares."
+  },
+  {
+    "title": "handlers_accept_only_the_vaults_own_accounts",
+    "sort": "safety_property",
+    "handlers": [
+      "process_deposit",
+      "process_deposit_exact",
+      "process_deposit_with_fee",
+      "process_deposit_with_fee_exact",
+      "process_redeem_shares",
+      "process_update_reward",
+      "process_slash"
+    ],
+    "description": "Every account a handler takes in a role the vault records must be the recorded one. A successful process_deposit, process_deposit_exact, process_deposit_with_fee, process_deposit_with_fee_exact, process_redeem_shares, process_update_reward or process_slash implies: the vault assets account passed is vault.vault_assets_account; the assets mint passed (where the handler takes one) is vault.assets_mint; the shares mint passed (where it takes one) is vault.shares_mint; the fee account passed (fee deposits) is vault.fee_token_account; and the token program passed (where it takes one) is the SPL Token program. If this fails, a caller can substitute a look-alike account: have assets sent to or read from an account it controls, mint or burn a different mint, or route the fee elsewhere, while the vault's books change as if the real accounts had been used."
+  },
+  {
+    "title": "vault_account_owned_by_program",
+    "sort": "safety_property",
+    "handlers": [
+      "process_deposit",
+      "process_deposit_exact",
+      "process_deposit_with_fee",
+      "process_deposit_with_fee_exact",
+      "process_redeem_shares",
+      "process_update_reward",
+      "process_slash"
+    ],
+    "description": "The vault account every handler deserializes and trusts must be owned by this program. A successful process_deposit, process_deposit_exact, process_deposit_with_fee, process_deposit_with_fee_exact, process_redeem_shares, process_update_reward or process_slash implies that the vault account's owner is the program id. If this fails, a caller can pass an account it crafted itself as the vault, with any admin keys, totals and account addresses it likes, and the program acts on it."
+  }
+]

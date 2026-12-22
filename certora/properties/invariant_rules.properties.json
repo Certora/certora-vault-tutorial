@@ -1,0 +1,16 @@
+[
+  {
+    "title": "vault_solvent",
+    "sort": "invariant",
+    "handlers": [
+      "process_deposit",
+      "process_deposit_exact",
+      "process_deposit_with_fee",
+      "process_deposit_with_fee_exact",
+      "process_redeem_shares",
+      "process_update_reward",
+      "process_slash"
+    ],
+    "description": "Shared invariant. The vault's recorded shares never exceed its recorded assets (shares <= assets; Vault::is_solvent, README 'Solvency'). Writers of `shares`: Vault::mint_shares (process_deposit, process_deposit_exact, process_deposit_with_fee) and Vault::burn_shares (process_redeem_shares). Writers of `assets`: Vault::add_token (process_deposit, process_deposit_exact, process_deposit_with_fee, process_update_reward) and Vault::del_token (process_redeem_shares, process_slash). process_deposit_with_fee_exact takes the vault mutably and is stepped too. No instruction of the program creates a Vault account, so there is no base case: the initial state is written outside the program by the vault's creator."
+  }
+]

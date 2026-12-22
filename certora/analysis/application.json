@@ -1,0 +1,269 @@
+{
+  "application_type": "Vault",
+  "description": "A tokenized vault inspired by ERC-4626. Depositors move an SPL asset token into the vault's token account and receive vault shares; holders burn shares to get assets back at the current share price. Rewards that accumulate in the vault's token account are booked into the vault, a slash administrator can remove assets down to the solvency floor, and fee-charging and 'exact' deposit variants exist beside the plain deposit.",
+  "design_document": "README.md (states the intended properties: monotonicity, vault consistency with the SPL accounts, no dilution, solvency shares <= assets, fee rules, and the inflation-attack discussion)",
+  "programs": [
+    {
+      "name": "certora_vault",
+      "package": "certora_vault_tutorial",
+      "path": "programs/vault",
+      "framework": "solana-program 1.18 (native, hand-written account loaders, bytemuck state)",
+      "under_verification": true,
+      "notes": [
+        "The crate has no entrypoint and no instruction dispatcher: src/instruction.rs declares an enum (CreateVault, Deposit, DepositWithFee) that nothing decodes. The instruction handlers are the public process_* functions of src/processor.",
+        "No handler creates a Vault account (CreateVault has no implementation), so no instruction establishes the initial state.",
+        "The token CPIs of src/processor/spl_token_utils.rs are empty stubs in the program (they return Ok without calling the token program). Under the certora feature each is replaced, through cvlr::mock_fn, by a model built on the cvlr-solana token mocks.",
+        "src/processor/collect_fee.rs (process_collect_fee) is not declared in src/processor/mod.rs and has no imports: it is not part of the build and cannot be driven by a rule. Its accounting function vault_collect_fee is compiled."
+      ]
+    }
+  ],
+  "account_types": [
+    {
+      "name": "Vault",
+      "path": "programs/vault/src/state.rs",
+      "role": "The vault's state, read and written in place with bytemuck: the admin and slash_admin keys, the shares mint and assets mint, the recorded totals shares and assets, the fee rate fee_bps, the accrued fee_amount, the fee token account, and the vault assets token account with the bumps of the two PDAs.",
+      "created_by": [],
+      "written_by": [
+        "process_deposit",
+        "process_deposit_exact",
+        "process_deposit_with_fee",
+        "process_redeem_shares",
+        "process_update_reward",
+        "process_slash"
+      ],
+      "read_only_in": [
+        "process_deposit_with_fee_exact"
+      ],
+      "closed_by": [],
+      "notes": "The loader VaultInfo checks neither the account's owner nor a discriminator (its comment says both are intended). It checks only that assets_mint differs from shares_mint."
+    }
+  ],
+  "pdas": [
+    {
+      "name": "vault assets account",
+      "seeds": [
+        "\"assets\"",
+        "vault account key",
+        "vault.vault_assets_account_bump"
+      ],
+      "role": "SPL token account that holds the deposited assets; its address is also recorded in vault.vault_assets_account."
+    },
+    {
+      "name": "vault shares mint",
+      "seeds": [
+        "\"shares_mint\"",
+        "vault account key",
+        "vault.vault_shares_mint_bump"
+      ],
+      "role": "SPL mint of the vault's shares; its address is also recorded in vault.shares_mint. The comments name the PDA as the mint authority."
+    }
+  ],
+  "external_actors": [
+    {
+      "name": "SPL Token program",
+      "role": "Moves asset tokens between token accounts, mints shares to a depositor and burns a redeemer's shares; holds the balances and the mint supply the vault's records must agree with.",
+      "assumptions": [
+        "A transfer moves exactly the requested amount from source to destination and fails when the source balance is too small.",
+        "A transfer or burn succeeds only when the authority given is the owner or delegate of the source account and has signed.",
+        "Mint increases the destination balance and the mint supply by the amount; burn decreases both.",
+        "The program account passed is checked to be the SPL Token program id."
+      ]
+    },
+    {
+      "name": "admin",
+      "role": "Key stored in vault.admin. Intended to collect accrued fees (process_collect_fee, not part of the build).",
+      "assumptions": [
+        "Trusted to act honestly."
+      ]
+    },
+    {
+      "name": "slash admin",
+      "role": "Key stored in vault.slash_admin. The only signer allowed to slash, and it chooses where slashed assets go.",
+      "assumptions": [
+        "Trusted to act honestly; even so the program must not let a slash make the vault insolvent."
+      ]
+    },
+    {
+      "name": "vault creator",
+      "role": "Whoever writes the initial Vault account (outside this program, since CreateVault is not implemented).",
+      "assumptions": [
+        "Trusted to record the true PDAs, mints, fee account and a fee rate of at most 10000 bps, and to start from zero shares and zero assets."
+      ]
+    },
+    {
+      "name": "depositor / share holder",
+      "role": "Any signer. Supplies its own asset token account, shares token account and amount.",
+      "assumptions": [
+        "Untrusted. Chooses every account it passes."
+      ]
+    },
+    {
+      "name": "reward cranker",
+      "role": "Any caller of the permissionless update_reward.",
+      "assumptions": [
+        "Untrusted; no signature is required."
+      ]
+    }
+  ],
+  "components": [
+    {
+      "module": "deposits",
+      "description": "Plain deposits. A depositor gives asset tokens and receives shares at the current share price, rounded down. The 'exact' variant takes only as many assets as the minted shares are worth, so rounding cannot take more than a dust amount from the depositor.",
+      "handlers": [
+        "process_deposit",
+        "process_deposit_exact"
+      ],
+      "accounting_functions": [
+        "vault_deposit_assets",
+        "vault_deposit_assets_exact"
+      ],
+      "accounts_read": [
+        "Vault"
+      ],
+      "accounts_written": [
+        "Vault"
+      ],
+      "requirements": [
+        "The implementation must mint shares in proportion to the deposit at the share price before the deposit, rounding in the vault's favour.",
+        "The implementation must increase the vault's recorded assets by exactly the amount moved into the vault's token account and its recorded shares by exactly the amount minted.",
+        "The implementation must reject a deposit that would mint zero shares or add zero assets.",
+        "The implementation must accept only the vault's own assets account, assets mint and shares mint, and require the depositor's signature.",
+        "The implementation must never lower the share price for existing holders.",
+        "The exact variant must take from the depositor no more than the requested amount and no more than the value of the shares it mints."
+      ],
+      "cpis": [
+        {
+          "actor": "SPL Token program",
+          "purpose": "transfer assets from the depositor to the vault assets account"
+        },
+        {
+          "actor": "SPL Token program",
+          "purpose": "mint shares to the depositor"
+        }
+      ]
+    },
+    {
+      "module": "fee_deposits",
+      "description": "Deposits that charge a fee in assets. The fee rate fee_bps (at most 10000) is applied to the deposit; the net amount buys shares and the fee is transferred to the vault's fee token account. The 'exact' variant charges the fee on the assets actually taken. Fee collection by the admin (vault_collect_fee) pays out the accrued fee_amount and clears it.",
+      "handlers": [
+        "process_deposit_with_fee",
+        "process_deposit_with_fee_exact"
+      ],
+      "accounting_functions": [
+        "vault_deposit_assets_with_fee",
+        "vault_deposit_assets_with_fee_exact",
+        "vault_collect_fee"
+      ],
+      "accounts_read": [
+        "Vault"
+      ],
+      "accounts_written": [
+        "Vault"
+      ],
+      "requirements": [
+        "The implementation must charge a fee of the configured rate on a deposit, and the depositor must not pay more than the amount it asked to deposit in total.",
+        "The implementation must reject a fee rate above 10000 bps.",
+        "The implementation must mint shares for the net amount only, at the share price before the deposit.",
+        "The implementation must record every share it mints and every asset it takes into the vault, exactly as the plain deposit does.",
+        "The implementation must send the fee only to the fee token account recorded in the vault.",
+        "The implementation must behave as the plain deposit when the fee rate is zero.",
+        "Fee collection must pay out exactly the accrued fee amount and leave none recorded."
+      ],
+      "cpis": [
+        {
+          "actor": "SPL Token program",
+          "purpose": "transfer the net assets from the depositor to the vault assets account"
+        },
+        {
+          "actor": "SPL Token program",
+          "purpose": "transfer the fee from the depositor to the vault fee account"
+        },
+        {
+          "actor": "SPL Token program",
+          "purpose": "mint shares to the depositor"
+        }
+      ]
+    },
+    {
+      "module": "redemption",
+      "description": "A share holder burns shares and receives assets at the current share price, rounded down.",
+      "handlers": [
+        "process_redeem_shares"
+      ],
+      "accounting_functions": [
+        "vault_redeem_shares"
+      ],
+      "accounts_read": [
+        "Vault"
+      ],
+      "accounts_written": [
+        "Vault"
+      ],
+      "requirements": [
+        "The implementation must pay out no more than the redeemed shares' proportional part of the vault's assets.",
+        "The implementation must burn exactly the redeemed shares from the redeemer, with the redeemer's authority, and decrease the recorded shares and assets by exactly what was burned and paid.",
+        "The implementation must keep the vault solvent and must not lower the share price for remaining holders.",
+        "The implementation must let a holder redeem any amount up to the outstanding shares.",
+        "The implementation must pay out only from the vault's own assets account."
+      ],
+      "cpis": [
+        {
+          "actor": "SPL Token program",
+          "purpose": "burn the redeemer's shares"
+        },
+        {
+          "actor": "SPL Token program",
+          "purpose": "transfer assets from the vault assets account to the redeemer"
+        }
+      ]
+    },
+    {
+      "module": "vault_maintenance",
+      "description": "Reward accrual and slashing. update_reward is permissionless: it reads the balance of the vault's token account and books any surplus over the recorded assets as a reward for all holders. slash lets the slash admin remove assets from the vault and send them to an account it chooses, as long as the vault stays solvent.",
+      "handlers": [
+        "process_update_reward",
+        "process_slash"
+      ],
+      "accounting_functions": [
+        "vault_update_reward",
+        "vault_process_slash"
+      ],
+      "accounts_read": [
+        "Vault"
+      ],
+      "accounts_written": [
+        "Vault"
+      ],
+      "requirements": [
+        "update_reward must set the recorded assets to the balance of the vault's own assets account and must never lower them or change the shares.",
+        "update_reward must read only the vault's own assets account.",
+        "slash must be callable only by the recorded slash admin, with its signature.",
+        "slash must decrease the recorded assets by exactly the amount moved out of the vault's assets account, leave the shares unchanged, and keep the vault solvent.",
+        "Neither instruction may leave the vault in a state from which deposits or redemptions can no longer succeed."
+      ],
+      "cpis": [
+        {
+          "actor": "SPL Token program",
+          "purpose": "read the balance of the vault assets account (update_reward)"
+        },
+        {
+          "actor": "SPL Token program",
+          "purpose": "transfer slashed assets out of the vault assets account (slash)"
+        }
+      ]
+    }
+  ],
+  "cross_cutting": {
+    "module": "protocol",
+    "description": "Not a group of handlers: the rule module for program-wide properties that two or more components stated (vault/token-account consistency, no dilution, the inflation-attack bound, signer and account-identity checks). Each of its properties names handlers that belong to the components above.",
+    "handlers_checked": [
+      "process_deposit",
+      "process_deposit_exact",
+      "process_deposit_with_fee",
+      "process_deposit_with_fee_exact",
+      "process_redeem_shares",
+      "process_update_reward",
+      "process_slash"
+    ]
+  }
+}

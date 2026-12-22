@@ -1,0 +1,47 @@
+[
+  {
+    "title": "deposit_mints_at_most_proportional_shares",
+    "sort": "safety_property",
+    "handlers": [
+      "process_deposit",
+      "process_deposit_exact"
+    ],
+    "description": "After a successful process_deposit or process_deposit_exact into a solvent vault (shares <= assets), the shares minted to the depositor never exceed the deposit's proportional part of the outstanding shares at the price before the deposit: minted * assets_before <= assets_taken * shares_before, where assets_taken is what entered the vault. When the vault is empty (zero shares and zero assets) the depositor gets exactly one share per asset taken. If this fails, a depositor receives more shares than it paid for and takes value from the existing holders."
+  },
+  {
+    "title": "deposit_shares_not_short_beyond_rounding",
+    "sort": "safety_property",
+    "handlers": [
+      "process_deposit",
+      "process_deposit_exact"
+    ],
+    "description": "After a successful process_deposit or process_deposit_exact with argument `amount` into a solvent vault with outstanding shares, the shares minted are the proportional amount rounded down and never less: (minted + 1) * assets_before > amount * shares_before. If this fails, the depositor is given fewer shares than the price before the deposit entitles it to, beyond the one-share rounding."
+  },
+  {
+    "title": "deposit_takes_what_was_agreed_and_mints_something",
+    "sort": "safety_property",
+    "handlers": [
+      "process_deposit",
+      "process_deposit_exact"
+    ],
+    "description": "A successful process_deposit with argument `amount` decreases the depositor's assets account by exactly `amount`. A successful process_deposit_exact decreases it by at least one asset and by no more than `amount`. Both mint at least one share to the depositor's shares account; a deposit that would mint zero shares does not succeed. If this fails, a depositor pays more than it agreed to, or pays and receives nothing."
+  },
+  {
+    "title": "deposit_rejects_vault_assets_account_as_source",
+    "sort": "attack_vector",
+    "handlers": [
+      "process_deposit",
+      "process_deposit_exact"
+    ],
+    "description": "Passing the vault's own assets account as the depositor's assets account to process_deposit or process_deposit_exact could mint shares and raise the vault's recorded assets while no asset enters the vault. Neither handler may succeed when user_assets_account is the same account as the vault assets account."
+  },
+  {
+    "title": "deposit_can_succeed",
+    "sort": "safety_property",
+    "handlers": [
+      "process_deposit",
+      "process_deposit_exact"
+    ],
+    "description": "Something must be possible: a depositor holding enough assets can deposit into a solvent vault. process_deposit and process_deposit_exact can each succeed with a positive amount (a) on a vault with outstanding shares and recorded assets, (b) on an empty vault with zero shares and zero recorded assets, and (c) on a vault with zero shares and positive recorded assets. If no deposit can succeed in a state the vault can be in, the vault is closed to deposits for good and any assets recorded in it are stranded."
+  }
+]

@@ -1,0 +1,44 @@
+[
+  {
+    "title": "redeem_pays_at_most_proportional_assets",
+    "sort": "safety_property",
+    "handlers": [
+      "process_redeem_shares"
+    ],
+    "description": "After a successful process_redeem_shares of `amount` shares from a solvent vault, the assets paid to the redeemer never exceed the redeemed shares' proportional part of the recorded assets before the call: paid * shares_before <= amount * assets_before. If this fails, a redeemer takes assets that belong to the remaining holders."
+  },
+  {
+    "title": "redeem_not_short_beyond_rounding",
+    "sort": "safety_property",
+    "handlers": [
+      "process_redeem_shares"
+    ],
+    "description": "After a successful process_redeem_shares of `amount` shares from a vault with outstanding shares (shares_before > 0), the assets paid are the proportional amount rounded down and never less: (paid + 1) * shares_before > amount * assets_before. If this fails, the redeemer is paid less than its shares are worth, beyond the one-atom rounding."
+  },
+  {
+    "title": "redeem_burns_exactly_and_pays_the_redeemer",
+    "sort": "safety_property",
+    "handlers": [
+      "process_redeem_shares"
+    ],
+    "description": "A successful process_redeem_shares with argument `amount` decreases the user_shares_account balance by exactly `amount`, increases the user_assets_account balance by exactly what the vault's recorded assets decrease by, and never succeeds when user_assets_account is the vault assets account itself. If this fails, shares are burned without the redeemer being paid, or the redeemer is paid without giving up the shares."
+  },
+  {
+    "title": "redeem_can_exit",
+    "sort": "safety_property",
+    "handlers": [
+      "process_redeem_shares"
+    ],
+    "description": "Something must be possible: in a solvent vault whose assets account holds at least the recorded assets and whose recorded shares equal the mint supply, a holder whose shares account holds `amount` shares can redeem them with process_redeem_shares, both for a partial amount and for all outstanding shares (the last holder's full exit). If not, holders' assets are locked in the vault."
+  },
+  {
+    "title": "deposit_then_redeem_gives_no_profit",
+    "sort": "attack_vector",
+    "handlers": [
+      "process_deposit",
+      "process_deposit_exact",
+      "process_redeem_shares"
+    ],
+    "description": "Spans a sequence. A depositor could try to extract value through rounding by depositing and immediately redeeming. Starting from a solvent vault, a successful process_deposit or process_deposit_exact followed immediately by a successful process_redeem_shares of exactly the shares just minted pays out no more assets than the deposit took from the depositor."
+  }
+]

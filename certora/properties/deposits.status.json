@@ -1,0 +1,168 @@
+{
+  "property_rules": {
+    "deposit_mints_at_most_proportional_shares": [
+      "rule_deposit_mints_at_most_proportional_shares_process_deposit",
+      "rule_deposit_mints_at_most_proportional_shares_process_deposit_distinct_source",
+      "rule_deposit_mints_at_most_proportional_shares_process_deposit_exact",
+      "rule_deposit_mints_at_most_proportional_shares_vault_deposit_assets",
+      "rule_deposit_mints_at_most_proportional_shares_vault_deposit_assets_exact",
+      "rule_deposit_empty_vault_one_share_per_asset_process_deposit",
+      "rule_deposit_empty_vault_one_share_per_asset_process_deposit_distinct_source",
+      "rule_deposit_empty_vault_one_share_per_asset_process_deposit_exact",
+      "rule_deposit_empty_vault_one_share_per_asset_vault_deposit_assets",
+      "rule_deposit_empty_vault_one_share_per_asset_vault_deposit_assets_exact"
+    ],
+    "deposit_shares_not_short_beyond_rounding": [
+      "rule_deposit_shares_not_short_beyond_rounding_process_deposit",
+      "rule_deposit_shares_not_short_beyond_rounding_process_deposit_exact",
+      "rule_deposit_shares_not_short_beyond_rounding_vault_deposit_assets",
+      "rule_deposit_shares_not_short_beyond_rounding_vault_deposit_assets_exact"
+    ],
+    "deposit_takes_what_was_agreed_and_mints_something": [
+      "rule_deposit_takes_exactly_amount_process_deposit",
+      "rule_deposit_token_movements_assets_process_deposit_distinct_source",
+      "rule_deposit_exact_takes_at_most_amount_process_deposit_exact",
+      "rule_deposit_token_movements_assets_from_user_process_deposit_exact",
+      "rule_deposit_token_movements_assets_to_vault_process_deposit_exact",
+      "rule_deposit_token_movements_shares_process_deposit",
+      "rule_deposit_token_movements_shares_process_deposit_exact",
+      "rule_deposit_accounting_takes_amount_and_mints_vault_deposit_assets",
+      "rule_deposit_accounting_takes_and_mints_at_least_one_vault_deposit_assets_exact",
+      "rule_deposit_accounting_takes_at_most_amount_vault_deposit_assets_exact"
+    ],
+    "deposit_rejects_vault_assets_account_as_source": [
+      "rule_deposit_rejects_vault_assets_account_as_source_process_deposit",
+      "rule_deposit_rejects_vault_assets_account_as_source_process_deposit_exact"
+    ],
+    "deposit_can_succeed": [
+      "rule_probe_deposit_can_succeed_with_shares_process_deposit",
+      "rule_probe_deposit_can_succeed_empty_vault_process_deposit",
+      "rule_probe_deposit_can_succeed_zero_shares_with_assets_process_deposit",
+      "rule_probe_deposit_can_succeed_with_shares_process_deposit_exact",
+      "rule_probe_deposit_can_succeed_empty_vault_process_deposit_exact",
+      "rule_probe_deposit_can_succeed_zero_shares_with_assets_process_deposit_exact",
+      "rule_control_deposit_can_succeed_with_shares",
+      "rule_control_deposit_can_succeed_empty_vault",
+      "rule_control_deposit_can_succeed_zero_shares_with_assets",
+      "rule_probe_accounting_can_succeed_with_shares_vault_deposit_assets",
+      "rule_probe_accounting_can_succeed_empty_vault_vault_deposit_assets",
+      "rule_probe_accounting_can_succeed_zero_shares_with_assets_vault_deposit_assets",
+      "rule_probe_accounting_can_succeed_with_shares_vault_deposit_assets_exact",
+      "rule_probe_accounting_can_succeed_empty_vault_vault_deposit_assets_exact",
+      "rule_probe_accounting_can_succeed_zero_shares_with_assets_vault_deposit_assets_exact",
+      "rule_control_accounting_can_succeed_with_shares",
+      "rule_control_accounting_can_succeed_empty_vault",
+      "rule_control_accounting_can_succeed_zero_shares_with_assets"
+    ]
+  },
+  "partial": {
+    "deposit_mints_at_most_proportional_shares": "process_deposit when user_assets_account is the vault's assets account: not established. The two strict token-level rules (the inequality, and the empty-vault clause) are VIOLATED there, on a transfer the token model carries out and the Token program refuses unless the caller is owner or delegate of the vault's assets account; the Token program's authority check is not modelled, so no rule says what holds in that case on chain. For every other source both statements are VERIFIED in one rule each, at token level (rule_deposit_mints_at_most_proportional_shares_process_deposit_distinct_source, rule_deposit_empty_vault_one_share_per_asset_process_deposit_distinct_source). process_deposit_exact: the inequality does not hold (VIOLATED at token level and on the accounting function: expected_failures); its empty-vault clause is VERIFIED at token level with nothing else assumed. 'Minted' and 'entered the vault' are what the token CPI stand-ins moved: the Token program's owner, authority and mint checks are in no verdict, and one account passed in two positions is modelled as two accounts with equal keys.",
+    "deposit_takes_what_was_agreed_and_mints_something": "process_deposit, 'decreases the depositor's assets account by exactly amount', when user_assets_account is the vault's assets account: not established. The rule with nothing assumed is VIOLATED there, on a transfer the token model carries out and the Token program refuses unless the caller is owner or delegate of the vault's assets account (not modelled). For every other source it is VERIFIED in one rule at token level (rule_deposit_token_movements_assets_process_deposit_distinct_source). Every other clause is VERIFIED at token level with nothing assumed: process_deposit_exact takes at least one asset and no more than amount, and both handlers credit at least one share token.",
+    "deposit_can_succeed": "Success is shown for some inputs, not for all: case (a) is pinned to 2 shares, 3 recorded assets and amount 3; case (b) is some positive amount on the empty vault. The handler-level witnesses cross the PDA stand-ins of invariants/pda.rs (each derivation returns an arbitrary well-formed result, so a witness is a success for some derived address, not for the real one) and the token CPI stand-ins (no owner, authority or mint check), both of which admit successes the deployed program need not have; the accounting-level witnesses have neither on their path but leave out account validation and the token movement. Case (c) cannot succeed at either level: see expected_failures."
+  },
+  "expected_failures": {
+    "rule_deposit_rejects_vault_assets_account_as_source_process_deposit": {
+      "kind": "genuine issue",
+      "reason": "process_deposit does not compare user_assets_account with the vault's assets account: the require_ne! guard is commented out in processor/deposit.rs, while process_deposit_exact, process_deposit_with_fee, process_deposit_with_fee_exact and process_redeem_shares have it. Comparing an account with a key the vault records is the program's own check to make. The handler succeeds with the vault's own assets account as the source, raises the recorded shares and assets and mints share tokens while no asset enters the vault. What the effect additionally needs outside the program: the token transfer from the vault's assets account to itself must be accepted. The model accepts it (no checks; a transfer between equal keys is a no-op). The SPL Token program validates the authority against the source account's owner or delegate before its self-transfer return, so on chain the caller must be owner or delegate of the vault's assets account; in the shipped source the CPI function is an empty stub and nothing checks. It is therefore BOTH: a guard the program lacks, and free shares only if the Token program accepts that transfer. It must not be read as 'anyone can mint shares for free'.",
+      "pre_state": "Any vault the handler accepts; no preparation through other instructions is needed (job 3 counterexample: shares 8, assets 6; this rule assumes nothing, and round 1's counterexample had the solvent vault shares 7, assets 7). The caller signs as accounts[5] (any signer; the handler compares it with nothing) and passes the vault's own assets account, the key the vault records in vault_assets_account, both as accounts[1] and as accounts[4] (user_assets_account), with its own shares token account as accounts[6]. Call: process_deposit(amount = 4). Result in the model: recorded shares 8 -> 13 and recorded assets 6 -> 10, 5 share tokens minted to accounts[6], no asset token moved."
+    },
+    "rule_deposit_mints_at_most_proportional_shares_process_deposit": {
+      "kind": "prover limitation",
+      "reason": "The only counterexample has the vault's own assets account as the depositor's assets account (source_is_vault_assets_account = 1 in every counterexample of rounds 1 and 2). The program has no guard against that: the require_ne! is commented out in processor/deposit.rs (finding 1, stated by rule_deposit_rejects_vault_assets_account_as_source_process_deposit, which is a genuine issue). The harm THIS rule shows exists because the token model carries out a transfer from the vault's assets account on the depositor's authority (cvlr-solana 0.4.7 spl_transfer makes no owner or authority check and treats equal keys as a no-op), which the Token program refuses unless the depositor is owner or delegate of that account (spl-token 4.0.3 processor.rs process_transfer: validate_owner runs before the self-transfer return, 'to ensure self-transfers are fully validated'). So the counterexample is the model's, not the deployed program's; with the guard restored the rule has no such counterexample. The same statement with the source assumed distinct is VERIFIED: rule_deposit_mints_at_most_proportional_shares_process_deposit_distinct_source.",
+      "pre_state": "Solvent vault, job 3 counterexample: shares 2, assets 2, amount 3; accounts[4] has the key of accounts[1] (the vault's assets account); accounts[5] any signer. Call: process_deposit(3): 3 share tokens are credited (1 -> 4), the vault's assets account holds 3 before and after, so minted 3, assets_taken 0 and 3 * 2 > 0 * 2. No preparation is needed in the model; on chain the transfer is refused unless the caller is owner or delegate of the vault's assets account."
+    },
+    "rule_deposit_empty_vault_one_share_per_asset_process_deposit": {
+      "kind": "prover limitation",
+      "reason": "The only counterexample has the vault's own assets account as the depositor's assets account (source_is_vault_assets_account = 1 in every counterexample of rounds 1 and 2). The program has no guard against that: the require_ne! is commented out in processor/deposit.rs (finding 1, stated by rule_deposit_rejects_vault_assets_account_as_source_process_deposit, which is a genuine issue). The harm THIS rule shows exists because the token model carries out a transfer from the vault's assets account on the depositor's authority (cvlr-solana 0.4.7 spl_transfer makes no owner or authority check and treats equal keys as a no-op), which the Token program refuses unless the depositor is owner or delegate of that account (spl-token 4.0.3 processor.rs process_transfer: validate_owner runs before the self-transfer return, 'to ensure self-transfers are fully validated'). So the counterexample is the model's, not the deployed program's; with the guard restored the rule has no such counterexample. The same statement with the source assumed distinct is VERIFIED: rule_deposit_empty_vault_one_share_per_asset_process_deposit_distinct_source.",
+      "pre_state": "Empty vault (shares 0, assets 0), job 3 counterexample: amount 2; accounts[4] has the key of accounts[1] (the vault's assets account); accounts[5] any signer. Call: process_deposit(2): 2 share tokens are credited (27288 -> 27290), the vault's assets account holds 16372 before and after, so minted 2, assets_taken 0. No preparation is needed in the model; on chain the transfer is refused unless the caller is owner or delegate of the vault's assets account."
+    },
+    "rule_deposit_takes_exactly_amount_process_deposit": {
+      "kind": "prover limitation",
+      "reason": "The only counterexample has the vault's own assets account as the depositor's assets account (source_is_vault_assets_account = 1 in every counterexample of rounds 1 and 2). The program has no guard against that: the require_ne! is commented out in processor/deposit.rs (finding 1, stated by rule_deposit_rejects_vault_assets_account_as_source_process_deposit, which is a genuine issue). The harm THIS rule shows exists because the token model carries out a transfer from the vault's assets account on the depositor's authority (cvlr-solana 0.4.7 spl_transfer makes no owner or authority check and treats equal keys as a no-op), which the Token program refuses unless the depositor is owner or delegate of that account (spl-token 4.0.3 processor.rs process_transfer: validate_owner runs before the self-transfer return, 'to ensure self-transfers are fully validated'). So the counterexample is the model's, not the deployed program's; with the guard restored the rule has no such counterexample. The same statement with the source assumed distinct is VERIFIED: rule_deposit_token_movements_assets_process_deposit_distinct_source.",
+      "pre_state": "Job 3 counterexample: shares 3, assets 4, amount 3; accounts[4] has the key of accounts[1] (the vault's assets account) and holds 9 tokens in the model's separate copy (at least the amount, as the transfer stand-in now assumes); accounts[5] any signer. Call: process_deposit(3): recorded shares 3 -> 5 and assets 4 -> 7, the depositor's share tokens 6 -> 8, accounts[4] still holds 9. No preparation is needed in the model; on chain the transfer is refused unless the caller is owner or delegate of the vault's assets account."
+    },
+    "rule_deposit_mints_at_most_proportional_shares_vault_deposit_assets_exact": {
+      "kind": "genuine issue",
+      "reason": "vault_deposit_assets_exact computes the assets to take with convert_shares_to_assets, which rounds DOWN (mul_div_floor), so the depositor pays floor(shares * assets / shares_outstanding) for shares worth more: it receives more shares than the assets it pays buy at the price before the deposit, and the difference comes from the existing holders (the assets-per-share ratio falls, against the README's no-dilution property). Vault::convert_shares_to_assets_ceil exists and is not used. Counterexample (job 3, the same values as in round 1): shares 8, assets 9, amount 14 -> 12 shares minted for 13 assets, 12 * 9 = 108 > 13 * 8 = 104; the ratio goes from 9/8 to 22/20. No zero divisor is on the path.",
+      "pre_state": "Vault with shares 8, assets 9 (solvent). Reached by: process_deposit(8) on an empty vault (8, 8), then one asset token arrives in the vault's assets account (a reward, or anyone's plain token transfer) and the permissionless process_update_reward records it (8, 9). The step that books assets without shares, process_update_reward, reads the balance through spl_token_account_amount, which is a stub returning 0 in the shipped source and a read of the token balance (the stand-in of invariants/cpi.rs, what the stub's comment says it should do) in the verified build; with the shipped stub the vault's recorded assets never rise through that instruction. Call: process_deposit_exact(amount = 14) by any depositor, signing for its own assets account; no authority the vault records is involved and the Token program behaves as specified. The rule drives crate::operations::vault_deposit_assets_exact, which process_deposit_exact calls with the vault and the amount unchanged after DepositContext::load and the self-transfer guard, neither of which constrains shares, assets or amount; the handler-level rule rule_deposit_mints_at_most_proportional_shares_process_deposit_exact shows the same on the token accounts."
+    },
+    "rule_deposit_mints_at_most_proportional_shares_process_deposit_exact": {
+      "kind": "genuine issue",
+      "reason": "The same finding as rule_deposit_mints_at_most_proportional_shares_vault_deposit_assets_exact, seen on the token accounts through the handler (one root cause, two rules): process_deposit_exact takes floor(minted * assets / shares) asset tokens, rounded DOWN, for the shares it mints. Counterexample (job 3): shares 4, assets 6, amount 14, the depositor's assets account is NOT the vault's assets account (source_is_vault_assets_account = 0; the handler has that guard): 9 share tokens are credited (1 -> 10) and 13 asset tokens arrive in the vault's assets account (1 -> 14); 9 * 6 = 54 > 13 * 4 = 52. (Job 1: shares 3, assets 5, amount 2 -> minted 1, taken 1, 5 > 3.) No zero divisor, no 'Imprecision detected' line, every value a u64 in range. The violation does not depend on the token model's missing checks: the transfer and the mint are the ones an honest Token program performs, with the amounts the program passed.",
+      "pre_state": "Vault with shares 4, assets 6 (solvent). Reached by: process_deposit(4) on an empty vault (4, 4), then two asset tokens arrive in the vault's assets account (a reward, or anyone's plain token transfer) and the permissionless process_update_reward records them (4, 6). The step that books assets without shares, process_update_reward, reads the balance through spl_token_account_amount, which is a stub returning 0 in the shipped source and a read of the token balance (the stand-in of invariants/cpi.rs, what the stub's comment says it should do) in the verified build; with the shipped stub the vault's recorded assets never rise through that instruction. The counterexample's vault assets account holds 1 token before the call, less than the 6 recorded; the rule reads only the increase of that balance, so the violation is the same with the balance that route gives (6 -> 19). Call: process_deposit_exact(amount = 14) by any depositor, signing as accounts[5] for its own assets account accounts[4], with its own shares account accounts[6]; no authority the vault records is involved."
+    },
+    "rule_probe_deposit_can_succeed_zero_shares_with_assets_process_deposit": {
+      "kind": "genuine issue",
+      "reason": "Availability finding. On a vault with zero shares and positive recorded assets no deposit can succeed: convert_assets_to_shares gives floor(amount * 0 / assets) = 0 shares and Vault::mint_shares refuses 0 (require_gt!), for every amount. VIOLATED here means the cvlr_satisfy!(result.is_ok()) is unreachable. Not the model: the control with the same pre-state is reached (rule_control_deposit_can_succeed_zero_shares_with_assets, rule_control_accounting_can_succeed_zero_shares_with_assets), the probes of cases (a) and (b) on the same handler and harness are reached, and the accounting-level probes of case (c), with no summary, no stand-in and no external call on their path, are unreachable too. Zero divisor: in the native build process_deposit_exact fails one step earlier (mul_div_floor(0, assets, 0) is Err(MathOverflow) there and 0 in the verified build); it fails either way.",
+      "pre_state": "Vault with shares 0 and assets > 0. Reached by: a vault with no shares outstanding (as created, or after every share was redeemed, which leaves (0, 0)), then anyone transfers at least one asset token to the vault's assets account with a plain token transfer (signing only for its own tokens) and anyone calls process_update_reward, which has no signer or authority check (UpdateRewardContext compares only accounts[1] with the vault's recorded assets account) and records the balance as assets. The step that books assets without shares, process_update_reward, reads the balance through spl_token_account_amount, which is a stub returning 0 in the shipped source and a read of the token balance (the stand-in of invariants/cpi.rs, what the stub's comment says it should do) in the verified build; with the shipped stub the vault's recorded assets never rise through that instruction. Call: process_deposit or process_deposit_exact with any positive amount by any depositor (any signer; a source account that is not the vault's assets account). Only the slash admin can undo the state (process_slash down to zero assets), and the two steps can be repeated at the cost of one token."
+    },
+    "rule_probe_deposit_can_succeed_zero_shares_with_assets_process_deposit_exact": {
+      "kind": "genuine issue",
+      "reason": "Availability finding. On a vault with zero shares and positive recorded assets no deposit can succeed: convert_assets_to_shares gives floor(amount * 0 / assets) = 0 shares and Vault::mint_shares refuses 0 (require_gt!), for every amount. VIOLATED here means the cvlr_satisfy!(result.is_ok()) is unreachable. Not the model: the control with the same pre-state is reached (rule_control_deposit_can_succeed_zero_shares_with_assets, rule_control_accounting_can_succeed_zero_shares_with_assets), the probes of cases (a) and (b) on the same handler and harness are reached, and the accounting-level probes of case (c), with no summary, no stand-in and no external call on their path, are unreachable too. Zero divisor: in the native build process_deposit_exact fails one step earlier (mul_div_floor(0, assets, 0) is Err(MathOverflow) there and 0 in the verified build); it fails either way.",
+      "pre_state": "Vault with shares 0 and assets > 0. Reached by: a vault with no shares outstanding (as created, or after every share was redeemed, which leaves (0, 0)), then anyone transfers at least one asset token to the vault's assets account with a plain token transfer (signing only for its own tokens) and anyone calls process_update_reward, which has no signer or authority check (UpdateRewardContext compares only accounts[1] with the vault's recorded assets account) and records the balance as assets. The step that books assets without shares, process_update_reward, reads the balance through spl_token_account_amount, which is a stub returning 0 in the shipped source and a read of the token balance (the stand-in of invariants/cpi.rs, what the stub's comment says it should do) in the verified build; with the shipped stub the vault's recorded assets never rise through that instruction. Call: process_deposit or process_deposit_exact with any positive amount by any depositor (any signer; a source account that is not the vault's assets account). Only the slash admin can undo the state (process_slash down to zero assets), and the two steps can be repeated at the cost of one token."
+    },
+    "rule_probe_accounting_can_succeed_zero_shares_with_assets_vault_deposit_assets": {
+      "kind": "genuine issue",
+      "reason": "Availability finding. On a vault with zero shares and positive recorded assets no deposit can succeed: convert_assets_to_shares gives floor(amount * 0 / assets) = 0 shares and Vault::mint_shares refuses 0 (require_gt!), for every amount. VIOLATED here means the cvlr_satisfy!(result.is_ok()) is unreachable. Not the model: the control with the same pre-state is reached (rule_control_deposit_can_succeed_zero_shares_with_assets, rule_control_accounting_can_succeed_zero_shares_with_assets), the probes of cases (a) and (b) on the same handler and harness are reached, and the accounting-level probes of case (c), with no summary, no stand-in and no external call on their path, are unreachable too. Zero divisor: in the native build process_deposit_exact fails one step earlier (mul_div_floor(0, assets, 0) is Err(MathOverflow) there and 0 in the verified build); it fails either way.",
+      "pre_state": "Vault with shares 0 and assets > 0. Reached by: a vault with no shares outstanding (as created, or after every share was redeemed, which leaves (0, 0)), then anyone transfers at least one asset token to the vault's assets account with a plain token transfer (signing only for its own tokens) and anyone calls process_update_reward, which has no signer or authority check (UpdateRewardContext compares only accounts[1] with the vault's recorded assets account) and records the balance as assets. The step that books assets without shares, process_update_reward, reads the balance through spl_token_account_amount, which is a stub returning 0 in the shipped source and a read of the token balance (the stand-in of invariants/cpi.rs, what the stub's comment says it should do) in the verified build; with the shipped stub the vault's recorded assets never rise through that instruction. Call: process_deposit or process_deposit_exact with any positive amount by any depositor (any signer; a source account that is not the vault's assets account). Only the slash admin can undo the state (process_slash down to zero assets), and the two steps can be repeated at the cost of one token."
+    },
+    "rule_probe_accounting_can_succeed_zero_shares_with_assets_vault_deposit_assets_exact": {
+      "kind": "genuine issue",
+      "reason": "Availability finding. On a vault with zero shares and positive recorded assets no deposit can succeed: convert_assets_to_shares gives floor(amount * 0 / assets) = 0 shares and Vault::mint_shares refuses 0 (require_gt!), for every amount. VIOLATED here means the cvlr_satisfy!(result.is_ok()) is unreachable. Not the model: the control with the same pre-state is reached (rule_control_deposit_can_succeed_zero_shares_with_assets, rule_control_accounting_can_succeed_zero_shares_with_assets), the probes of cases (a) and (b) on the same handler and harness are reached, and the accounting-level probes of case (c), with no summary, no stand-in and no external call on their path, are unreachable too. Zero divisor: in the native build process_deposit_exact fails one step earlier (mul_div_floor(0, assets, 0) is Err(MathOverflow) there and 0 in the verified build); it fails either way.",
+      "pre_state": "Vault with shares 0 and assets > 0. Reached by: a vault with no shares outstanding (as created, or after every share was redeemed, which leaves (0, 0)), then anyone transfers at least one asset token to the vault's assets account with a plain token transfer (signing only for its own tokens) and anyone calls process_update_reward, which has no signer or authority check (UpdateRewardContext compares only accounts[1] with the vault's recorded assets account) and records the balance as assets. The step that books assets without shares, process_update_reward, reads the balance through spl_token_account_amount, which is a stub returning 0 in the shipped source and a read of the token balance (the stand-in of invariants/cpi.rs, what the stub's comment says it should do) in the verified build; with the shipped stub the vault's recorded assets never rise through that instruction. Call: process_deposit or process_deposit_exact with any positive amount by any depositor (any signer; a source account that is not the vault's assets account). Only the slash admin can undo the state (process_slash down to zero assets), and the two steps can be repeated at the cost of one token."
+    }
+  },
+  "settings": {
+    "loop_iter": 2,
+    "optimistic_loop": null
+  },
+  "last_full_job": {
+    "link": "https://prover.certora.com/output/60724/edc3ca5aa423472ea23125333430db49?anonymousKey=6061db695f9c9d07d2d2d35b65d8b5d537a04c55",
+    "verdicts": {
+      "rule_control_accounting_can_succeed_empty_vault": "VERIFIED",
+      "rule_control_accounting_can_succeed_with_shares": "VERIFIED",
+      "rule_control_accounting_can_succeed_zero_shares_with_assets": "VERIFIED",
+      "rule_control_deposit_can_succeed_empty_vault": "VERIFIED",
+      "rule_control_deposit_can_succeed_with_shares": "VERIFIED",
+      "rule_control_deposit_can_succeed_zero_shares_with_assets": "VERIFIED",
+      "rule_deposit_accounting_takes_amount_and_mints_vault_deposit_assets": "VERIFIED",
+      "rule_deposit_accounting_takes_and_mints_at_least_one_vault_deposit_assets_exact": "VERIFIED",
+      "rule_deposit_accounting_takes_at_most_amount_vault_deposit_assets_exact": "VERIFIED",
+      "rule_deposit_empty_vault_one_share_per_asset_process_deposit": "VIOLATED",
+      "rule_deposit_empty_vault_one_share_per_asset_process_deposit_distinct_source": "VERIFIED",
+      "rule_deposit_empty_vault_one_share_per_asset_process_deposit_exact": "VERIFIED",
+      "rule_deposit_empty_vault_one_share_per_asset_vault_deposit_assets": "VERIFIED",
+      "rule_deposit_empty_vault_one_share_per_asset_vault_deposit_assets_exact": "VERIFIED",
+      "rule_deposit_exact_takes_at_most_amount_process_deposit_exact": "VERIFIED",
+      "rule_deposit_mints_at_most_proportional_shares_process_deposit": "VIOLATED",
+      "rule_deposit_mints_at_most_proportional_shares_process_deposit_distinct_source": "VERIFIED",
+      "rule_deposit_mints_at_most_proportional_shares_process_deposit_exact": "VIOLATED",
+      "rule_deposit_mints_at_most_proportional_shares_vault_deposit_assets": "VERIFIED",
+      "rule_deposit_mints_at_most_proportional_shares_vault_deposit_assets_exact": "VIOLATED",
+      "rule_deposit_rejects_vault_assets_account_as_source_process_deposit": "VIOLATED",
+      "rule_deposit_rejects_vault_assets_account_as_source_process_deposit_exact": "VERIFIED",
+      "rule_deposit_shares_not_short_beyond_rounding_process_deposit": "VERIFIED",
+      "rule_deposit_shares_not_short_beyond_rounding_process_deposit_exact": "VERIFIED",
+      "rule_deposit_shares_not_short_beyond_rounding_vault_deposit_assets": "VERIFIED",
+      "rule_deposit_shares_not_short_beyond_rounding_vault_deposit_assets_exact": "VERIFIED",
+      "rule_deposit_takes_exactly_amount_process_deposit": "VIOLATED",
+      "rule_deposit_token_movements_assets_from_user_process_deposit_exact": "VERIFIED",
+      "rule_deposit_token_movements_assets_process_deposit_distinct_source": "VERIFIED",
+      "rule_deposit_token_movements_assets_to_vault_process_deposit_exact": "VERIFIED",
+      "rule_deposit_token_movements_shares_process_deposit": "VERIFIED",
+      "rule_deposit_token_movements_shares_process_deposit_exact": "VERIFIED",
+      "rule_probe_accounting_can_succeed_empty_vault_vault_deposit_assets": "VERIFIED",
+      "rule_probe_accounting_can_succeed_empty_vault_vault_deposit_assets_exact": "VERIFIED",
+      "rule_probe_accounting_can_succeed_with_shares_vault_deposit_assets": "VERIFIED",
+      "rule_probe_accounting_can_succeed_with_shares_vault_deposit_assets_exact": "VERIFIED",
+      "rule_probe_accounting_can_succeed_zero_shares_with_assets_vault_deposit_assets": "VIOLATED",
+      "rule_probe_accounting_can_succeed_zero_shares_with_assets_vault_deposit_assets_exact": "VIOLATED",
+      "rule_probe_deposit_can_succeed_empty_vault_process_deposit": "VERIFIED",
+      "rule_probe_deposit_can_succeed_empty_vault_process_deposit_exact": "VERIFIED",
+      "rule_probe_deposit_can_succeed_with_shares_process_deposit": "VERIFIED",
+      "rule_probe_deposit_can_succeed_with_shares_process_deposit_exact": "VERIFIED",
+      "rule_probe_deposit_can_succeed_zero_shares_with_assets_process_deposit": "VIOLATED",
+      "rule_probe_deposit_can_succeed_zero_shares_with_assets_process_deposit_exact": "VIOLATED"
+    }
+  }
+}

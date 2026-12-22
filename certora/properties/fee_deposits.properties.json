@@ -1,0 +1,84 @@
+[
+  {
+    "title": "fee_deposit_total_cost_bounded",
+    "sort": "safety_property",
+    "handlers": [
+      "process_deposit_with_fee",
+      "process_deposit_with_fee_exact"
+    ],
+    "description": "A successful process_deposit_with_fee or process_deposit_with_fee_exact with argument `amount` decreases the depositor's assets account, for the assets sent to the vault and the fee together, by no more than `amount`; process_deposit_with_fee decreases it by exactly `amount`. If this fails, the depositor pays more than it authorised."
+  },
+  {
+    "title": "fee_deposit_conserves_assets",
+    "sort": "safety_property",
+    "handlers": [
+      "process_deposit_with_fee",
+      "process_deposit_with_fee_exact"
+    ],
+    "description": "In a successful process_deposit_with_fee or process_deposit_with_fee_exact (with the depositor's assets account, the vault assets account and the fee account pairwise distinct), what leaves the depositor's assets account equals what the vault assets account gains plus what the fee account gains. If this fails, part of the payment is created, lost, or credited twice among the three parties."
+  },
+  {
+    "title": "fee_never_exceeds_configured_rate",
+    "sort": "safety_property",
+    "handlers": [
+      "process_deposit_with_fee",
+      "process_deposit_with_fee_exact"
+    ],
+    "description": "In a successful process_deposit_with_fee or process_deposit_with_fee_exact the fee received by the fee account never exceeds the configured rate applied to the depositor's total payment: fee * 10000 <= (assets_to_vault + fee) * fee_bps. If this fails, the depositor is charged more than the fee rate the vault advertises."
+  },
+  {
+    "title": "fee_not_below_configured_rate",
+    "sort": "safety_property",
+    "handlers": [
+      "process_deposit_with_fee",
+      "process_deposit_with_fee_exact"
+    ],
+    "description": "In a successful process_deposit_with_fee or process_deposit_with_fee_exact the fee received by the fee account is the configured rate applied to the depositor's total payment, rounded down and never less: (fee + 1) * 10000 > (assets_to_vault + fee) * fee_bps. If this fails, the fee recipient collects less than the configured rate and depositors can choose the cheaper path."
+  },
+  {
+    "title": "fee_charged_whenever_rate_is_set",
+    "sort": "safety_property",
+    "handlers": [
+      "process_deposit_with_fee",
+      "process_deposit_with_fee_exact"
+    ],
+    "description": "When the vault's fee_bps is greater than zero, every successful process_deposit_with_fee or process_deposit_with_fee_exact that mints shares transfers a fee greater than zero to the fee account (README: fee_bps > 0 implies fee > 0). If this fails, a depositor can avoid the fee, for example by depositing in amounts whose fee rounds to zero, and the fee recipient loses revenue."
+  },
+  {
+    "title": "fee_deposit_mints_for_net_assets_only",
+    "sort": "safety_property",
+    "handlers": [
+      "process_deposit_with_fee",
+      "process_deposit_with_fee_exact"
+    ],
+    "description": "After a successful process_deposit_with_fee or process_deposit_with_fee_exact into a solvent vault, the shares minted never exceed the proportional part of the outstanding shares bought by the assets that entered the vault (the fee buys no shares): minted * assets_before <= assets_to_vault * shares_before, and on an empty vault (zero shares, zero assets) minted equals assets_to_vault. If this fails, the depositor gets shares for the fee or for nothing, at the existing holders' cost."
+  },
+  {
+    "title": "zero_fee_rate_matches_plain_deposit",
+    "sort": "safety_property",
+    "handlers": [
+      "process_deposit",
+      "process_deposit_exact",
+      "process_deposit_with_fee",
+      "process_deposit_with_fee_exact"
+    ],
+    "description": "When fee_bps is zero, process_deposit_with_fee transfers no fee and changes the vault's recorded shares and assets exactly as process_deposit does for the same vault and amount, and process_deposit_with_fee_exact transfers no fee and changes them exactly as process_deposit_exact does (README: with no fee configured the fee deposit and the plain deposit are equivalent). If this fails, the fee path prices or records a deposit differently from the plain path even when no fee applies."
+  },
+  {
+    "title": "fee_deposit_can_succeed",
+    "sort": "safety_property",
+    "handlers": [
+      "process_deposit_with_fee",
+      "process_deposit_with_fee_exact"
+    ],
+    "description": "Something must be possible: process_deposit_with_fee and process_deposit_with_fee_exact can each succeed with a positive amount on a solvent vault with outstanding shares and a fee rate strictly between 0 and 10000 bps, minting at least one share. If not, the fee-charging deposit path is dead."
+  },
+  {
+    "title": "collected_fee_paid_once",
+    "sort": "safety_property",
+    "handlers": [
+      "vault_collect_fee"
+    ],
+    "description": "Fee collection pays out exactly the accrued fee_amount, clears it so that an immediately repeated collection pays zero, and leaves the vault's shares and assets unchanged. Checked at the accounting function vault_collect_fee, because the handler process_collect_fee is not part of the build. If this fails, the admin can collect the same fee twice out of the depositors' assets."
+  }
+]

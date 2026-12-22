@@ -171,6 +171,8 @@ macro_rules! vault_assets_account_seeds_with_bump {
     };
 }
 
+#[cfg_attr(feature = "certora",
+    cvlr::mock_fn(with=crate::certora::specs::invariants::pda::create_vault_assets_account_address))]
 pub fn create_vault_assets_account_address(
     vault_pk: &Pubkey,
     vault: &Vault,
@@ -197,6 +199,8 @@ macro_rules! vault_shares_mint_seeds_with_bump {
     };
 }
 
+#[cfg_attr(feature = "certora",
+    cvlr::mock_fn(with=crate::certora::specs::invariants::pda::create_vault_shares_mint_address))]
 pub fn create_vault_shares_mint_address(
     vault_pk: &Pubkey,
     vault: &Vault,
