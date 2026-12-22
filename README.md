@@ -1,6 +1,6 @@
 # Certora Vault Example Tutorial
 
-This tutorial builds a simple Tokenized Vault, inspired by the  [ERC-4626
+This tutorial builds a simple Tokenized Vault, inspired by the [ERC-4626
 TOKENIZED VAULT STANDARD](https://eips.ethereum.org/EIPS/eip-4626) on Ethereum.
 
 
@@ -35,7 +35,7 @@ The basic operations of the vault are
 The basic functionality is extended to include:
   * __fees__ -- fees are deducted in assets during deposit
   * __fee collection__ -- fee is optionally stored in the vault and can be claimed by a designated operator
-  * __exact deposit__ -- only takes as much assets as needed to cover shares obtained by the user. This protects from an inflation attack.
+  * __exact deposit__ -- only takes as many assets as needed to cover the shares obtained by the user. This protects against an inflation attack.
 
 Throughout the tutorial, you are invited to add the missing functionality, and formally verify correctness of your implementation. Partial implementation of the features described above is provided as a reference.
 
@@ -46,11 +46,11 @@ Throughout the tutorial, you are invited to add the missing functionality, and f
 - [Specifications](#specifications)
 
 ## Installation
-1. First, visit [Certora.com](https://www.certora.com) and sign up for a free account [here](https://www.certora.com/signup).
-2. You will receive an email with a temporary password and a personal access key. Use the password to login to Certora following the link in the email.
-3. During the workshop, we recommend following along by using Github Codespaces that you can launch from this repository.
-4. Once your codespace has launched, you should have a web-based editor that looks like VSCode.
-5. From the terminal of this editor, use the personal access key (from Step 2) to set a temporary environment variable like so `export CERTORAKEY=<personal_access_key>`.
+1. Sign up for a free Certora account (no credit card required) at [app.certora.com](https://app.certora.com).
+2. Once signed in, go to the **API Access** page and create an API key with **Use Certora Prover** enabled.
+3. During the workshop, we recommend following along by using GitHub Codespaces, which you can launch from this repository.
+4. Once your codespace has launched, you should have a web-based editor that looks like VS Code.
+5. From the terminal of this editor, set the API key from Step 2 as an environment variable: `export CERTORAKEY=<your_api_key>`.
 
 ## Code structure
 
@@ -64,25 +64,29 @@ The main logic of the vault is organized as follows.
   (independent of Solana runtime):
 
 1. `vault_deposit_assets(vault, tokens_amount)`
-2. `vault_redeem_shares(vault, shares_amout)`
+2. `vault_redeem_shares(vault, shares_amount)`
 3. `vault_update_reward(vault, new_amount)`
 4. `vault_process_slash(vault, slash_amount)`
 
-Additional functions that support fees:
+Additional functions that support fees and exact deposits:
 
 - `vault_deposit_assets_with_fee(vault, tokens_amount)`
-- `vault_collect_fee`
+- `vault_deposit_assets_exact(vault, tokens_amount)`
+- `vault_deposit_assets_with_fee_exact(vault, tokens_amount)`
+- `vault_collect_fee(vault)`
 
 
-Vault functions that operates on Solana `AccountInfo` are
+Vault functions that operate on Solana `AccountInfo` are
 implemented in `programs/vault/src/processor`:
 
 1. `process_deposit(accounts, tokens_amount)`
 2. `process_redeem_shares(accounts, shares_amount)`
-3. `process_update_reward(accounts, new_amount)`
+3. `process_update_reward(accounts)`
 4. `process_slash(accounts, slash_amount)`
 
-Fee-based processor functions are also provided.
+Additional processor functions for fees and exact deposits are also provided
+(`process_deposit_with_fee`, `process_deposit_exact`,
+`process_deposit_with_fee_exact`, and `process_collect_fee`).
 
 ## Specifications
 
@@ -103,16 +107,16 @@ Notation:
  
 - fee deducted from a given operation: $\text{fee}$
 
-### Simple properties 
+### Simple properties
 
-- Assets should not decrease:
+- Assets should not decrease on deposit:
 
 ```math
 \text{assets}_{\text{post}}  \geq \text{assets}_{\text{pre}}
 ```
 
 
-- Shares should not decrease:
+- Shares should not decrease on deposit:
 
 ```math
 \text{shares}_{\text{post}}  \geq \text{shares}_{\text{pre}}
@@ -193,10 +197,10 @@ deducted for any successful execution:
 
 - Fee computation never reverts (liveness property)
 
-- If fee rate is not configurated then `deposit_assets` and `deposit_assets_with_fees` are equivalent 
+- If no fee rate is configured, then `vault_deposit_assets` and `vault_deposit_assets_with_fee` are equivalent:
 
 ```math
-\text{fee}_{\text{bps}} = 0 \implies \forall~ vault, amount.~\text{deposit\_assets}(vault, amount) = \text{deposit\_assets\_with\_fees}(vault, amount)
+\text{fee}_{\text{bps}} = 0 \implies \forall~ vault, amount.~\text{vault\_deposit\_assets}(vault, amount) = \text{vault\_deposit\_assets\_with\_fee}(vault, amount)
 ```
 
 To run all rules:
@@ -208,11 +212,11 @@ certoraSolanaProver fees.conf
 
 ### Inflation attack
 
-An [inflation attack](https://blog.openzeppelin.com/a-novel-defense-against-erc4626-inflation-attacks) is an attack on a tokenized vault in which an attacker inflates the share price, causing a victim to lose assets to the vault due to rounding. The attacker is then extract the profit by redeeming its shares in the vault.
+An [inflation attack](https://blog.openzeppelin.com/a-novel-defense-against-erc4626-inflation-attacks) is an attack on a tokenized vault in which an attacker inflates the share price, causing a victim to lose assets to the vault due to rounding. The attacker can then extract the profit by redeeming their shares in the vault.
 
-We show how to use Certora Prover to explore both the attack and different mitigation. Specifically, we show that when virtual shares and assets are used, the attacker cannot profit, but can still cause harm.
+We show how to use Certora Prover to explore both the attack and different mitigations. Specifically, we show that when virtual shares and assets are used, the attacker cannot profit, but can still cause harm.
 
-We then propose a mitigation that limits rounding to 1 atom, but only extracting the exact amount of the assets from the user that is needed to cover the shares. We show that with this "exact" deposit, the loss (and therefore the win to the attacker) is limited to 1 atom.
+We then propose a mitigation that limits rounding to 1 atom by only extracting the exact amount of assets from the user that is needed to cover the shares. We show that with this "exact" deposit, the loss (and therefore the gain to the attacker) is limited to 1 atom.
 
 To run all rules:
 

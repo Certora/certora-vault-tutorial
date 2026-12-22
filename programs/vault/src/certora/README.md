@@ -58,4 +58,4 @@ This makes the Certora specification code available during compilation (when the
 
 - Make sure to enable the `certora` feature in your `Cargo.toml` to include dependencies and settings necessary for formal verification.
 - Specification files are expected to be under `src/certora/specs`.
-- Adjust `solana_inlining.txt` and `solana_summaries.txt` files in the `envs` folder to fine-tune inlining and function summaries for verification.
+- Adjust `cvlr_inlining.txt` and `cvlr_summaries.txt` files in the `envs` folder to fine-tune inlining and function summaries for verification.
