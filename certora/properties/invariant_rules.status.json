@@ -1,0 +1,58 @@
+{
+  "property_rules": {
+    "vault_solvency_all_instructions": [
+      "shares_within_assets_base",
+      "shares_within_assets_deposit",
+      "shares_within_assets_deposit_exact",
+      "shares_within_assets_fee_deposit",
+      "shares_within_assets_fee_deposit_exact",
+      "shares_within_assets_redeem",
+      "shares_within_assets_slash",
+      "shares_within_assets_update_reward",
+      "shares_within_assets_collect_fee"
+    ],
+    "no_fee_is_stored": [
+      "no_stored_fee_base",
+      "no_stored_fee_deposit",
+      "no_stored_fee_deposit_exact",
+      "no_stored_fee_fee_deposit",
+      "no_stored_fee_fee_deposit_exact",
+      "no_stored_fee_redeem",
+      "no_stored_fee_slash",
+      "no_stored_fee_update_reward",
+      "no_stored_fee_collect_fee"
+    ]
+  },
+  "partial": {
+    "no_fee_is_stored": "The base case is Vault::new: no instruction creates a vault, so a deployment that writes other initial values is outside the proof. collect_fee is checked on the operation vault_collect_fee.",
+    "vault_solvency_all_instructions": "The base case is Vault::new: no instruction creates a vault, so a deployment that writes other initial values is outside the proof. collect_fee is checked on the operation vault_collect_fee; its handler is not compiled. That an instruction which would break the invariant fails is what the steps show for successful calls."
+  },
+  "expected_failures": {},
+  "settings": {
+    "loop_iter": 2,
+    "optimistic_loop": null
+  },
+  "last_full_job": {
+    "link": "https://prover.certora.com/output/60724/778a7455f7614bccb21ef26f55969a85",
+    "verdicts": {
+      "no_stored_fee_base": "VERIFIED",
+      "no_stored_fee_collect_fee": "VERIFIED",
+      "no_stored_fee_deposit": "VERIFIED",
+      "no_stored_fee_deposit_exact": "VERIFIED",
+      "no_stored_fee_fee_deposit": "VERIFIED",
+      "no_stored_fee_fee_deposit_exact": "VERIFIED",
+      "no_stored_fee_redeem": "VERIFIED",
+      "no_stored_fee_slash": "VERIFIED",
+      "no_stored_fee_update_reward": "VERIFIED",
+      "shares_within_assets_base": "VERIFIED",
+      "shares_within_assets_collect_fee": "VERIFIED",
+      "shares_within_assets_deposit": "VERIFIED",
+      "shares_within_assets_deposit_exact": "VERIFIED",
+      "shares_within_assets_fee_deposit": "VERIFIED",
+      "shares_within_assets_fee_deposit_exact": "VERIFIED",
+      "shares_within_assets_redeem": "VERIFIED",
+      "shares_within_assets_slash": "VERIFIED",
+      "shares_within_assets_update_reward": "VERIFIED"
+    }
+  }
+}

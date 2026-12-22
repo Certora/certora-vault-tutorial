@@ -1,0 +1,102 @@
+[
+  {
+    "title": "holder_can_always_redeem_pro_rata",
+    "sort": "safety_property",
+    "description": "While the vault is solvent and vault_assets_account holds at least Vault.assets, a holder of s shares can always call redeem_shares(s') for any s' <= s and receive floor(s'*assets/shares). This holds after any sequence of deposits, update_reward, slash and collect_fee by others, including for the last holder, who receives all remaining Vault.assets. Overflow, the solvency guard, unsynced rewards or the fee configuration never make it fail. (Involves: Redemption, Deposits, Fee deposits & collection, Reward & slashing.)",
+    "handlers": [
+      "process_redeem_shares"
+    ],
+    "source": "property_generator",
+    "rank": 17
+  },
+  {
+    "title": "redeem_requires_shares_owner_or_delegate",
+    "sort": "attack_vector",
+    "description": "redeem_shares succeeds only if authority is the owner of user_shares_account or its approved delegate for at least amount. Otherwise no Vault field or token balance changes. Violation scenario: an attacker signs, passes a victim's user_shares_account and their own user_assets_account, and has the victim's shares burned while the assets are paid to the attacker. (Involves: Redemption, SPL Token Program, Depositor / Redeemer (user).)",
+    "handlers": [
+      "process_redeem_shares"
+    ],
+    "source": "property_generator",
+    "rank": 19
+  },
+  {
+    "title": "split_redemption_no_gain",
+    "sort": "safety_property",
+    "description": "redeem_shares(a) followed by redeem_shares(b), from the same state with nothing in between, never pays more in total than redeem_shares(a+b) from that state.",
+    "handlers": [
+      "process_redeem_shares"
+    ],
+    "source": "property_generator",
+    "rank": 20
+  },
+  {
+    "title": "full_redemption_leaves_no_residue",
+    "sort": "invariant",
+    "description": "In any state reached through deposits, update_reward and slash with Vault.shares > 0, redeeming the whole outstanding supply pays out exactly Vault.assets in total. It leaves assets == shares == 0, and the payout never exceeds the vault_assets_account balance. (Involves: Reward & slashing, Redemption, Vault assets token account.)",
+    "handlers": [
+      "process_redeem_shares"
+    ],
+    "source": "property_generator",
+    "rank": 32
+  },
+  {
+    "title": "redeem_shares_exact_effects",
+    "sort": "safety_property",
+    "description": "A successful redeem_shares(amount) decreases Vault.shares, the shares mint supply and the user_shares_account balance by exactly amount. It decreases vault_assets_account's balance and Vault.assets by the same X, and increases user_assets_account by exactly X, where X = floor(amount*assets_before/shares_before), or X = amount when assets == shares. No other token account changes. (Involves: Redemption, SPL Token Program.)",
+    "handlers": [
+      "process_redeem_shares"
+    ],
+    "source": "property_generator",
+    "rank": 40
+  },
+  {
+    "title": "redeem_never_exceeds_pro_rata",
+    "sort": "safety_property",
+    "description": "For every successful redeem_shares(amount), X*shares_before <= amount*assets_before. Whenever shares' > 0, the remaining price assets'/shares' is >= assets_before/shares_before.",
+    "handlers": [
+      "process_redeem_shares"
+    ],
+    "source": "property_generator",
+    "rank": 41
+  },
+  {
+    "title": "redeem_rejects_amount_above_supply_or_balance",
+    "sort": "safety_property",
+    "description": "redeem_shares(amount) with amount > Vault.shares, or amount > the user_shares_account balance, fails and leaves Vault, the shares mint and every token account unchanged. (Involves: Redemption, SPL Token Program.)",
+    "handlers": [
+      "process_redeem_shares"
+    ],
+    "source": "property_generator",
+    "rank": 42
+  },
+  {
+    "title": "redeem_vault_info_writable",
+    "sort": "safety_property",
+    "description": "redeem_shares fails if vault_info is not writable. The decreases of Vault.shares and Vault.assets persist atomically with the burn and the payout.",
+    "handlers": [
+      "process_redeem_shares"
+    ],
+    "source": "property_generator",
+    "rank": 43
+  },
+  {
+    "title": "redeem_payout_at_least_amount_when_solvent",
+    "sort": "safety_property",
+    "description": "While 0 < Vault.shares <= Vault.assets, a successful redeem_shares(amount) pays at least amount. A nonzero redemption never pays zero.",
+    "handlers": [
+      "process_redeem_shares"
+    ],
+    "source": "property_generator",
+    "rank": 59
+  },
+  {
+    "title": "redeem_zero_supply_fails_cleanly",
+    "sort": "safety_property",
+    "description": "When Vault.shares == 0 and Vault.assets > 0, every redeem_shares call returns an error, never panics and pays nothing. redeem_shares(0) never transfers any assets.",
+    "handlers": [
+      "process_redeem_shares"
+    ],
+    "source": "property_generator",
+    "rank": 64
+  }
+]

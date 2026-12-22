@@ -1,0 +1,125 @@
+{
+  "property_rules": {
+    "update_reward_always_syncable": [
+      "update_reward_possible_when_underfunded",
+      "update_reward_possible_when_funded"
+    ],
+    "slash_destination_not_vault_assets": [
+      "slash_refuses_vault_as_destination"
+    ],
+    "update_reward_rate_limited_per_epoch": [
+      "update_reward_credits_once_per_epoch"
+    ],
+    "admin_roles_require_recorded_signer": [
+      "slash_requires_slash_admin"
+    ],
+    "update_reward_assets_account_is_genuine_token_account": [
+      "update_reward_requires_spl_token_account"
+    ],
+    "collect_and_slash_bounded_to_their_pools": [
+      "slash_moves_exact_amount",
+      "slash_removes_exact_amount"
+    ],
+    "slash_exact_effects": [
+      "slash_removes_exact_amount",
+      "slash_moves_exact_amount"
+    ],
+    "update_reward_excludes_fee_tokens": [
+      "update_reward_records_balance_without_fee"
+    ],
+    "update_reward_monotone_and_only_writes_assets": [
+      "update_reward_only_raises_assets",
+      "update_reward_overflows_when_underfunded"
+    ],
+    "update_reward_liveness": [
+      "update_reward_never_overflows_when_funded"
+    ],
+    "slash_liveness_when_solvent": [
+      "slash_within_surplus_never_errs",
+      "slash_beyond_surplus_errs",
+      "slash_of_whole_surplus_possible"
+    ],
+    "slash_assets_mint_matches_vault": [
+      "slash_checks_assets_mint"
+    ],
+    "slash_zero_amount_rejected": [
+      "slash_rejects_zero"
+    ]
+  },
+  "partial": {
+    "admin_roles_require_recorded_signer": "Slash only; process_collect_fee is not compiled. The rule says the signer is the admin recorded in the vault passed, not that the vault is genuine (protocol, slash_requires_program_owned_vault).",
+    "collect_and_slash_bounded_to_their_pools": "Slash only, and assuming the destination is not the vault's own account. process_collect_fee is not compiled; the operation is checked in the fee component.",
+    "update_reward_assets_account_is_genuine_token_account": "The owner program. That the key is the recorded one is checked in the protocol component (update_reward_uses_recorded_vault_account). The token account's mint and owner are not checked by the program or by a rule.",
+    "slash_destination_not_vault_assets": "The rest of the claim, equal decreases of record and balance for any other destination, is slash_moves_exact_amount and slash_removes_exact_amount.",
+    "slash_exact_effects": "Assuming the destination is not the vault's own account for the token half. That the debited account is the recorded one is VIOLATED (protocol, slash_uses_recorded_vault_account); that it is the PDA, and the signer seeds, are not covered. Other vault fields: protocol, slash_keeps_configuration.",
+    "update_reward_excludes_fee_tokens": "The stored fee is always zero (proved by no_stored_fee_* in invariant_rules), so the rule cannot tell a handler that subtracts it from one that does not. By reading, the handler does not subtract it.",
+    "update_reward_monotone_and_only_writes_assets": "The keys, rate and bumps are compared in the protocol component (update_reward_keeps_configuration), lamports and size in update_reward_keeps_lamports_and_size. The control shows that an underfunded update can end in the arithmetic error; that it always fails is the content of the violation recorded under update_reward_always_syncable.",
+    "update_reward_liveness": "Rules out the program's own arithmetic error. A panic would be pruned, not reported; the operation contains none.",
+    "slash_liveness_when_solvent": "The no-error half is on the operation vault_process_slash. The probe slash_of_whole_surplus_possible reaches success of the handler in the model only: it crosses the unconstrained PDA and the transfer stand-in.",
+    "slash_assets_mint_matches_vault": "The mint passed. That the destination is a token account of that mint follows from SPL Token's transfer, which requires source and destination to share a mint; the stand-in does not model it."
+  },
+  "expected_failures": {
+    "update_reward_possible_when_underfunded": {
+      "kind": "genuine issue",
+      "reason": "A vault whose account holds fewer tokens than it records can never recognise a reward: the subtraction fails until the balance is made up. The control is reached. process_deposit_exact creates such a vault (protocol component, deposit_exact_stays_backed).",
+      "pre_state": "Vault assets above the token balance; process_update_reward always fails.",
+      "actors": "any depositor through process_deposit_exact; otherwise an external loss"
+    },
+    "slash_refuses_vault_as_destination": {
+      "kind": "genuine issue",
+      "reason": "Slashing to the vault's own token account lowers the recorded assets and moves nothing; the next update_reward undoes it.",
+      "pre_state": "process_slash(amount) with destination == vault_assets_account succeeds.",
+      "actors": "the slash admin"
+    },
+    "update_reward_credits_once_per_epoch": {
+      "kind": "genuine issue",
+      "reason": "process_update_reward reads no clock. Its own comment says it should be limited to once per epoch and is not. The property marks this as a design question.",
+      "pre_state": "update_reward, a transfer of 1 token, update_reward: assets 4925 to 4926.",
+      "actors": "anyone; the update needs no signature"
+    },
+    "update_reward_requires_spl_token_account": {
+      "kind": "genuine issue",
+      "reason": "The handler unpacks the account's data without checking which program owns it. The key is compared with the stored one, so only a vault configured with a foreign account is affected.",
+      "pre_state": "Vault whose vault_assets_account names an account SPL Token does not own; process_update_reward succeeds.",
+      "actors": "whoever configures the vault"
+    },
+    "slash_checks_assets_mint": {
+      "kind": "genuine issue",
+      "reason": "SlashContext does not compare the assets mint with the vault's, as the deposit and redeem loaders do. The mint is then unused: the program issues SPL Token's plain `transfer`, which takes no mint, so the slash succeeds with any account there. SPL Token still requires source and destination to be of the same mint, so nothing else is affected.",
+      "pre_state": "process_slash with an assets mint other than Vault.assets_mint succeeds.",
+      "actors": "the slash admin"
+    },
+    "slash_rejects_zero": {
+      "kind": "genuine issue",
+      "reason": "process_slash(0) succeeds and issues a transfer of zero.",
+      "pre_state": "process_slash(0).",
+      "actors": "the slash admin"
+    }
+  },
+  "settings": {
+    "loop_iter": 2,
+    "optimistic_loop": null
+  },
+  "last_full_job": {
+    "link": "https://prover.certora.com/output/60724/8dec27e466614028a0a607da38c555da",
+    "verdicts": {
+      "slash_beyond_surplus_errs": "VERIFIED",
+      "slash_checks_assets_mint": "VIOLATED",
+      "slash_moves_exact_amount": "VERIFIED",
+      "slash_of_whole_surplus_possible": "VERIFIED",
+      "slash_refuses_vault_as_destination": "VIOLATED",
+      "slash_rejects_zero": "VIOLATED",
+      "slash_removes_exact_amount": "VERIFIED",
+      "slash_requires_slash_admin": "VERIFIED",
+      "slash_within_surplus_never_errs": "VERIFIED",
+      "update_reward_credits_once_per_epoch": "VIOLATED",
+      "update_reward_never_overflows_when_funded": "VERIFIED",
+      "update_reward_only_raises_assets": "VERIFIED",
+      "update_reward_overflows_when_underfunded": "VERIFIED",
+      "update_reward_possible_when_funded": "VERIFIED",
+      "update_reward_possible_when_underfunded": "VIOLATED",
+      "update_reward_records_balance_without_fee": "VERIFIED",
+      "update_reward_requires_spl_token_account": "VIOLATED"
+    }
+  }
+}

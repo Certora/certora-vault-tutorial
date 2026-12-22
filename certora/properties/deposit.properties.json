@@ -1,0 +1,156 @@
+[
+  {
+    "title": "deposits_live_when_shares_zero_assets_positive",
+    "sort": "attack_vector",
+    "description": "In every reachable solvent state, including Vault.shares == 0 with Vault.assets > 0 (reached when update_reward recognises a donation while no shares exist, or when residual assets remain after redemptions), some deposit of a positive amount still succeeds and mints shares. Violation: convert_assets_to_shares returns 0 for every amount, so every deposit variant fails permanently. (Involves: Deposits, Reward & slashing, Redemption.)",
+    "handlers": [
+      "process_deposit",
+      "process_deposit_exact",
+      "process_deposit_with_fee",
+      "process_deposit_with_fee_exact"
+    ],
+    "source": "property_generator",
+    "rank": 2
+  },
+  {
+    "title": "user_bounded_slippage_on_deposit_and_redeem",
+    "sort": "attack_vector",
+    "description": "Every deposit variant mints at least a user-stated minimum number of shares, and redeem_shares pays at least a user-stated minimum of assets; otherwise the instruction fails. The minted shares must be worth at least the net amount minus less than one share's price at the post-deposit rate. A price change ordered before the user's transaction (update_reward after a donation, a large deposit or redemption, or a slash) cannot push the outcome below the user's bound. Redeeming just before a slash must not shift the slash loss onto the holders who stay. (Involves: Deposits, Fee deposits & collection, Redemption, Reward & slashing, Depositor / Redeemer (user), Slash Admin.)",
+    "handlers": [
+      "process_deposit",
+      "process_deposit_exact",
+      "process_deposit_with_fee",
+      "process_deposit_with_fee_exact",
+      "process_redeem_shares"
+    ],
+    "source": "property_generator",
+    "rank": 3
+  },
+  {
+    "title": "deposit_exact_credits_exactly_tokens_received",
+    "sort": "attack_vector",
+    "description": "A successful deposit_exact(amount) transfers from user_assets_account into vault_assets_account exactly the amount by which Vault.assets increases (assets_to_vault). That amount is <= amount. Violation scenario: once the price exceeds 1 (assets > shares), the SPL transfer moves shares_to_user tokens while Vault.assets is credited assets_to_vault > shares_to_user. The depositor pays less than credited, dilutes holders and underfunds the vault. (Involves: Deposits, Vault assets token account, SPL Token Program, Redemption, Reward & slashing.)",
+    "handlers": [
+      "process_deposit_exact"
+    ],
+    "source": "property_generator",
+    "rank": 4
+  },
+  {
+    "title": "plain_deposit_bypasses_configured_fee",
+    "sort": "attack_vector",
+    "description": "When Vault.fee_bps > 0, deposit and deposit_exact either fail or charge the same fee as the fee variants. For equal amount and vault state, no deposit path yields more shares or a lower fee than deposit_with_fee. (Involves: Deposits, Fee deposits & collection.) Design question: the code documents this behaviour as intended (programs/vault/src/operations/vault_operations.rs:15 \"//let fee = vault.fee_in_bps()?; //require!(fee.is_zero()\"). A violation confirms the documented design; whether that design is acceptable is a question for the team.",
+    "handlers": [
+      "process_deposit",
+      "process_deposit_exact"
+    ],
+    "source": "property_generator",
+    "rank": 7
+  },
+  {
+    "title": "donation_inflation_against_deposits",
+    "sort": "attack_vector",
+    "description": "An attacker holding a few shares donates tokens to vault_assets_account and calls update_reward. After that, a victim's deposit must still yield shares worth at least the assets taken minus at most one unit of rounding. An unsolicited transfer must never make an honest deposit fail or lose material value. (Involves: Deposits, Reward & slashing, Vault assets token account.)",
+    "handlers": [
+      "process_deposit",
+      "process_deposit_exact",
+      "process_deposit_with_fee",
+      "process_deposit_with_fee_exact"
+    ],
+    "source": "property_generator",
+    "rank": 11
+  },
+  {
+    "title": "deposit_prices_against_unrecognised_rewards",
+    "sort": "attack_vector",
+    "description": "No deposit variant mints shares at a price that ignores assets already held in vault_assets_account. When the token balance exceeds Vault.assets, then after update_reward the depositor's shares must be worth at most the assets they paid. A just-in-time deposit followed by update_reward and redeem must not capture rewards that accrued before the deposit. (Involves: Deposits, Reward & slashing, Redemption, Vault assets token account.)",
+    "handlers": [
+      "process_deposit",
+      "process_deposit_exact",
+      "process_deposit_with_fee",
+      "process_deposit_with_fee_exact"
+    ],
+    "source": "property_generator",
+    "rank": 12
+  },
+  {
+    "title": "deposit_redeem_round_trip_never_profits",
+    "sort": "safety_property",
+    "description": "Any deposit variant, or sequence of deposits, that takes T tokens in total (including fees) and mints s shares, followed immediately by redeem_shares of those s shares with no update_reward or slash in between, pays the user at most T. Vault.assets/Vault.shares for the remaining holders does not decrease. (Involves: Deposits, Fee deposits & collection, Redemption, Vault assets token account.)",
+    "handlers": [
+      "process_deposit",
+      "process_deposit_exact",
+      "process_deposit_with_fee",
+      "process_deposit_with_fee_exact",
+      "process_redeem_shares"
+    ],
+    "source": "property_generator",
+    "rank": 15
+  },
+  {
+    "title": "exact_deposits_charge_full_share_value",
+    "sort": "attack_vector",
+    "description": "In deposit_exact and deposit_with_fee_exact, the assets taken for shares_to_user shares are >= ceil(shares_to_user * Vault.assets / Vault.shares). Rounding goes against the depositor, so per-share value never drops for existing holders. Violation example: shares=2, assets=3, amount=2 sells 1 share worth 1.5 for 1 token. Repeating this extracts value from holders. (Involves: Deposits, Fee deposits & collection.)",
+    "handlers": [
+      "process_deposit_exact",
+      "process_deposit_with_fee_exact"
+    ],
+    "source": "property_generator",
+    "rank": 18
+  },
+  {
+    "title": "plain_deposit_exact_effects",
+    "sort": "safety_property",
+    "description": "A successful deposit(amount) has exactly these effects:\n- Vault.assets increases by amount.\n- Vault.shares increases by s, where s = floor(amount*shares/assets), or s = amount when the vault is empty or priced 1:1.\n- vault_assets_account's balance increases by amount, and user_assets_account's balance decreases by amount.\n- The shares mint supply and user_shares_account's balance increase by s.\n\nNo other Vault field changes: admin, slash_admin, mints, bumps, vault_assets_account, fee_bps, fee_amount and fee_token_account all stay the same. (Involves: Deposits, Vault assets token account, Vault shares mint, SPL Token Program.)",
+    "handlers": [
+      "process_deposit"
+    ],
+    "source": "property_generator",
+    "rank": 33
+  },
+  {
+    "title": "deposits_reject_zero_amount_or_zero_shares",
+    "sort": "safety_property",
+    "description": "deposit and deposit_exact fail when amount == 0. Every deposit variant (deposit, deposit_exact, deposit_with_fee, deposit_with_fee_exact) fails when the shares to mint are 0, including when fee_bps == 10_000 or the net amount is below one share's price. No deposit takes assets or a fee from the user without minting at least one share. (Involves: Deposits, Fee deposits & collection.)",
+    "handlers": [
+      "process_deposit",
+      "process_deposit_exact",
+      "process_deposit_with_fee",
+      "process_deposit_with_fee_exact"
+    ],
+    "source": "property_generator",
+    "rank": 50
+  },
+  {
+    "title": "conversion_formulas_match_spec",
+    "sort": "safety_property",
+    "description": "convert_assets_to_shares(a) equals floor(a*shares/assets) when assets > 0, and equals a when shares == assets == 0. convert_shares_to_assets(s) equals floor(s*assets/shares) when shares > 0, including in the assets == shares shortcut. For 0 < shares <= assets and s <= shares, convert_shares_to_assets(s) returns without error, is <= assets, and equals assets exactly when s == shares. Both conversions are monotone non-decreasing, and convert_shares_to_assets(convert_assets_to_shares(a)) <= a. (Involves: Deposits, Redemption.)",
+    "handlers": [],
+    "source": "property_generator",
+    "rank": 52
+  },
+  {
+    "title": "deposit_variants_agree",
+    "sort": "safety_property",
+    "description": "For the same vault state and amount, deposit_exact mints the same shares_to_user as deposit and takes no more assets than deposit. At a 1:1 price, the two produce identical state and token changes. With Vault.fee_bps == 0, deposit_with_fee(amount) equals deposit(amount), and deposit_with_fee_exact equals deposit_exact, in Vault state change, token movements and shares minted. All deposit variants apply the same account checks, including rejecting the vault assets account as the source. (Involves: Deposits, Fee deposits & collection.)",
+    "handlers": [
+      "process_deposit",
+      "process_deposit_exact",
+      "process_deposit_with_fee",
+      "process_deposit_with_fee_exact"
+    ],
+    "source": "property_generator",
+    "rank": 53
+  },
+  {
+    "title": "deposit_liveness_in_solvent_vault",
+    "sort": "safety_property",
+    "description": "deposit(amount) and deposit_exact(amount) succeed when all of the following hold:\n- the vault is solvent (0 < shares <= assets, or shares == assets == 0);\n- floor(amount*shares/assets) >= 1, or amount >= 1 at 1:1;\n- the new counters fit in u64;\n- the user's token accounts are valid, unfrozen and funded.\n\nIn particular, the conversion never returns MathOverflow in a solvent vault. (Involves: Deposits, SPL Token Program.)",
+    "handlers": [
+      "process_deposit",
+      "process_deposit_exact"
+    ],
+    "source": "property_generator",
+    "rank": 55
+  }
+]

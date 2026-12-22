@@ -6,6 +6,10 @@ use solana_program::{
     program_pack::Pack,
 };
 
+#[cfg_attr(
+    feature = "certora",
+    cvlr::mock_fn(with = crate::certora::specs::invariants::tokens::transfer_from_user)
+)]
 pub fn spl_transfer_assets_from_user<'a>(
     amount: u64,
     vault_assets: &AccountInfo<'a>,
@@ -35,6 +39,10 @@ pub fn spl_transfer_assets_from_user<'a>(
 
 /// The shares mint is its own mint authority, so `mint_signer_seeds` are the
 /// shares mint PDA's seeds.
+#[cfg_attr(
+    feature = "certora",
+    cvlr::mock_fn(with = crate::certora::specs::invariants::tokens::mint_shares)
+)]
 pub fn spl_mint_shares<'a>(
     amount: u64,
     user_shares_account: &AccountInfo<'a>,
@@ -61,6 +69,10 @@ pub fn spl_mint_shares<'a>(
     )
 }
 
+#[cfg_attr(
+    feature = "certora",
+    cvlr::mock_fn(with = crate::certora::specs::invariants::tokens::burn_shares)
+)]
 pub fn spl_burn_shares<'a>(
     amount: u64,
     user_shares_account: &AccountInfo<'a>,
@@ -89,6 +101,10 @@ pub fn spl_burn_shares<'a>(
 
 /// The vault assets account is its own owner, so `vault_assets_signer_seeds`
 /// are the vault assets PDA's seeds.
+#[cfg_attr(
+    feature = "certora",
+    cvlr::mock_fn(with = crate::certora::specs::invariants::tokens::transfer_from_vault)
+)]
 pub fn spl_transfer_assets_from_vault<'a>(
     amount: u64,
     vault_assets: &AccountInfo<'a>,

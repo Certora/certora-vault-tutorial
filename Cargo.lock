@@ -260,6 +260,10 @@ name = "certora_vault_tutorial"
 version = "0.1.0"
 dependencies = [
  "bytemuck",
+ "cvlr",
+ "cvlr-solana",
+ "cvlr-solana-stake",
+ "cvlr-spl-token",
  "num_enum",
  "solana-program",
  "spl-pod",
@@ -374,6 +378,238 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f46882e17999c6cc590af592290432be3bce0428cb0d5f8b6715e4dc7b383eb3"
 dependencies = [
  "proc-macro2",
+ "quote",
+ "syn 2.0.101",
+]
+
+[[package]]
+name = "cvlr"
+version = "0.6.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f0ae0cfa65aa742740fbf0068434fd5870f5a675d9837bc5ad17c199c90de6d7"
+dependencies = [
+ "cvlr-asserts",
+ "cvlr-decimal",
+ "cvlr-derive",
+ "cvlr-early-panic",
+ "cvlr-fixed",
+ "cvlr-hook",
+ "cvlr-log",
+ "cvlr-macros",
+ "cvlr-mathint",
+ "cvlr-nondet",
+ "cvlr-spec",
+]
+
+[[package]]
+name = "cvlr-asserts"
+version = "0.6.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6f699a8ece654e29d06229f64692ad0fd8d18190d467acb7afd914058087aa01"
+
+[[package]]
+name = "cvlr-decimal"
+version = "0.6.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e7c9087b81abd062feac814be1d3ea4c3608b0d2588551702a04833a139345fb"
+dependencies = [
+ "cvlr-asserts",
+ "cvlr-log",
+ "cvlr-mathint",
+ "cvlr-nondet",
+]
+
+[[package]]
+name = "cvlr-derive"
+version = "0.6.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0d8040bd8f2dc2499e58f2d200cbfc06db75cdef2540a8b41eab3247f4d90f66"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.101",
+]
+
+[[package]]
+name = "cvlr-early-panic"
+version = "0.6.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4664a44c8175ec323225d1f9b9ac2ebd806ce33928c7f113b08775ff5123e993"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.101",
+]
+
+[[package]]
+name = "cvlr-fixed"
+version = "0.6.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7220fe98dc2cdc8c361b720d523d4b504f52eb3b8d1d054bf10f0aa8c0c411ae"
+dependencies = [
+ "cvlr-asserts",
+ "cvlr-log",
+ "cvlr-mathint",
+ "cvlr-nondet",
+]
+
+[[package]]
+name = "cvlr-hook"
+version = "0.6.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "82f414d861000e1db21f4b920969262afe55f8e7b29914b3a32fdebe3970a51d"
+dependencies = [
+ "quote",
+ "syn 2.0.101",
+]
+
+[[package]]
+name = "cvlr-log"
+version = "0.6.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c1aa95ef211aa3e0e8ed310774e2d1046f74ce874f21c40dd41c46ae4b6fa538"
+dependencies = [
+ "cvlr-mathint",
+ "cvlr-rule-manifest",
+]
+
+[[package]]
+name = "cvlr-macros"
+version = "0.6.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ee9c317c383d557dab43580b630ac6cca84bad9ee920903f062a3bba8518f60e"
+dependencies = [
+ "cvlr-rule-manifest",
+ "darling",
+ "proc-macro2",
+ "quote",
+ "syn 2.0.101",
+]
+
+[[package]]
+name = "cvlr-mathint"
+version = "0.6.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8e659e2463b592aad2cfa9f215d934521a253f171d0067ac9b7b34d8677c5fbf"
+dependencies = [
+ "cvlr-asserts",
+ "cvlr-nondet",
+]
+
+[[package]]
+name = "cvlr-nondet"
+version = "0.6.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "913cd6ee3f5b2f5173714f1b8ee3072a0aa864536dc268202021963ef8c237e5"
+dependencies = [
+ "cvlr-asserts",
+]
+
+[[package]]
+name = "cvlr-rule-manifest"
+version = "0.6.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bccb66afc9b40aad36632d94f7f6b20c52c05144e670edcbaa9027e464aa6eb2"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.101",
+]
+
+[[package]]
+name = "cvlr-solana"
+version = "0.5.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "dbbcdd39259f2ee2c9fb465e50fede2d846b35c7223586b696555f52de018355"
+dependencies = [
+ "arrayref",
+ "cvlr-asserts",
+ "cvlr-early-panic",
+ "cvlr-log",
+ "cvlr-macros",
+ "cvlr-mathint",
+ "cvlr-nondet",
+ "solana-program",
+]
+
+[[package]]
+name = "cvlr-solana-stake"
+version = "0.5.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2bd4f8506c009a5ebf4a1bab411836d25c80f64d3fb3fac5ad26215d5e15852a"
+dependencies = [
+ "arrayref",
+ "borsh 1.5.7",
+ "cvlr-asserts",
+ "cvlr-early-panic",
+ "cvlr-log",
+ "cvlr-mathint",
+ "cvlr-nondet",
+ "cvlr-solana",
+ "solana-program",
+]
+
+[[package]]
+name = "cvlr-spec"
+version = "0.6.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5ff2f7d07becda9fba6ed83abce6be863d4913ea03b27c5d275827075434bc57"
+dependencies = [
+ "cvlr-asserts",
+ "cvlr-log",
+ "cvlr-macros",
+ "cvlr-mathint",
+ "cvlr-nondet",
+]
+
+[[package]]
+name = "cvlr-spl-token"
+version = "0.5.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0f87cc86b2a09f7faabb3d31c7550c96ba0704b53bcbbae585bb038a65f4628f"
+dependencies = [
+ "arrayref",
+ "cvlr-asserts",
+ "cvlr-early-panic",
+ "cvlr-log",
+ "cvlr-mathint",
+ "cvlr-nondet",
+ "cvlr-solana",
+ "solana-program",
+ "spl-token",
+]
+
+[[package]]
+name = "darling"
+version = "0.20.11"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "fc7f46116c46ff9ab3eb1597a45688b6715c6e628b5c133e288e709a29bcb4ee"
+dependencies = [
+ "darling_core",
+ "darling_macro",
+]
+
+[[package]]
+name = "darling_core"
+version = "0.20.11"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0d00b9596d185e565c2207a0b01f8bd1a135483d02d9b7b0a54b11da8d53412e"
+dependencies = [
+ "fnv",
+ "ident_case",
+ "proc-macro2",
+ "quote",
+ "strsim",
+ "syn 2.0.101",
+]
+
+[[package]]
+name = "darling_macro"
+version = "0.20.11"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "fc34b93ccb385b40dc71c6fceac4b2ad23662c7eeb248cf10d529b7e055b6ead"
+dependencies = [
+ "darling_core",
  "quote",
  "syn 2.0.101",
 ]
@@ -515,6 +751,12 @@ checksum = "6c49c37c09c17a53d937dfbb742eb3a961d65a994e6bcdcf37e7399d0cc8ab5e"
 dependencies = [
  "digest 0.10.7",
 ]
+
+[[package]]
+name = "ident_case"
+version = "1.0.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b9e0384b61958566e926dc50660321d12159025e767c18e043daf26b70104c39"
 
 [[package]]
 name = "indexmap"
@@ -1974,6 +2216,12 @@ dependencies = [
  "solana-sysvar",
  "thiserror",
 ]
+
+[[package]]
+name = "strsim"
+version = "0.11.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7da8b5736845d9f2fcb837ea5d9e2628564b3b043a70948a3f0b778838c5fb4f"
 
 [[package]]
 name = "subtle"

@@ -1,0 +1,428 @@
+{
+  "contract_name": "certora_vault",
+  "mains": [
+    "certora_vault"
+  ],
+  "components": [
+    {
+      "name": "Fee deposits & collection",
+      "owner": "certora_vault",
+      "properties": [
+        {
+          "title": "fee_exact_updates_vault_counters",
+          "sort": "attack_vector",
+          "description": "A successful deposit_with_fee_exact raises Vault.shares by exactly the shares minted to user_shares_account, and Vault.assets by exactly the assets moved into vault_assets_account. Violation scenario: the counters stay unchanged, so update_reward later treats the deposited tokens as a reward, while the minted shares are missing from Vault.shares. Redeemers are then overpaid per share, and the last redeemers hit an underflow in the shares counter and cannot exit. (Involves: Fee deposits & collection, Redemption, Reward & slashing, Vault shares mint, Vault assets token account.)",
+          "rank": 1
+        },
+        {
+          "title": "fee_amount_tracks_fee_tokens",
+          "sort": "invariant",
+          "description": "Every fee charged by deposit_with_fee or deposit_with_fee_exact is accounted in exactly one place, never both and never neither. Either it is sent to Vault.fee_token_account, or it is held in vault_assets_account and recorded in Vault.fee_amount. Vault.fee_amount equals the fees owed for collection and not yet collected: each fee deposit raises it by the fee whose collection depends on it, and collect_fee lowers it by exactly what it pays. collect_fee transfers out of vault_assets_account only amounts recorded in fee_amount and not part of Vault.assets. (Involves: Fee deposits & collection, Reward & slashing, Redemption, Vault fee token account, Vault assets token account.)",
+          "rank": 10
+        },
+        {
+          "title": "fee_account_state_cannot_block_fee_deposits",
+          "sort": "attack_vector",
+          "description": "Fee deposits stay executable whenever the vault and the user's accounts are usable. A fee account that its owner closes, that the mint's freeze authority freezes, or that is re-created with another mint must not block them. Either only the vault controls the fee account, or a zero fee needs no transfer into it. (Involves: Fee deposits & collection, Vault fee token account, SPL Token Program.)",
+          "rank": 13
+        },
+        {
+          "title": "accrued_fees_collectible",
+          "sort": "safety_property",
+          "description": "Every fee token moved into vault_fee_account by a fee deposit can be withdrawn by Vault.admin through a reachable instruction. Fees are never stranded because fee_amount stays 0, because collect_fee reads the wrong account, or because collect_fee is not wired into the program. (Involves: Fee deposits & collection, Vault fee token account.)",
+          "rank": 16
+        },
+        {
+          "title": "vault_token_accounts_pinned",
+          "sort": "invariant",
+          "description": "The token account at Vault.vault_assets_account is a legacy SPL token account with:\n- mint == Vault.assets_mint;\n- owner == its own PDA;\n- no delegate and no close authority.\n\nThe account at Vault.fee_token_account is a legacy SPL token account with:\n- mint == Vault.assets_mint;\n- an owner that is vault-controlled (the admin or a PDA collect_fee can sign for);\n- no third-party delegate or close authority.\n\nVault.shares_mint has itself as mint authority and no third-party freeze authority. No token account of another mint can satisfy these bindings, so update_reward only ever credits assets-mint balances. (Involves: Deposits, Fee deposits & collection, Redemption, Reward & slashing, Vault assets token account, Vault fee token account, Vault shares mint, SPL Token Program.)",
+          "rank": 29
+        },
+        {
+          "title": "config_fields_immutable",
+          "sort": "invariant",
+          "description": "Every instruction leaves Vault.fee_bps, fee_token_account, admin, slash_admin, assets_mint, shares_mint, vault_assets_account and both bumps unchanged. Vault.fee_bps stays <= 10_000. redeem_shares changes only Vault.shares and Vault.assets, and changes no other user's token accounts. (Involves: Fee deposits & collection, Deposits, Redemption, Reward & slashing.)",
+          "rank": 30
+        },
+        {
+          "title": "pda_checks_consistent_across_instructions",
+          "sort": "safety_property",
+          "description": "deposit_with_fee, deposit_with_fee_exact, redeem_shares and slash accept exactly the vault_assets_account and shares_mint that deposit accepts. Each account must equal both the recorded key in Vault and the PDA derived from vault_info's key with the stored canonical bump. No stored non-canonical bump, and no stored key that diverges from the PDA, lets any path act on an account that deposit, update_reward or redeem_shares would not treat as the vault's account. (Involves: Fee deposits & collection, Redemption, Reward & slashing, Deposits, Vault assets token account, Vault shares mint.)",
+          "rank": 35
+        },
+        {
+          "title": "deposit_with_fee_exact_effects",
+          "sort": "safety_property",
+          "description": "A successful deposit_with_fee(amount) has exactly these effects:\n- user_assets_account decreases by amount;\n- vault_assets_account increases by net;\n- vault_fee_account increases by fee, where net + fee == amount and fee is the configured basis-point share of amount;\n- Vault.assets increases by exactly net;\n- Vault.shares increases by exactly the shares minted to user_shares_account.\n\nThe fee never enters Vault.assets. fee_bps, fee_token_account, admin, slash_admin, the mints and the bumps are unchanged. fee_amount changes only as required by fee accounting. No other token account changes. (Involves: Fee deposits & collection, Vault assets token account, Vault fee token account, SPL Token Program.)",
+          "rank": 38
+        },
+        {
+          "title": "admin_roles_require_recorded_signer",
+          "sort": "safety_property",
+          "description": "slash succeeds only if signed by the key equal to Vault.slash_admin of the vault being slashed. Any other signer, including Vault.admin, fails, as does a missing signature. collect_fee succeeds only if signed by Vault.admin of a genuine program-owned Vault. No other signer can move fee tokens or reset fee_amount. No deposit, redeem or update_reward path lets any signer move tokens out of vault_assets_account, except a redeemer burning their own shares. (Involves: Reward & slashing, Fee deposits & collection, Redemption, Slash Admin, Vault Admin.)",
+          "rank": 39
+        },
+        {
+          "title": "collect_and_slash_bounded_to_their_pools",
+          "sort": "safety_property",
+          "description": "collect_fee takes fee tokens from where deposits put them (Vault.fee_token_account), or otherwise only from fee tokens recorded beyond Vault.assets. After collect_fee, the vault_assets_account balance is still >= Vault.assets. slash(amount) reduces Vault.assets by exactly the amount transferred, keeps shares <= assets, and never touches tokens recorded as Vault.fee_amount. Neither instruction changes Vault.shares or any user's token accounts. (Involves: Fee deposits & collection, Reward & slashing, Vault assets token account, Vault fee token account, Slash Admin, Vault Admin.)",
+          "rank": 46
+        },
+        {
+          "title": "fee_tokens_never_back_shares",
+          "sort": "invariant",
+          "description": "After every instruction, Vault.assets counts only share-backing tokens. Tokens charged as fees are never counted in Vault.assets, whether they sit in vault_fee_account or in vault_assets_account. They therefore never raise the share price or get paid to redeemers. (Involves: Fee deposits & collection, Deposits, Redemption, Reward & slashing.)",
+          "rank": 48
+        },
+        {
+          "title": "fee_account_distinct_from_vault_assets",
+          "sort": "invariant",
+          "description": "Vault.fee_token_account != Vault.vault_assets_account. In the fee deposits, the passed vault_fee_account differs from vault_assets_account and from user_assets_account. (Involves: Fee deposits & collection, Vault fee token account, Vault assets token account.)",
+          "rank": 49
+        },
+        {
+          "title": "fee_base_and_rounding_consistent",
+          "sort": "safety_property",
+          "description": "deposit_with_fee and deposit_with_fee_exact compute the fee on the same base, the gross assets the user pays. For equal net assets invested and equal shares minted, they charge the same fee F, where assets_to_vault == (assets_to_vault + F) - fee_of(assets_to_vault + F). The fee rounds in the vault's favour, so splitting one deposit into many small ones never lowers the total fee. In each path, the user's total debit equals the net credited to Vault.assets plus the fee transferred, and is <= amount. (Involves: Fee deposits & collection, Deposits.)",
+          "rank": 56
+        },
+        {
+          "title": "update_reward_excludes_fee_tokens",
+          "sort": "safety_property",
+          "description": "After a successful update_reward, Vault.assets equals the balance of the token account at Vault.vault_assets_account minus the amount earmarked as Vault.fee_amount. update_reward never adds tokens owed as fees to Vault.assets. Repeating update_reward with no transfer in between is a no-op. (Involves: Reward & slashing, Fee deposits & collection, Vault assets token account.)",
+          "rank": 57
+        },
+        {
+          "title": "collect_fee_pays_exact_fee_amount_and_resets",
+          "sort": "safety_property",
+          "description": "A successful collect_fee moves exactly the pre-instruction Vault.fee_amount into fee_collect_account and sets fee_amount to 0. Vault.shares, Vault.assets, fee_bps and every other Vault field stay unchanged. (Involves: Fee deposits & collection, SPL Token Program.)",
+          "rank": 58
+        },
+        {
+          "title": "fee_deposit_rejects_fee_bps_above_100_percent",
+          "sort": "safety_property",
+          "description": "deposit_with_fee and deposit_with_fee_exact fail with no token movement and no Vault change whenever Vault.fee_bps > 10_000. When they succeed, fee <= the amount it is taken from.",
+          "rank": 63
+        }
+      ]
+    },
+    {
+      "name": "Deposits",
+      "owner": "certora_vault",
+      "properties": [
+        {
+          "title": "deposits_live_when_shares_zero_assets_positive",
+          "sort": "attack_vector",
+          "description": "In every reachable solvent state, including Vault.shares == 0 with Vault.assets > 0 (reached when update_reward recognises a donation while no shares exist, or when residual assets remain after redemptions), some deposit of a positive amount still succeeds and mints shares. Violation: convert_assets_to_shares returns 0 for every amount, so every deposit variant fails permanently. (Involves: Deposits, Reward & slashing, Redemption.)",
+          "rank": 2
+        },
+        {
+          "title": "user_bounded_slippage_on_deposit_and_redeem",
+          "sort": "attack_vector",
+          "description": "Every deposit variant mints at least a user-stated minimum number of shares, and redeem_shares pays at least a user-stated minimum of assets; otherwise the instruction fails. The minted shares must be worth at least the net amount minus less than one share's price at the post-deposit rate. A price change ordered before the user's transaction (update_reward after a donation, a large deposit or redemption, or a slash) cannot push the outcome below the user's bound. Redeeming just before a slash must not shift the slash loss onto the holders who stay. (Involves: Deposits, Fee deposits & collection, Redemption, Reward & slashing, Depositor / Redeemer (user), Slash Admin.)",
+          "rank": 3
+        },
+        {
+          "title": "deposit_exact_credits_exactly_tokens_received",
+          "sort": "attack_vector",
+          "description": "A successful deposit_exact(amount) transfers from user_assets_account into vault_assets_account exactly the amount by which Vault.assets increases (assets_to_vault). That amount is <= amount. Violation scenario: once the price exceeds 1 (assets > shares), the SPL transfer moves shares_to_user tokens while Vault.assets is credited assets_to_vault > shares_to_user. The depositor pays less than credited, dilutes holders and underfunds the vault. (Involves: Deposits, Vault assets token account, SPL Token Program, Redemption, Reward & slashing.)",
+          "rank": 4
+        },
+        {
+          "title": "vault_info_owned_by_program_and_typed",
+          "sort": "attack_vector",
+          "description": "Every instruction rejects a vault_info that is not owned by certora_vault or is not of type Vault, before trusting any of its fields (counters, slash_admin, admin, vault_assets_account, bumps). Violation scenario: an attacker passes a non-program-owned account with Vault-shaped data, for example with slash_admin = attacker. A deposit or slash then succeeds on attacker-chosen counters, or the program signs a PDA transfer derived from that fake key. A zero-amount slash leaves the data unchanged, so the runtime accepts it. (Involves: Deposits, Fee deposits & collection, Redemption, Reward & slashing.)",
+          "rank": 5
+        },
+        {
+          "title": "plain_deposit_bypasses_configured_fee",
+          "sort": "attack_vector",
+          "description": "When Vault.fee_bps > 0, deposit and deposit_exact either fail or charge the same fee as the fee variants. For equal amount and vault state, no deposit path yields more shares or a lower fee than deposit_with_fee. (Involves: Deposits, Fee deposits & collection.) Design question: the code documents this behaviour as intended (programs/vault/src/operations/vault_operations.rs:15 \"//let fee = vault.fee_in_bps()?; //require!(fee.is_zero()\"). A violation confirms the documented design; whether that design is acceptable is a question for the team.",
+          "rank": 7
+        },
+        {
+          "title": "every_instruction_reachable_via_entrypoint",
+          "sort": "safety_property",
+          "description": "The program entrypoint reaches every intended operation: CreateVault, deposit, deposit_exact, deposit_with_fee, deposit_with_fee_exact, redeem_shares, update_reward, slash and collect_fee. Each decoded variant dispatches to its handler with the encoded arguments. Undecodable instruction data fails with an error. (Involves: Deposits, Fee deposits & collection, Redemption, Reward & slashing.)",
+          "rank": 9
+        },
+        {
+          "title": "donation_inflation_against_deposits",
+          "sort": "attack_vector",
+          "description": "An attacker holding a few shares donates tokens to vault_assets_account and calls update_reward. After that, a victim's deposit must still yield shares worth at least the assets taken minus at most one unit of rounding. An unsolicited transfer must never make an honest deposit fail or lose material value. (Involves: Deposits, Reward & slashing, Vault assets token account.)",
+          "rank": 11
+        },
+        {
+          "title": "deposit_prices_against_unrecognised_rewards",
+          "sort": "attack_vector",
+          "description": "No deposit variant mints shares at a price that ignores assets already held in vault_assets_account. When the token balance exceeds Vault.assets, then after update_reward the depositor's shares must be worth at most the assets they paid. A just-in-time deposit followed by update_reward and redeem must not capture rewards that accrued before the deposit. (Involves: Deposits, Reward & slashing, Redemption, Vault assets token account.)",
+          "rank": 12
+        },
+        {
+          "title": "prefunded_pda_cannot_block_vault_creation",
+          "sort": "attack_vector",
+          "description": "Vault creation succeeds even if a third party has already transferred lamports to, or pre-created an account at, [\"assets\", vault_key] or [\"shares_mint\", vault_key]. (Involves: Deposits, Reward & slashing, SPL Token Program.)",
+          "rank": 14
+        },
+        {
+          "title": "deposit_redeem_round_trip_never_profits",
+          "sort": "safety_property",
+          "description": "Any deposit variant, or sequence of deposits, that takes T tokens in total (including fees) and mints s shares, followed immediately by redeem_shares of those s shares with no update_reward or slash in between, pays the user at most T. Vault.assets/Vault.shares for the remaining holders does not decrease. (Involves: Deposits, Fee deposits & collection, Redemption, Vault assets token account.)",
+          "rank": 15
+        },
+        {
+          "title": "exact_deposits_charge_full_share_value",
+          "sort": "attack_vector",
+          "description": "In deposit_exact and deposit_with_fee_exact, the assets taken for shares_to_user shares are >= ceil(shares_to_user * Vault.assets / Vault.shares). Rounding goes against the depositor, so per-share value never drops for existing holders. Violation example: shares=2, assets=3, amount=2 sells 1 share worth 1.5 for 1 token. Repeating this extracts value from holders. (Involves: Deposits, Fee deposits & collection.)",
+          "rank": 18
+        },
+        {
+          "title": "pda_signer_seeds_scoped_to_intended_ops",
+          "sort": "safety_property",
+          "description": "Every CPI targets the legacy SPL Token program, checked by address. The vault assets PDA seeds are used only in transfers out of Vault.vault_assets_account, in three places:\n- redeem_shares: exactly the payout X, to the redeemer.\n- slash: an amount bounded by solvency.\n- collect_fee: at most Vault.fee_amount.\n\nThe shares mint PDA seeds are used only for mint_to on Vault.shares_mint of exactly the shares added to Vault.shares. Both sets of seeds are derived from the key of the vault_info used for accounting. The user's authority signature is forwarded only to the transfer(s) out of user_assets_account, or the burn from user_shares_account, for exactly the booked amounts. User transfers and burns carry no PDA seeds, so no deposit or burn can debit a vault-owned account. (Involves: Deposits, Fee deposits & collection, Redemption, Reward & slashing, SPL Token Program, Vault shares mint, Vault assets token account.)",
+          "rank": 22
+        },
+        {
+          "title": "cpi_amounts_match_booked_effect",
+          "sort": "safety_property",
+          "description": "In every instruction, each SPL Token CPI amount equals the corresponding VaultEffect amount applied to the Vault state:\n- the deposit transfer equals assets_to_vault;\n- the fee transfer equals assets_to_fee;\n- mint_to equals shares_to_user, which is added to Vault.shares;\n- the burn equals shares_to_burn, which is subtracted from Vault.shares;\n- the outbound transfer equals assets_to_user, which is subtracted from Vault.assets or Vault.fee_amount. (Involves: Deposits, Fee deposits & collection, Redemption, Reward & slashing, SPL Token Program.)",
+          "rank": 23
+        },
+        {
+          "title": "vault_solvency_all_instructions",
+          "sort": "invariant",
+          "description": "For every Vault account, Vault.shares <= Vault.assets holds after every successful instruction that writes it: deposit, deposit_exact, deposit_with_fee, deposit_with_fee_exact, redeem_shares, update_reward, slash and collect_fee. Any instruction that would leave shares > assets fails. (Involves: Deposits, Fee deposits & collection, Redemption, Reward & slashing.)",
+          "rank": 24
+        },
+        {
+          "title": "shares_supply_equals_vault_shares",
+          "sort": "invariant",
+          "description": "The supply of the vault shares mint (PDA [\"shares_mint\", vault_key, vault_shares_mint_bump]) always equals Vault.shares. Every deposit variant raises both by the same shares_to_user. redeem_shares lowers both by the same amount. update_reward, slash and collect_fee change neither. (Involves: Deposits, Fee deposits & collection, Redemption, Reward & slashing, Vault shares mint, SPL Token Program.)",
+          "rank": 25
+        },
+        {
+          "title": "vault_token_balance_backs_recorded_assets_and_fees",
+          "sort": "invariant",
+          "description": "After every instruction, the token balance of Vault.vault_assets_account is >= Vault.assets. In addition, the account collect_fee draws from holds Vault.fee_amount on top of any share backing. While collect_fee draws from vault_assets_account, that account's balance is >= Vault.assets + Vault.fee_amount. Each deposit variant moves into vault_assets_account at least what it adds to Vault.assets. Fees are never counted in Vault.assets. redeem_shares, slash and collect_fee reduce Vault.assets or Vault.fee_amount by exactly what they transfer out. (Involves: Deposits, Fee deposits & collection, Redemption, Reward & slashing, Vault assets token account, Vault fee token account, SPL Token Program.)",
+          "rank": 26
+        },
+        {
+          "title": "share_price_only_slash_decreases",
+          "sort": "invariant",
+          "description": "For a vault with Vault.shares > 0, the price assets/shares never decreases across deposit, deposit_exact, deposit_with_fee, deposit_with_fee_exact, redeem_shares, update_reward and collect_fee. Prices are compared by 128-bit cross-multiplication: for (shares,assets)->(shares',assets'), assets'*shares >= assets*shares'. Hence a deposit's minted shares never exceed floor(assets_added*shares/assets), and for any s, convert_shares_to_assets(s) after update_reward is >= before. Only slash, signed by Vault.slash_admin, may lower the price. collect_fee never touches Vault.assets. No ordering of these instructions by different users lowers the price for remaining holders. (Involves: Deposits, Fee deposits & collection, Redemption, Reward & slashing.)",
+          "rank": 27
+        },
+        {
+          "title": "vault_pdas_bound_to_vault",
+          "sort": "invariant",
+          "description": "Vault.vault_assets_account equals the PDA [\"assets\", vault_info.key] derived with the canonical Vault.vault_assets_account_bump. Vault.shares_mint equals the PDA [\"shares_mint\", vault_info.key] derived with the canonical bump. In deposit and deposit_exact, the passed vault_assets_account and shares_mint must equal both the recorded key and the PDA derived from vault_info's own key. A deposit into one vault never credits another vault's account or mints another vault's shares. One vault's PDA signer never moves another vault's assets. (Involves: Deposits, Redemption, Fee deposits & collection, Reward & slashing, Vault assets token account, Vault shares mint.)",
+          "rank": 28
+        },
+        {
+          "title": "plain_deposit_exact_effects",
+          "sort": "safety_property",
+          "description": "A successful deposit(amount) has exactly these effects:\n- Vault.assets increases by amount.\n- Vault.shares increases by s, where s = floor(amount*shares/assets), or s = amount when the vault is empty or priced 1:1.\n- vault_assets_account's balance increases by amount, and user_assets_account's balance decreases by amount.\n- The shares mint supply and user_shares_account's balance increase by s.\n\nNo other Vault field changes: admin, slash_admin, mints, bumps, vault_assets_account, fee_bps, fee_amount and fee_token_account all stay the same. (Involves: Deposits, Vault assets token account, Vault shares mint, SPL Token Program.)",
+          "rank": 33
+        },
+        {
+          "title": "self_transfer_rejected_all_paths",
+          "sort": "safety_property",
+          "description": "Every deposit variant (deposit, deposit_exact, deposit_with_fee, deposit_with_fee_exact) and redeem_shares fails when user_assets_account == Vault.vault_assets_account. The fee variants also fail when user_assets_account == Vault.fee_token_account. redeem_shares also fails when user_shares_account is a vault-owned account whose burn would leave the vault's backing unchanged. No instruction credits Vault.assets or mints shares for tokens that never left a vault-controlled account. No instruction lowers Vault.assets without assets actually leaving the vault. (Involves: Deposits, Fee deposits & collection, Redemption, Vault assets token account.) Design question: the code documents this behaviour as intended (programs/vault/src/processor/deposit.rs:23 \"/*require_ne!(... SelfTransfer\"). A violation confirms the documented design; whether that design is acceptable is a question for the team.",
+          "rank": 34
+        },
+        {
+          "title": "user_token_accounts_bound_to_vault_mints",
+          "sort": "safety_property",
+          "description": "In every deposit variant, assets are taken only from a token account of Vault.assets_mint, and shares are minted only to a token account of Vault.shares_mint. In redeem_shares, the shares burned are of Vault.shares_mint, and the assets are paid from Vault.vault_assets_account (mint Vault.assets_mint) to an account of that mint. Any deposit or redemption that names token accounts of another mint fails. (Involves: Deposits, Fee deposits & collection, Redemption, SPL Token Program.)",
+          "rank": 36
+        },
+        {
+          "title": "instruction_isolated_to_own_vault_and_signer_accounts",
+          "sort": "safety_property",
+          "description": "An instruction executed with vault_info = V changes only these accounts:\n- V itself;\n- V's recorded shares mint, vault assets account and fee token account;\n- the user token accounts whose debits the signer authorises.\n\nIt never changes another Vault, never moves tokens out of another vault's assets account or other users' accounts, and never mints or burns another vault's shares. No account of vault W is accepted in a role recorded for V, even when W uses the same assets mint. (Involves: Deposits, Fee deposits & collection, Redemption, Reward & slashing, SPL Token Program.)",
+          "rank": 37
+        },
+        {
+          "title": "vault_initialised_once_atomically",
+          "sort": "safety_property",
+          "description": "Vault creation meets these requirements:\n- It initialises a Vault only once, atomically with creating it as a certora_vault-owned account of exactly size_of::<Vault>().\n- It sets shares = assets = fee_amount = 0, assets_mint != shares_mint and fee_bps <= 10_000.\n- It creates the shares mint and the vault assets account at their canonical PDAs, each being its own authority.\n- It records a fee_token_account distinct from the vault assets account.\n\nA second initialisation of a live vault fails. (Involves: Deposits, Fee deposits & collection, Redemption, Reward & slashing, SPL Token Program, Vault Admin.)",
+          "rank": 45
+        },
+        {
+          "title": "deposits_reject_zero_amount_or_zero_shares",
+          "sort": "safety_property",
+          "description": "deposit and deposit_exact fail when amount == 0. Every deposit variant (deposit, deposit_exact, deposit_with_fee, deposit_with_fee_exact) fails when the shares to mint are 0, including when fee_bps == 10_000 or the net amount is below one share's price. No deposit takes assets or a fee from the user without minting at least one share. (Involves: Deposits, Fee deposits & collection.)",
+          "rank": 50
+        },
+        {
+          "title": "deposit_arithmetic_no_overflow_or_panic",
+          "sort": "safety_property",
+          "description": "For any amount: u64, any fee_bps <= 10_000 and any solvent vault, deposit, deposit_exact, deposit_with_fee and deposit_with_fee_exact either succeed or return an error. They never panic or wrap. The conversions (mul_div_floor), the fee split in FeeBps::apply and the checked additions to Vault.shares and Vault.assets report overflow as an error and leave no state changed. Fee deposits fail only from real capacity limits or token-program rejections, never from intermediate arithmetic. (Involves: Deposits, Fee deposits & collection.)",
+          "rank": 51
+        },
+        {
+          "title": "conversion_formulas_match_spec",
+          "sort": "safety_property",
+          "description": "convert_assets_to_shares(a) equals floor(a*shares/assets) when assets > 0, and equals a when shares == assets == 0. convert_shares_to_assets(s) equals floor(s*assets/shares) when shares > 0, including in the assets == shares shortcut. For 0 < shares <= assets and s <= shares, convert_shares_to_assets(s) returns without error, is <= assets, and equals assets exactly when s == shares. Both conversions are monotone non-decreasing, and convert_shares_to_assets(convert_assets_to_shares(a)) <= a. (Involves: Deposits, Redemption.)",
+          "rank": 52
+        },
+        {
+          "title": "deposit_variants_agree",
+          "sort": "safety_property",
+          "description": "For the same vault state and amount, deposit_exact mints the same shares_to_user as deposit and takes no more assets than deposit. At a 1:1 price, the two produce identical state and token changes. With Vault.fee_bps == 0, deposit_with_fee(amount) equals deposit(amount), and deposit_with_fee_exact equals deposit_exact, in Vault state change, token movements and shares minted. All deposit variants apply the same account checks, including rejecting the vault assets account as the source. (Involves: Deposits, Fee deposits & collection.)",
+          "rank": 53
+        },
+        {
+          "title": "shared_loaders_and_math_never_panic",
+          "sort": "safety_property",
+          "description": "For every account list and argument, every instruction returns an error rather than panicking. This covers three cases:\n- vault_info data that is empty or shorter than size_of::<Vault>(), where VaultInfo::get/get_mut slice and bytemuck-cast the data;\n- the unwrap in Vault::gross_assets (assets + fee_amount);\n- mul_div_ceil with a zero divisor, reached when Vault.shares == 0 and Vault.assets > 0. (Involves: Deposits, Fee deposits & collection, Redemption, Reward & slashing.)",
+          "rank": 54
+        },
+        {
+          "title": "deposit_liveness_in_solvent_vault",
+          "sort": "safety_property",
+          "description": "deposit(amount) and deposit_exact(amount) succeed when all of the following hold:\n- the vault is solvent (0 < shares <= assets, or shares == assets == 0);\n- floor(amount*shares/assets) >= 1, or amount >= 1 at 1:1;\n- the new counters fit in u64;\n- the user's token accounts are valid, unfrozen and funded.\n\nIn particular, the conversion never returns MathOverflow in a solvent vault. (Involves: Deposits, SPL Token Program.)",
+          "rank": 55
+        }
+      ]
+    },
+    {
+      "name": "Reward & slashing",
+      "owner": "certora_vault",
+      "properties": [
+        {
+          "title": "update_reward_always_syncable",
+          "sort": "safety_property",
+          "description": "update_reward is never permanently blocked by a state that other instructions or third parties can produce. When the token balance is below Vault.assets (for example after an underfunding deposit_exact or an external loss), it still succeeds or recognises the loss, rather than failing with MathOverflow forever. (Involves: Reward & slashing, Deposits, Reward Source / Third-party Donor.)",
+          "rank": 6
+        },
+        {
+          "title": "slash_destination_not_vault_assets",
+          "sort": "attack_vector",
+          "description": "slash fails when user_token_account == vault_assets_account. After any slash, the decrease in Vault.assets equals the decrease in the vault token balance. (Involves: Reward & slashing, Redemption, Vault assets token account.)",
+          "rank": 8
+        },
+        {
+          "title": "update_reward_rate_limited_per_epoch",
+          "sort": "safety_property",
+          "description": "update_reward recognises a positive reward at most once per epoch per vault. The epoch comes from the runtime Clock sysvar, checked by address. A second reward-recognising call in the same epoch fails or leaves Vault.assets unchanged. Design question: the code documents this behaviour as intended (programs/vault/src/processor/update_reward.rs:11 \"IRL it should be limited to once per epoch\"). A violation confirms the documented design; whether that design is acceptable is a question for the team.",
+          "rank": 21
+        },
+        {
+          "title": "no_lamport_owner_or_size_changes",
+          "sort": "safety_property",
+          "description": "No instruction changes the lamports, owner or data length of the Vault account, the vault assets account, the shares mint or the fee token account. None of these is closed or reassigned, and every program-managed account stays rent-exempt. update_reward writes only vault_info.assets. slash writes only vault_info.assets plus the SPL token amounts of the two transfer accounts. (Involves: Deposits, Fee deposits & collection, Redemption, Reward & slashing.)",
+          "rank": 31
+        },
+        {
+          "title": "full_redemption_leaves_no_residue",
+          "sort": "invariant",
+          "description": "In any state reached through deposits, update_reward and slash with Vault.shares > 0, redeeming the whole outstanding supply pays out exactly Vault.assets in total. It leaves assets == shares == 0, and the payout never exceeds the vault_assets_account balance. (Involves: Reward & slashing, Redemption, Vault assets token account.)",
+          "rank": 32
+        },
+        {
+          "title": "update_reward_assets_account_is_genuine_token_account",
+          "sort": "safety_property",
+          "description": "In update_reward, the account whose balance is read has key == Vault.vault_assets_account and is owned by the legacy SPL Token program. Its mint is Vault.assets_mint and its owner is the vault assets PDA. Data that merely unpacks as a token Account from another owner program is rejected. (Involves: Reward & slashing, Vault assets token account, SPL Token Program.)",
+          "rank": 44
+        },
+        {
+          "title": "slash_exact_effects",
+          "sort": "safety_property",
+          "description": "A successful slash(amount) has exactly these effects:\n- Vault.assets drops by exactly amount.\n- Vault.shares and every other Vault field are unchanged.\n- vault_assets_account's token balance drops by exactly amount, the account being Vault.vault_assets_account = PDA [\"assets\", vault_key, bump].\n- The tokens go to user_token_account through a legacy SPL Token CPI signed only by that PDA.\n\nNo other program-owned token account is debited. If amount > Vault.assets, slash fails without wrapping. (Involves: Reward & slashing, Vault assets token account, SPL Token Program.)",
+          "rank": 47
+        },
+        {
+          "title": "update_reward_monotone_and_only_writes_assets",
+          "sort": "safety_property",
+          "description": "A successful update_reward leaves assets(after) >= assets(before) and shares unchanged. If the vault token balance is below Vault.assets, it fails with state unchanged and never lowers assets. It changes no Vault field other than assets, and moves no tokens or lamports.",
+          "rank": 60
+        },
+        {
+          "title": "update_reward_liveness",
+          "sort": "safety_property",
+          "description": "While the vault token balance is >= Vault.assets + Vault.fee_amount, update_reward never fails with an arithmetic error or a panic.",
+          "rank": 61
+        },
+        {
+          "title": "slash_liveness_when_solvent",
+          "sort": "safety_property",
+          "description": "slash(amount) succeeds without an arithmetic error or panic when all of the following hold:\n- the signer is Vault.slash_admin;\n- 0 < amount <= Vault.assets - Vault.shares;\n- the vault balance is >= Vault.assets;\n- user_token_account is an initialised, unfrozen assets-mint account distinct from the vault account.\n\nNo outstanding fee_amount, unrecognised donation or shares == 0 blocks it. (Involves: Reward & slashing, Vault assets token account, Slash Admin.)",
+          "rank": 62
+        },
+        {
+          "title": "slash_assets_mint_matches_vault",
+          "sort": "safety_property",
+          "description": "slash fails unless the assets_mint passed equals Vault.assets_mint and user_token_account is a legacy SPL token account of Vault.assets_mint, as deposit and redeem_shares require. (Involves: Reward & slashing, Redemption, Deposits, SPL Token Program.)",
+          "rank": 65
+        },
+        {
+          "title": "slash_zero_amount_rejected",
+          "sort": "safety_property",
+          "description": "slash(0) fails. It never succeeds as a no-op that still issues a PDA-signed SPL transfer, in particular on an unowned or fake vault_info whose data stays unchanged. (Involves: Reward & slashing, SPL Token Program.)",
+          "rank": 66
+        }
+      ]
+    },
+    {
+      "name": "Redemption",
+      "owner": "certora_vault",
+      "properties": [
+        {
+          "title": "holder_can_always_redeem_pro_rata",
+          "sort": "safety_property",
+          "description": "While the vault is solvent and vault_assets_account holds at least Vault.assets, a holder of s shares can always call redeem_shares(s') for any s' <= s and receive floor(s'*assets/shares). This holds after any sequence of deposits, update_reward, slash and collect_fee by others, including for the last holder, who receives all remaining Vault.assets. Overflow, the solvency guard, unsynced rewards or the fee configuration never make it fail. (Involves: Redemption, Deposits, Fee deposits & collection, Reward & slashing.)",
+          "rank": 17
+        },
+        {
+          "title": "redeem_requires_shares_owner_or_delegate",
+          "sort": "attack_vector",
+          "description": "redeem_shares succeeds only if authority is the owner of user_shares_account or its approved delegate for at least amount. Otherwise no Vault field or token balance changes. Violation scenario: an attacker signs, passes a victim's user_shares_account and their own user_assets_account, and has the victim's shares burned while the assets are paid to the attacker. (Involves: Redemption, SPL Token Program, Depositor / Redeemer (user).)",
+          "rank": 19
+        },
+        {
+          "title": "split_redemption_no_gain",
+          "sort": "safety_property",
+          "description": "redeem_shares(a) followed by redeem_shares(b), from the same state with nothing in between, never pays more in total than redeem_shares(a+b) from that state.",
+          "rank": 20
+        },
+        {
+          "title": "redeem_shares_exact_effects",
+          "sort": "safety_property",
+          "description": "A successful redeem_shares(amount) decreases Vault.shares, the shares mint supply and the user_shares_account balance by exactly amount. It decreases vault_assets_account's balance and Vault.assets by the same X, and increases user_assets_account by exactly X, where X = floor(amount*assets_before/shares_before), or X = amount when assets == shares. No other token account changes. (Involves: Redemption, SPL Token Program.)",
+          "rank": 40
+        },
+        {
+          "title": "redeem_never_exceeds_pro_rata",
+          "sort": "safety_property",
+          "description": "For every successful redeem_shares(amount), X*shares_before <= amount*assets_before. Whenever shares' > 0, the remaining price assets'/shares' is >= assets_before/shares_before.",
+          "rank": 41
+        },
+        {
+          "title": "redeem_rejects_amount_above_supply_or_balance",
+          "sort": "safety_property",
+          "description": "redeem_shares(amount) with amount > Vault.shares, or amount > the user_shares_account balance, fails and leaves Vault, the shares mint and every token account unchanged. (Involves: Redemption, SPL Token Program.)",
+          "rank": 42
+        },
+        {
+          "title": "redeem_vault_info_writable",
+          "sort": "safety_property",
+          "description": "redeem_shares fails if vault_info is not writable. The decreases of Vault.shares and Vault.assets persist atomically with the burn and the payout.",
+          "rank": 43
+        },
+        {
+          "title": "redeem_payout_at_least_amount_when_solvent",
+          "sort": "safety_property",
+          "description": "While 0 < Vault.shares <= Vault.assets, a successful redeem_shares(amount) pays at least amount. A nonzero redemption never pays zero.",
+          "rank": 59
+        },
+        {
+          "title": "redeem_zero_supply_fails_cleanly",
+          "sort": "safety_property",
+          "description": "When Vault.shares == 0 and Vault.assets > 0, every redeem_shares call returns an error, never panics and pays nothing. redeem_shares(0) never transfers any assets.",
+          "rank": 64
+        }
+      ]
+    }
+  ]
+}

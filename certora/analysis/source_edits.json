@@ -1,0 +1,15 @@
+[
+  {
+    "file": "programs/vault/src/processor/spl_token_utils.rs",
+    "kind": "mock_fn",
+    "component": "all (gated on `certora`)",
+    "functions": [
+      "spl_transfer_assets_from_user",
+      "spl_mint_shares",
+      "spl_burn_shares",
+      "spl_transfer_assets_from_vault"
+    ],
+    "reason": "The Prover's own model of a CPI moves nothing, so every rule about a token balance or a mint's supply would pass or fail having checked nothing. The stand-ins apply the amount through cvlr_solana::token.",
+    "cost": "Building the SPL instruction (program id, account order, authority, signer seeds) is not covered. The model checks no owner, mint, delegate, frozen state or signature; a transfer or burn above the balance is dropped rather than returned as an error; accounts with equal keys are a no-op transfer. Every mint, burn and transfer is taken to succeed otherwise."
+  }
+]

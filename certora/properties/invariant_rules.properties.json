@@ -1,0 +1,34 @@
+[
+  {
+    "title": "vault_solvency_all_instructions",
+    "sort": "invariant",
+    "description": "For every Vault account, Vault.shares <= Vault.assets holds after every successful instruction that writes it: deposit, deposit_exact, deposit_with_fee, deposit_with_fee_exact, redeem_shares, update_reward, slash and collect_fee. Any instruction that would leave shares > assets fails. (Involves: Deposits, Fee deposits & collection, Redemption, Reward & slashing.)",
+    "handlers": [
+      "process_deposit",
+      "process_deposit_exact",
+      "process_deposit_with_fee",
+      "process_deposit_with_fee_exact",
+      "process_redeem_shares",
+      "process_update_reward",
+      "process_slash"
+    ],
+    "source": "property_generator",
+    "rank": 24
+  },
+  {
+    "title": "no_fee_is_stored",
+    "sort": "invariant",
+    "description": "A vault's recorded fee_amount is always zero: a new vault starts at zero and no instruction raises it. Fees are paid to the fee account at once, so a nonzero stored fee would be a debt nobody accrued. If it broke, a reward update would count tokens owed as fees as share backing.",
+    "handlers": [
+      "process_deposit",
+      "process_deposit_exact",
+      "process_deposit_with_fee",
+      "process_deposit_with_fee_exact",
+      "process_redeem_shares",
+      "process_update_reward",
+      "process_slash"
+    ],
+    "source": "added",
+    "rank": null
+  }
+]

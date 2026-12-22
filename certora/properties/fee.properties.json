@@ -1,0 +1,107 @@
+[
+  {
+    "title": "fee_exact_updates_vault_counters",
+    "sort": "attack_vector",
+    "description": "A successful deposit_with_fee_exact raises Vault.shares by exactly the shares minted to user_shares_account, and Vault.assets by exactly the assets moved into vault_assets_account. Violation scenario: the counters stay unchanged, so update_reward later treats the deposited tokens as a reward, while the minted shares are missing from Vault.shares. Redeemers are then overpaid per share, and the last redeemers hit an underflow in the shares counter and cannot exit. (Involves: Fee deposits & collection, Redemption, Reward & slashing, Vault shares mint, Vault assets token account.)",
+    "handlers": [
+      "process_deposit_with_fee_exact"
+    ],
+    "source": "property_generator",
+    "rank": 1
+  },
+  {
+    "title": "fee_amount_tracks_fee_tokens",
+    "sort": "invariant",
+    "description": "Every fee charged by deposit_with_fee or deposit_with_fee_exact is accounted in exactly one place, never both and never neither. Either it is sent to Vault.fee_token_account, or it is held in vault_assets_account and recorded in Vault.fee_amount. Vault.fee_amount equals the fees owed for collection and not yet collected: each fee deposit raises it by the fee whose collection depends on it, and collect_fee lowers it by exactly what it pays. collect_fee transfers out of vault_assets_account only amounts recorded in fee_amount and not part of Vault.assets. (Involves: Fee deposits & collection, Reward & slashing, Redemption, Vault fee token account, Vault assets token account.)",
+    "handlers": [
+      "process_deposit_with_fee",
+      "process_deposit_with_fee_exact"
+    ],
+    "source": "property_generator",
+    "rank": 10
+  },
+  {
+    "title": "fee_account_state_cannot_block_fee_deposits",
+    "sort": "attack_vector",
+    "description": "Fee deposits stay executable whenever the vault and the user's accounts are usable. A fee account that its owner closes, that the mint's freeze authority freezes, or that is re-created with another mint must not block them. Either only the vault controls the fee account, or a zero fee needs no transfer into it. (Involves: Fee deposits & collection, Vault fee token account, SPL Token Program.)",
+    "handlers": [
+      "process_deposit_with_fee",
+      "process_deposit_with_fee_exact"
+    ],
+    "source": "property_generator",
+    "rank": 13
+  },
+  {
+    "title": "accrued_fees_collectible",
+    "sort": "safety_property",
+    "description": "Every fee token moved into vault_fee_account by a fee deposit can be withdrawn by Vault.admin through a reachable instruction. Fees are never stranded because fee_amount stays 0, because collect_fee reads the wrong account, or because collect_fee is not wired into the program. (Involves: Fee deposits & collection, Vault fee token account.)",
+    "handlers": [
+      "process_deposit_with_fee",
+      "process_deposit_with_fee_exact"
+    ],
+    "source": "property_generator",
+    "rank": 16
+  },
+  {
+    "title": "deposit_with_fee_exact_effects",
+    "sort": "safety_property",
+    "description": "A successful deposit_with_fee(amount) has exactly these effects:\n- user_assets_account decreases by amount;\n- vault_assets_account increases by net;\n- vault_fee_account increases by fee, where net + fee == amount and fee is the configured basis-point share of amount;\n- Vault.assets increases by exactly net;\n- Vault.shares increases by exactly the shares minted to user_shares_account.\n\nThe fee never enters Vault.assets. fee_bps, fee_token_account, admin, slash_admin, the mints and the bumps are unchanged. fee_amount changes only as required by fee accounting. No other token account changes. (Involves: Fee deposits & collection, Vault assets token account, Vault fee token account, SPL Token Program.)",
+    "handlers": [
+      "process_deposit_with_fee"
+    ],
+    "source": "property_generator",
+    "rank": 38
+  },
+  {
+    "title": "fee_tokens_never_back_shares",
+    "sort": "invariant",
+    "description": "After every instruction, Vault.assets counts only share-backing tokens. Tokens charged as fees are never counted in Vault.assets, whether they sit in vault_fee_account or in vault_assets_account. They therefore never raise the share price or get paid to redeemers. (Involves: Fee deposits & collection, Deposits, Redemption, Reward & slashing.)",
+    "handlers": [
+      "process_deposit_with_fee",
+      "process_deposit_with_fee_exact"
+    ],
+    "source": "property_generator",
+    "rank": 48
+  },
+  {
+    "title": "fee_account_distinct_from_vault_assets",
+    "sort": "invariant",
+    "description": "Vault.fee_token_account != Vault.vault_assets_account. In the fee deposits, the passed vault_fee_account differs from vault_assets_account and from user_assets_account. (Involves: Fee deposits & collection, Vault fee token account, Vault assets token account.)",
+    "handlers": [
+      "process_deposit_with_fee",
+      "process_deposit_with_fee_exact"
+    ],
+    "source": "property_generator",
+    "rank": 49
+  },
+  {
+    "title": "fee_base_and_rounding_consistent",
+    "sort": "safety_property",
+    "description": "deposit_with_fee and deposit_with_fee_exact compute the fee on the same base, the gross assets the user pays. For equal net assets invested and equal shares minted, they charge the same fee F, where assets_to_vault == (assets_to_vault + F) - fee_of(assets_to_vault + F). The fee rounds in the vault's favour, so splitting one deposit into many small ones never lowers the total fee. In each path, the user's total debit equals the net credited to Vault.assets plus the fee transferred, and is <= amount. (Involves: Fee deposits & collection, Deposits.)",
+    "handlers": [
+      "process_deposit_with_fee",
+      "process_deposit_with_fee_exact"
+    ],
+    "source": "property_generator",
+    "rank": 56
+  },
+  {
+    "title": "collect_fee_pays_exact_fee_amount_and_resets",
+    "sort": "safety_property",
+    "description": "A successful collect_fee moves exactly the pre-instruction Vault.fee_amount into fee_collect_account and sets fee_amount to 0. Vault.shares, Vault.assets, fee_bps and every other Vault field stay unchanged. (Involves: Fee deposits & collection, SPL Token Program.)",
+    "handlers": [],
+    "source": "property_generator",
+    "rank": 58
+  },
+  {
+    "title": "fee_deposit_rejects_fee_bps_above_100_percent",
+    "sort": "safety_property",
+    "description": "deposit_with_fee and deposit_with_fee_exact fail with no token movement and no Vault change whenever Vault.fee_bps > 10_000. When they succeed, fee <= the amount it is taken from.",
+    "handlers": [
+      "process_deposit_with_fee",
+      "process_deposit_with_fee_exact"
+    ],
+    "source": "property_generator",
+    "rank": 63
+  }
+]

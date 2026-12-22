@@ -1,0 +1,133 @@
+{
+  "property_rules": {
+    "fee_exact_updates_vault_counters": [
+      "fee_deposit_exact_credits_tokens_received",
+      "fee_deposit_exact_records_shares_minted"
+    ],
+    "fee_amount_tracks_fee_tokens": [
+      "fee_deposit_sends_fee_to_fee_account",
+      "fee_deposit_exact_sends_fee_to_fee_account",
+      "collect_fee_pays_stored_fee_once"
+    ],
+    "fee_account_state_cannot_block_fee_deposits": {
+      "skipped": "Whether a closed, frozen or re-created fee account blocks the deposit is decided inside SPL Token, which the stand-ins do not model (no frozen state, no mint, no closed account). By reading: both handlers transfer the fee unconditionally, even when it is 0, so a fee account SPL Token refuses blocks every fee deposit. The fee account is configured by a trusted party."
+    },
+    "accrued_fees_collectible": {
+      "skipped": "No compiled instruction collects a fee: processor/collect_fee.rs is not declared in processor/mod.rs, so there is no handler to drive. Listed as an observation in the report. The operation is checked under collect_fee_pays_exact_fee_amount_and_resets."
+    },
+    "deposit_with_fee_exact_effects": [
+      "fee_deposit_charges_rate_and_mints_for_rest",
+      "fee_deposit_credits_tokens_received",
+      "fee_deposit_records_shares_minted"
+    ],
+    "fee_tokens_never_back_shares": [
+      "fee_deposit_keeps_fee_out_of_assets",
+      "fee_deposit_exact_keeps_fee_out_of_assets"
+    ],
+    "fee_account_distinct_from_vault_assets": [
+      "fee_deposit_requires_separate_fee_account",
+      "fee_deposit_exact_requires_separate_fee_account"
+    ],
+    "fee_base_and_rounding_consistent": [
+      "fee_variants_charge_same_fee",
+      "fee_deposit_split_never_lowers_fee",
+      "fee_deposit_exact_split_never_lowers_fee",
+      "fee_deposit_sends_fee_to_fee_account",
+      "fee_deposit_exact_sends_fee_to_fee_account",
+      "fee_deposit_takes_at_most_offered",
+      "fee_deposit_exact_takes_at_most_offered",
+      "fee_deposit_credits_tokens_received",
+      "fee_deposit_exact_credits_tokens_received"
+    ],
+    "collect_fee_pays_exact_fee_amount_and_resets": [
+      "collect_fee_pays_stored_fee_once"
+    ],
+    "fee_deposit_rejects_fee_bps_above_100_percent": [
+      "fee_deposit_refuses_rate_above_one",
+      "fee_deposit_exact_refuses_rate_above_one",
+      "fee_deposit_takes_at_most_offered",
+      "fee_deposit_exact_takes_at_most_offered"
+    ]
+  },
+  "partial": {
+    "fee_tokens_never_back_shares": "Checked for the two fee deposits. The other instructions move no fee; a reward update is checked against the stored fee in reward_slash. Tokens in a fee account that is the vault's own asset account are the violation of fee_account_distinct_from_vault_assets.",
+    "fee_account_distinct_from_vault_assets": "The half about the user's account is in the protocol component: fee_deposit*_refuses_fee_account_as_user, both VIOLATED, and fee_deposit*_refuses_vault_as_user, VERIFIED.",
+    "collect_fee_pays_exact_fee_amount_and_resets": "Checked on the operation vault_collect_fee. The handler is not compiled, so its transfer, accounts and signer are not covered. The keys and bumps of the vault are not compared.",
+    "deposit_with_fee_exact_effects": "That no other vault field changes is checked in the protocol component and by no_stored_fee_fee_deposit in invariant_rules. That no other token account changes is not asserted.",
+    "fee_amount_tracks_fee_tokens": "Assuming the fee account is neither the vault's nor the user's token account, which the program does not check (VIOLATED: fee_deposit*_requires_separate_fee_account, and in protocol fee_deposit*_refuses_fee_account_as_user). collect_fee is checked on the operation: it pays the stored fee once. Its transfer is not covered, the handler not being compiled.",
+    "fee_base_and_rounding_consistent": "Debit = vault tokens + fee and debit <= amount assume separate accounts. The equality against what Vault.assets is credited fails for the exact variant, which credits nothing (fee_deposit_exact_credits_tokens_received).",
+    "fee_deposit_rejects_fee_bps_above_100_percent": "That a failed call changes nothing is the runtime's rollback."
+  },
+  "expected_failures": {
+    "fee_deposit_split_never_lowers_fee": {
+      "kind": "genuine issue",
+      "reason": "The fee rounds down, in the depositor's favour, so small deposits pay less fee or none. For the same assets taken, the gain is below one base unit per deposit.",
+      "pre_state": "fee_bps: 7750, Vault{shares: 8, assets: 12}; process_deposit_with_fee's operation on 15 charges 11; on 5 and then 10 it charges 3 + 7 = 10.",
+      "actors": "any signer; no stored authority acts"
+    },
+    "fee_deposit_exact_split_never_lowers_fee": {
+      "kind": "genuine issue",
+      "reason": "The fee rounds down, in the depositor's favour, so small deposits pay less fee or none. For the same assets taken, the gain is below one base unit per deposit.",
+      "pre_state": "fee_bps: 15, Vault{shares: 5, assets: 7}; process_deposit_with_fee_exact's operation on 671 charges 1; on 668 and then 3 it charges 0 + 0.",
+      "actors": "any signer; no stored authority acts"
+    },
+    "fee_deposit_exact_credits_tokens_received": {
+      "kind": "genuine issue",
+      "reason": "`vault_deposit_assets_with_fee_exact` never calls `add_token`: the tokens arrive and are not recorded.",
+      "pre_state": "Vault{shares: 0, assets: 0}; process_deposit_with_fee_exact(3600): 3600 tokens received, assets stay 0.",
+      "actors": "any signer; no stored authority acts"
+    },
+    "fee_deposit_exact_records_shares_minted": {
+      "kind": "genuine issue",
+      "reason": "`vault_deposit_assets_with_fee_exact` never calls `mint_shares`: shares are minted to the user and not recorded. More shares exist than the vault knows, so the last holders cannot redeem, and each redemption is priced too high once update_reward has run (deposit component, fee_deposit_exact_never_captures_earlier_rewards).",
+      "pre_state": "Vault{shares: 4}; process_deposit_with_fee_exact(12): the user receives 2 shares, shares stay 4.",
+      "actors": "any signer; no stored authority acts"
+    },
+    "fee_deposit_requires_separate_fee_account": {
+      "kind": "genuine issue",
+      "reason": "The loader compares the fee account with the stored key only. A vault configured with its own asset account as fee account mixes fees with share backing, and the next update_reward counts them as a reward.",
+      "pre_state": "Vault with fee_token_account == vault_assets_account; process_deposit_with_fee(12) succeeds.",
+      "actors": "whoever configures the vault, by storing its own asset account as the fee account"
+    },
+    "fee_deposit_exact_requires_separate_fee_account": {
+      "kind": "genuine issue",
+      "reason": "The loader compares the fee account with the stored key only. A vault configured with its own asset account as fee account mixes fees with share backing, and the next update_reward counts them as a reward.",
+      "pre_state": "Vault with fee_token_account == vault_assets_account; process_deposit_with_fee_exact(0) succeeds.",
+      "actors": "whoever configures the vault, by storing its own asset account as the fee account"
+    },
+    "fee_variants_charge_same_fee": {
+      "kind": "genuine issue",
+      "reason": "The plain variant charges the rate on the amount offered, the exact one on the net assets the vault receives. For the same shares and net assets the exact variant charges less: about rate x rate of the amount.",
+      "pre_state": "fee_bps: 1055, Vault{shares: 8, assets: 9}, amount 10: both put 9 assets in for 8 shares; fee 1 against 0.",
+      "actors": "any signer; no stored authority acts"
+    }
+  },
+  "settings": {
+    "loop_iter": 2,
+    "optimistic_loop": null
+  },
+  "last_full_job": {
+    "link": "https://prover.certora.com/output/60724/8ec767ce55b04fd2bb987f07001e175a",
+    "verdicts": {
+      "collect_fee_pays_stored_fee_once": "VERIFIED",
+      "fee_deposit_charges_rate_and_mints_for_rest": "VERIFIED",
+      "fee_deposit_credits_tokens_received": "VERIFIED",
+      "fee_deposit_exact_credits_tokens_received": "VIOLATED",
+      "fee_deposit_exact_keeps_fee_out_of_assets": "VERIFIED",
+      "fee_deposit_exact_records_shares_minted": "VIOLATED",
+      "fee_deposit_exact_refuses_rate_above_one": "VERIFIED",
+      "fee_deposit_exact_requires_separate_fee_account": "VIOLATED",
+      "fee_deposit_exact_sends_fee_to_fee_account": "VERIFIED",
+      "fee_deposit_exact_split_never_lowers_fee": "VIOLATED",
+      "fee_deposit_exact_takes_at_most_offered": "VERIFIED",
+      "fee_deposit_keeps_fee_out_of_assets": "VERIFIED",
+      "fee_deposit_records_shares_minted": "VERIFIED",
+      "fee_deposit_refuses_rate_above_one": "VERIFIED",
+      "fee_deposit_requires_separate_fee_account": "VIOLATED",
+      "fee_deposit_sends_fee_to_fee_account": "VERIFIED",
+      "fee_deposit_split_never_lowers_fee": "VIOLATED",
+      "fee_deposit_takes_at_most_offered": "VERIFIED",
+      "fee_variants_charge_same_fee": "VIOLATED"
+    }
+  }
+}

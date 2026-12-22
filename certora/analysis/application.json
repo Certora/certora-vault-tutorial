@@ -1,0 +1,192 @@
+{
+ "application_type": "Tokenized Vault (ERC-4626 style)",
+ "description": "A Solana program holding one asset token and issuing a shares token against it. Users deposit assets for shares and redeem shares for assets; rewards that reach the vault's token account are recognised into the asset count, a slash admin can remove assets, and optional variants charge a deposit fee or take only the assets needed for the shares minted. README.md is the design document.",
+ "programs": [
+  {
+   "name": "certora_vault",
+   "package": "certora_vault_tutorial",
+   "path": "programs/vault",
+   "invokes": [
+    "SPL Token"
+   ]
+  }
+ ],
+ "account_types": [
+  {
+   "name": "Vault",
+   "path": "programs/vault/src/state.rs",
+   "role": "Accounting record: admins, mints, token accounts, share and asset counts, fee rate and uncollected fee",
+   "created_by": [],
+   "written_by": [
+    "process_deposit",
+    "process_deposit_exact",
+    "process_deposit_with_fee",
+    "process_deposit_with_fee_exact",
+    "process_redeem_shares",
+    "process_update_reward",
+    "process_slash"
+   ],
+   "closed_by": [],
+   "note": "No instruction in the crate creates or closes a Vault. The loader does not check its owner."
+  },
+  {
+   "name": "vault assets token account",
+   "path": "programs/vault/src/state.rs",
+   "role": "SPL token account holding the assets; PDA [\"assets\", vault, bump]"
+  },
+  {
+   "name": "shares mint",
+   "path": "programs/vault/src/state.rs",
+   "role": "SPL mint of shares; PDA [\"shares_mint\", vault, bump]"
+  }
+ ],
+ "external_actors": [
+  {
+   "name": "SPL Token",
+   "role": "Token program for transfer, mint_to and burn",
+   "assumptions": [
+    "Behaves as specified: moves exactly the amount or fails",
+    "Its program id is checked by the loader"
+   ]
+  },
+  {
+   "name": "slash_admin",
+   "role": "Signer allowed to slash",
+   "assumptions": [
+    "Trusted by the deployment"
+   ]
+  },
+  {
+   "name": "admin",
+   "role": "Signer allowed to collect fees",
+   "assumptions": [
+    "Trusted by the deployment"
+   ]
+  },
+  {
+   "name": "user",
+   "role": "Any signer depositing or redeeming",
+   "assumptions": [
+    "Untrusted; chooses every account passed"
+   ]
+  }
+ ],
+ "components": [
+  {
+   "module": "deposit",
+   "description": "Deposits without a fee: assets in, shares minted at the current rate. The exact variant takes only the assets needed for the shares obtained.",
+   "handlers": [
+    "process_deposit",
+    "process_deposit_exact"
+   ],
+   "accounts_read": [
+    "Vault"
+   ],
+   "accounts_written": [
+    "Vault"
+   ],
+   "requirements": [
+    "The implementation must credit the vault with exactly the assets transferred from the user",
+    "The implementation must mint exactly the shares recorded",
+    "The implementation must round in favour of the vault",
+    "The exact variant must charge no more than offered and exactly what the minted shares are worth",
+    "The implementation must accept only the vault's own mint and token account"
+   ],
+   "cpis": [
+    "SPL Token"
+   ]
+  },
+  {
+   "module": "fee",
+   "description": "Deposits charging a fee in assets, and collection of the fee stored in the vault. processor/collect_fee.rs is not declared in processor/mod.rs and so is not part of the compiled program; the operation vault_collect_fee is.",
+   "handlers": [
+    "process_deposit_with_fee",
+    "process_deposit_with_fee_exact"
+   ],
+   "accounts_read": [
+    "Vault"
+   ],
+   "accounts_written": [
+    "Vault"
+   ],
+   "requirements": [
+    "The implementation must charge the fee at the configured rate and send it to the configured fee account",
+    "The implementation must split the payment into net and fee with nothing lost",
+    "The implementation must record the assets and shares it moves"
+   ],
+   "cpis": [
+    "SPL Token"
+   ]
+  },
+  {
+   "module": "redeem",
+   "description": "Burns shares and pays out assets at the current rate.",
+   "handlers": [
+    "process_redeem_shares"
+   ],
+   "accounts_read": [
+    "Vault"
+   ],
+   "accounts_written": [
+    "Vault"
+   ],
+   "requirements": [
+    "The implementation must pay no more than the shares' pro-rata value",
+    "The implementation must burn exactly the shares it removes from the count",
+    "The implementation must let a holder exit"
+   ],
+   "cpis": [
+    "SPL Token"
+   ]
+  },
+  {
+   "module": "reward_slash",
+   "description": "Recognises tokens that reached the vault's token account as reward, and lets the slash admin remove assets.",
+   "handlers": [
+    "process_update_reward",
+    "process_slash"
+   ],
+   "accounts_read": [
+    "Vault"
+   ],
+   "accounts_written": [
+    "Vault"
+   ],
+   "requirements": [
+    "The implementation must set the asset count to the token balance on a reward update and never lower it",
+    "The implementation must allow only the slash admin to slash",
+    "The implementation must keep the vault solvent and change no share count"
+   ],
+   "cpis": [
+    "SPL Token"
+   ]
+  },
+  {
+   "module": "protocol",
+   "description": "Claims about the whole program, checked for every handler: account ownership and identity, records that match token movements, share price, unchanged configuration.",
+   "handlers": [
+    "process_deposit",
+    "process_deposit_exact",
+    "process_deposit_with_fee",
+    "process_deposit_with_fee_exact",
+    "process_redeem_shares",
+    "process_slash",
+    "process_update_reward"
+   ],
+   "accounts_read": [
+    "Vault"
+   ],
+   "accounts_written": [
+    "Vault"
+   ],
+   "requirements": [
+    "Every instruction must act on a vault the program owns and on that vault's recorded accounts",
+    "Recorded shares and assets must match the shares and tokens that move",
+    "Only a slash may lower the share price"
+   ],
+   "cpis": [
+    "SPL Token"
+   ]
+  }
+ ]
+}

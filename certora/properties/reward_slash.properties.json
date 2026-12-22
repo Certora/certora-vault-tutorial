@@ -1,0 +1,132 @@
+[
+  {
+    "title": "update_reward_always_syncable",
+    "sort": "safety_property",
+    "description": "update_reward is never permanently blocked by a state that other instructions or third parties can produce. When the token balance is below Vault.assets (for example after an underfunding deposit_exact or an external loss), it still succeeds or recognises the loss, rather than failing with MathOverflow forever. (Involves: Reward & slashing, Deposits, Reward Source / Third-party Donor.)",
+    "handlers": [
+      "process_update_reward"
+    ],
+    "source": "property_generator",
+    "rank": 6
+  },
+  {
+    "title": "slash_destination_not_vault_assets",
+    "sort": "attack_vector",
+    "description": "slash fails when user_token_account == vault_assets_account. After any slash, the decrease in Vault.assets equals the decrease in the vault token balance. (Involves: Reward & slashing, Redemption, Vault assets token account.)",
+    "handlers": [
+      "process_slash"
+    ],
+    "source": "property_generator",
+    "rank": 8
+  },
+  {
+    "title": "update_reward_rate_limited_per_epoch",
+    "sort": "safety_property",
+    "description": "update_reward recognises a positive reward at most once per epoch per vault. The epoch comes from the runtime Clock sysvar, checked by address. A second reward-recognising call in the same epoch fails or leaves Vault.assets unchanged. Design question: the code documents this behaviour as intended (programs/vault/src/processor/update_reward.rs:11 \"IRL it should be limited to once per epoch\"). A violation confirms the documented design; whether that design is acceptable is a question for the team.",
+    "handlers": [
+      "process_update_reward"
+    ],
+    "source": "property_generator",
+    "rank": 21
+  },
+  {
+    "title": "admin_roles_require_recorded_signer",
+    "sort": "safety_property",
+    "description": "slash succeeds only if signed by the key equal to Vault.slash_admin of the vault being slashed. Any other signer, including Vault.admin, fails, as does a missing signature. collect_fee succeeds only if signed by Vault.admin of a genuine program-owned Vault. No other signer can move fee tokens or reset fee_amount. No deposit, redeem or update_reward path lets any signer move tokens out of vault_assets_account, except a redeemer burning their own shares. (Involves: Reward & slashing, Fee deposits & collection, Redemption, Slash Admin, Vault Admin.)",
+    "handlers": [
+      "process_slash"
+    ],
+    "source": "property_generator",
+    "rank": 39
+  },
+  {
+    "title": "update_reward_assets_account_is_genuine_token_account",
+    "sort": "safety_property",
+    "description": "In update_reward, the account whose balance is read has key == Vault.vault_assets_account and is owned by the legacy SPL Token program. Its mint is Vault.assets_mint and its owner is the vault assets PDA. Data that merely unpacks as a token Account from another owner program is rejected. (Involves: Reward & slashing, Vault assets token account, SPL Token Program.)",
+    "handlers": [
+      "process_update_reward"
+    ],
+    "source": "property_generator",
+    "rank": 44
+  },
+  {
+    "title": "collect_and_slash_bounded_to_their_pools",
+    "sort": "safety_property",
+    "description": "collect_fee takes fee tokens from where deposits put them (Vault.fee_token_account), or otherwise only from fee tokens recorded beyond Vault.assets. After collect_fee, the vault_assets_account balance is still >= Vault.assets. slash(amount) reduces Vault.assets by exactly the amount transferred, keeps shares <= assets, and never touches tokens recorded as Vault.fee_amount. Neither instruction changes Vault.shares or any user's token accounts. (Involves: Fee deposits & collection, Reward & slashing, Vault assets token account, Vault fee token account, Slash Admin, Vault Admin.)",
+    "handlers": [
+      "process_slash"
+    ],
+    "source": "property_generator",
+    "rank": 46
+  },
+  {
+    "title": "slash_exact_effects",
+    "sort": "safety_property",
+    "description": "A successful slash(amount) has exactly these effects:\n- Vault.assets drops by exactly amount.\n- Vault.shares and every other Vault field are unchanged.\n- vault_assets_account's token balance drops by exactly amount, the account being Vault.vault_assets_account = PDA [\"assets\", vault_key, bump].\n- The tokens go to user_token_account through a legacy SPL Token CPI signed only by that PDA.\n\nNo other program-owned token account is debited. If amount > Vault.assets, slash fails without wrapping. (Involves: Reward & slashing, Vault assets token account, SPL Token Program.)",
+    "handlers": [
+      "process_slash"
+    ],
+    "source": "property_generator",
+    "rank": 47
+  },
+  {
+    "title": "update_reward_excludes_fee_tokens",
+    "sort": "safety_property",
+    "description": "After a successful update_reward, Vault.assets equals the balance of the token account at Vault.vault_assets_account minus the amount earmarked as Vault.fee_amount. update_reward never adds tokens owed as fees to Vault.assets. Repeating update_reward with no transfer in between is a no-op. (Involves: Reward & slashing, Fee deposits & collection, Vault assets token account.)",
+    "handlers": [
+      "process_update_reward"
+    ],
+    "source": "property_generator",
+    "rank": 57
+  },
+  {
+    "title": "update_reward_monotone_and_only_writes_assets",
+    "sort": "safety_property",
+    "description": "A successful update_reward leaves assets(after) >= assets(before) and shares unchanged. If the vault token balance is below Vault.assets, it fails with state unchanged and never lowers assets. It changes no Vault field other than assets, and moves no tokens or lamports.",
+    "handlers": [
+      "process_update_reward"
+    ],
+    "source": "property_generator",
+    "rank": 60
+  },
+  {
+    "title": "update_reward_liveness",
+    "sort": "safety_property",
+    "description": "While the vault token balance is >= Vault.assets + Vault.fee_amount, update_reward never fails with an arithmetic error or a panic.",
+    "handlers": [
+      "process_update_reward"
+    ],
+    "source": "property_generator",
+    "rank": 61
+  },
+  {
+    "title": "slash_liveness_when_solvent",
+    "sort": "safety_property",
+    "description": "slash(amount) succeeds without an arithmetic error or panic when all of the following hold:\n- the signer is Vault.slash_admin;\n- 0 < amount <= Vault.assets - Vault.shares;\n- the vault balance is >= Vault.assets;\n- user_token_account is an initialised, unfrozen assets-mint account distinct from the vault account.\n\nNo outstanding fee_amount, unrecognised donation or shares == 0 blocks it. (Involves: Reward & slashing, Vault assets token account, Slash Admin.)",
+    "handlers": [
+      "process_slash"
+    ],
+    "source": "property_generator",
+    "rank": 62
+  },
+  {
+    "title": "slash_assets_mint_matches_vault",
+    "sort": "safety_property",
+    "description": "slash fails unless the assets_mint passed equals Vault.assets_mint and user_token_account is a legacy SPL token account of Vault.assets_mint, as deposit and redeem_shares require. (Involves: Reward & slashing, Redemption, Deposits, SPL Token Program.)",
+    "handlers": [
+      "process_slash"
+    ],
+    "source": "property_generator",
+    "rank": 65
+  },
+  {
+    "title": "slash_zero_amount_rejected",
+    "sort": "safety_property",
+    "description": "slash(0) fails. It never succeeds as a no-op that still issues a PDA-signed SPL transfer, in particular on an unowned or fake vault_info whose data stays unchanged. (Involves: Reward & slashing, SPL Token Program.)",
+    "handlers": [
+      "process_slash"
+    ],
+    "source": "property_generator",
+    "rank": 66
+  }
+]

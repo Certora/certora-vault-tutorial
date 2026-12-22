@@ -1,0 +1,464 @@
+[
+  {
+    "title": "fee_exact_updates_vault_counters",
+    "rank": 1,
+    "generator_component": "Fee deposits & collection",
+    "module": "fee",
+    "dropped": null
+  },
+  {
+    "title": "deposits_live_when_shares_zero_assets_positive",
+    "rank": 2,
+    "generator_component": "Deposits",
+    "module": "deposit",
+    "dropped": null
+  },
+  {
+    "title": "user_bounded_slippage_on_deposit_and_redeem",
+    "rank": 3,
+    "generator_component": "Deposits",
+    "module": "deposit",
+    "dropped": null
+  },
+  {
+    "title": "deposit_exact_credits_exactly_tokens_received",
+    "rank": 4,
+    "generator_component": "Deposits",
+    "module": "deposit",
+    "dropped": null
+  },
+  {
+    "title": "vault_info_owned_by_program_and_typed",
+    "rank": 5,
+    "generator_component": "Deposits",
+    "module": "protocol",
+    "dropped": null
+  },
+  {
+    "title": "update_reward_always_syncable",
+    "rank": 6,
+    "generator_component": "Reward & slashing",
+    "module": "reward_slash",
+    "dropped": null
+  },
+  {
+    "title": "plain_deposit_bypasses_configured_fee",
+    "rank": 7,
+    "generator_component": "Deposits",
+    "module": "deposit",
+    "dropped": null
+  },
+  {
+    "title": "slash_destination_not_vault_assets",
+    "rank": 8,
+    "generator_component": "Reward & slashing",
+    "module": "reward_slash",
+    "dropped": null
+  },
+  {
+    "title": "every_instruction_reachable_via_entrypoint",
+    "rank": 9,
+    "generator_component": "Deposits",
+    "module": "protocol",
+    "dropped": null
+  },
+  {
+    "title": "fee_amount_tracks_fee_tokens",
+    "rank": 10,
+    "generator_component": "Fee deposits & collection",
+    "module": "fee",
+    "dropped": null
+  },
+  {
+    "title": "donation_inflation_against_deposits",
+    "rank": 11,
+    "generator_component": "Deposits",
+    "module": "deposit",
+    "dropped": null
+  },
+  {
+    "title": "deposit_prices_against_unrecognised_rewards",
+    "rank": 12,
+    "generator_component": "Deposits",
+    "module": "deposit",
+    "dropped": null
+  },
+  {
+    "title": "fee_account_state_cannot_block_fee_deposits",
+    "rank": 13,
+    "generator_component": "Fee deposits & collection",
+    "module": "fee",
+    "dropped": null
+  },
+  {
+    "title": "prefunded_pda_cannot_block_vault_creation",
+    "rank": 14,
+    "generator_component": "Deposits",
+    "module": "protocol",
+    "dropped": null
+  },
+  {
+    "title": "deposit_redeem_round_trip_never_profits",
+    "rank": 15,
+    "generator_component": "Deposits",
+    "module": "deposit",
+    "dropped": null
+  },
+  {
+    "title": "accrued_fees_collectible",
+    "rank": 16,
+    "generator_component": "Fee deposits & collection",
+    "module": "fee",
+    "dropped": null
+  },
+  {
+    "title": "holder_can_always_redeem_pro_rata",
+    "rank": 17,
+    "generator_component": "Redemption",
+    "module": "redeem",
+    "dropped": null
+  },
+  {
+    "title": "exact_deposits_charge_full_share_value",
+    "rank": 18,
+    "generator_component": "Deposits",
+    "module": "deposit",
+    "dropped": null
+  },
+  {
+    "title": "redeem_requires_shares_owner_or_delegate",
+    "rank": 19,
+    "generator_component": "Redemption",
+    "module": "redeem",
+    "dropped": null
+  },
+  {
+    "title": "split_redemption_no_gain",
+    "rank": 20,
+    "generator_component": "Redemption",
+    "module": "redeem",
+    "dropped": null
+  },
+  {
+    "title": "update_reward_rate_limited_per_epoch",
+    "rank": 21,
+    "generator_component": "Reward & slashing",
+    "module": "reward_slash",
+    "dropped": null
+  },
+  {
+    "title": "pda_signer_seeds_scoped_to_intended_ops",
+    "rank": 22,
+    "generator_component": "Deposits",
+    "module": "protocol",
+    "dropped": null
+  },
+  {
+    "title": "cpi_amounts_match_booked_effect",
+    "rank": 23,
+    "generator_component": "Deposits",
+    "module": "protocol",
+    "dropped": null
+  },
+  {
+    "title": "vault_solvency_all_instructions",
+    "rank": 24,
+    "generator_component": "Deposits",
+    "module": "invariant_rules",
+    "dropped": null
+  },
+  {
+    "title": "shares_supply_equals_vault_shares",
+    "rank": 25,
+    "generator_component": "Deposits",
+    "module": "protocol",
+    "dropped": null
+  },
+  {
+    "title": "vault_token_balance_backs_recorded_assets_and_fees",
+    "rank": 26,
+    "generator_component": "Deposits",
+    "module": "protocol",
+    "dropped": null
+  },
+  {
+    "title": "share_price_only_slash_decreases",
+    "rank": 27,
+    "generator_component": "Deposits",
+    "module": "protocol",
+    "dropped": null
+  },
+  {
+    "title": "vault_pdas_bound_to_vault",
+    "rank": 28,
+    "generator_component": "Deposits",
+    "module": "protocol",
+    "dropped": null
+  },
+  {
+    "title": "vault_token_accounts_pinned",
+    "rank": 29,
+    "generator_component": "Fee deposits & collection",
+    "module": "protocol",
+    "dropped": null
+  },
+  {
+    "title": "config_fields_immutable",
+    "rank": 30,
+    "generator_component": "Fee deposits & collection",
+    "module": "protocol",
+    "dropped": null
+  },
+  {
+    "title": "no_lamport_owner_or_size_changes",
+    "rank": 31,
+    "generator_component": "Reward & slashing",
+    "module": "protocol",
+    "dropped": null
+  },
+  {
+    "title": "full_redemption_leaves_no_residue",
+    "rank": 32,
+    "generator_component": "Reward & slashing",
+    "module": "redeem",
+    "dropped": null
+  },
+  {
+    "title": "plain_deposit_exact_effects",
+    "rank": 33,
+    "generator_component": "Deposits",
+    "module": "deposit",
+    "dropped": null
+  },
+  {
+    "title": "self_transfer_rejected_all_paths",
+    "rank": 34,
+    "generator_component": "Deposits",
+    "module": "protocol",
+    "dropped": null
+  },
+  {
+    "title": "pda_checks_consistent_across_instructions",
+    "rank": 35,
+    "generator_component": "Fee deposits & collection",
+    "module": "protocol",
+    "dropped": null
+  },
+  {
+    "title": "user_token_accounts_bound_to_vault_mints",
+    "rank": 36,
+    "generator_component": "Deposits",
+    "module": "protocol",
+    "dropped": null
+  },
+  {
+    "title": "instruction_isolated_to_own_vault_and_signer_accounts",
+    "rank": 37,
+    "generator_component": "Deposits",
+    "module": "protocol",
+    "dropped": null
+  },
+  {
+    "title": "deposit_with_fee_exact_effects",
+    "rank": 38,
+    "generator_component": "Fee deposits & collection",
+    "module": "fee",
+    "dropped": null
+  },
+  {
+    "title": "admin_roles_require_recorded_signer",
+    "rank": 39,
+    "generator_component": "Fee deposits & collection",
+    "module": "reward_slash",
+    "dropped": null
+  },
+  {
+    "title": "redeem_shares_exact_effects",
+    "rank": 40,
+    "generator_component": "Redemption",
+    "module": "redeem",
+    "dropped": null
+  },
+  {
+    "title": "redeem_never_exceeds_pro_rata",
+    "rank": 41,
+    "generator_component": "Redemption",
+    "module": "redeem",
+    "dropped": null
+  },
+  {
+    "title": "redeem_rejects_amount_above_supply_or_balance",
+    "rank": 42,
+    "generator_component": "Redemption",
+    "module": "redeem",
+    "dropped": null
+  },
+  {
+    "title": "redeem_vault_info_writable",
+    "rank": 43,
+    "generator_component": "Redemption",
+    "module": "redeem",
+    "dropped": null
+  },
+  {
+    "title": "update_reward_assets_account_is_genuine_token_account",
+    "rank": 44,
+    "generator_component": "Reward & slashing",
+    "module": "reward_slash",
+    "dropped": null
+  },
+  {
+    "title": "vault_initialised_once_atomically",
+    "rank": 45,
+    "generator_component": "Deposits",
+    "module": "protocol",
+    "dropped": null
+  },
+  {
+    "title": "collect_and_slash_bounded_to_their_pools",
+    "rank": 46,
+    "generator_component": "Fee deposits & collection",
+    "module": "reward_slash",
+    "dropped": null
+  },
+  {
+    "title": "slash_exact_effects",
+    "rank": 47,
+    "generator_component": "Reward & slashing",
+    "module": "reward_slash",
+    "dropped": null
+  },
+  {
+    "title": "fee_tokens_never_back_shares",
+    "rank": 48,
+    "generator_component": "Fee deposits & collection",
+    "module": "fee",
+    "dropped": null
+  },
+  {
+    "title": "fee_account_distinct_from_vault_assets",
+    "rank": 49,
+    "generator_component": "Fee deposits & collection",
+    "module": "fee",
+    "dropped": null
+  },
+  {
+    "title": "deposits_reject_zero_amount_or_zero_shares",
+    "rank": 50,
+    "generator_component": "Deposits",
+    "module": "deposit",
+    "dropped": null
+  },
+  {
+    "title": "deposit_arithmetic_no_overflow_or_panic",
+    "rank": 51,
+    "generator_component": "Deposits",
+    "module": "deposit",
+    "dropped": "States that the handlers never panic. A panic fails the transaction and changes nothing, so it is excluded by the hard rules (reference/properties.md). The arithmetic half is moot: the release profile sets overflow-checks, so nothing wraps."
+  },
+  {
+    "title": "conversion_formulas_match_spec",
+    "rank": 52,
+    "generator_component": "Deposits",
+    "module": "deposit",
+    "dropped": null
+  },
+  {
+    "title": "deposit_variants_agree",
+    "rank": 53,
+    "generator_component": "Deposits",
+    "module": "deposit",
+    "dropped": null
+  },
+  {
+    "title": "shared_loaders_and_math_never_panic",
+    "rank": 54,
+    "generator_component": "Deposits",
+    "module": "protocol",
+    "dropped": "States that every instruction returns an error rather than panicking. Excluded by the hard rules for the same reason."
+  },
+  {
+    "title": "deposit_liveness_in_solvent_vault",
+    "rank": 55,
+    "generator_component": "Deposits",
+    "module": "deposit",
+    "dropped": null
+  },
+  {
+    "title": "fee_base_and_rounding_consistent",
+    "rank": 56,
+    "generator_component": "Fee deposits & collection",
+    "module": "fee",
+    "dropped": null
+  },
+  {
+    "title": "update_reward_excludes_fee_tokens",
+    "rank": 57,
+    "generator_component": "Fee deposits & collection",
+    "module": "reward_slash",
+    "dropped": null
+  },
+  {
+    "title": "collect_fee_pays_exact_fee_amount_and_resets",
+    "rank": 58,
+    "generator_component": "Fee deposits & collection",
+    "module": "fee",
+    "dropped": null
+  },
+  {
+    "title": "redeem_payout_at_least_amount_when_solvent",
+    "rank": 59,
+    "generator_component": "Redemption",
+    "module": "redeem",
+    "dropped": null
+  },
+  {
+    "title": "update_reward_monotone_and_only_writes_assets",
+    "rank": 60,
+    "generator_component": "Reward & slashing",
+    "module": "reward_slash",
+    "dropped": null
+  },
+  {
+    "title": "update_reward_liveness",
+    "rank": 61,
+    "generator_component": "Reward & slashing",
+    "module": "reward_slash",
+    "dropped": null
+  },
+  {
+    "title": "slash_liveness_when_solvent",
+    "rank": 62,
+    "generator_component": "Reward & slashing",
+    "module": "reward_slash",
+    "dropped": null
+  },
+  {
+    "title": "fee_deposit_rejects_fee_bps_above_100_percent",
+    "rank": 63,
+    "generator_component": "Fee deposits & collection",
+    "module": "fee",
+    "dropped": null
+  },
+  {
+    "title": "redeem_zero_supply_fails_cleanly",
+    "rank": 64,
+    "generator_component": "Redemption",
+    "module": "redeem",
+    "dropped": null
+  },
+  {
+    "title": "slash_assets_mint_matches_vault",
+    "rank": 65,
+    "generator_component": "Reward & slashing",
+    "module": "reward_slash",
+    "dropped": null
+  },
+  {
+    "title": "slash_zero_amount_rejected",
+    "rank": 66,
+    "generator_component": "Reward & slashing",
+    "module": "reward_slash",
+    "dropped": null
+  }
+]

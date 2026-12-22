@@ -1,0 +1,362 @@
+{
+  "property_rules": {
+    "vault_info_owned_by_program_and_typed": [
+      "deposit_requires_program_owned_vault",
+      "deposit_exact_requires_program_owned_vault",
+      "fee_deposit_requires_program_owned_vault",
+      "fee_deposit_exact_requires_program_owned_vault",
+      "redeem_requires_program_owned_vault",
+      "slash_requires_program_owned_vault",
+      "update_reward_requires_program_owned_vault"
+    ],
+    "every_instruction_reachable_via_entrypoint": {
+      "skipped": "The crate has no entrypoint and no dispatcher, so there is nothing to drive. Listed as an observation in the report."
+    },
+    "prefunded_pda_cannot_block_vault_creation": {
+      "skipped": "No instruction creates a vault."
+    },
+    "pda_signer_seeds_scoped_to_intended_ops": [
+      "redeem_uses_recorded_vault_account",
+      "redeem_uses_recorded_mints_and_signer",
+      "slash_uses_token_program_and_signer",
+      "deposit_uses_recorded_mints_and_signer",
+      "deposit_exact_uses_recorded_mints_and_signer",
+      "fee_deposit_uses_recorded_mints_and_signer",
+      "fee_deposit_exact_uses_recorded_mints_and_signer",
+      "deposit_uses_recorded_vault_account",
+      "deposit_exact_uses_recorded_vault_account",
+      "fee_deposit_uses_recorded_vault_account",
+      "fee_deposit_exact_uses_recorded_vault_account",
+      "slash_uses_recorded_vault_account"
+    ],
+    "cpi_amounts_match_booked_effect": [
+      "deposit_books_what_it_moves",
+      "deposit_exact_books_what_it_moves",
+      "fee_deposit_books_what_it_moves",
+      "fee_deposit_exact_books_what_it_moves",
+      "redeem_books_what_it_moves",
+      "slash_books_what_it_moves"
+    ],
+    "shares_supply_equals_vault_shares": [
+      "deposit_keeps_supply_equal_to_shares",
+      "deposit_exact_keeps_supply_equal_to_shares",
+      "fee_deposit_keeps_supply_equal_to_shares",
+      "fee_deposit_exact_keeps_supply_equal_to_shares",
+      "redeem_keeps_supply_equal_to_shares",
+      "slash_keeps_supply_equal_to_shares",
+      "update_reward_keeps_supply_equal_to_shares"
+    ],
+    "vault_token_balance_backs_recorded_assets_and_fees": [
+      "deposit_stays_backed",
+      "deposit_exact_stays_backed",
+      "fee_deposit_stays_backed",
+      "fee_deposit_exact_stays_backed",
+      "redeem_stays_backed",
+      "slash_stays_backed",
+      "update_reward_stays_backed"
+    ],
+    "share_price_only_slash_decreases": [
+      "deposit_never_lowers_share_price",
+      "deposit_exact_never_lowers_share_price",
+      "fee_deposit_never_lowers_share_price",
+      "fee_deposit_exact_never_lowers_share_price",
+      "redeem_never_lowers_share_price",
+      "update_reward_never_lowers_share_price",
+      "deposit_never_dilutes_holders",
+      "deposit_exact_never_dilutes_holders",
+      "fee_deposit_never_dilutes_holders",
+      "fee_deposit_exact_never_dilutes_holders"
+    ],
+    "vault_pdas_bound_to_vault": [
+      "deposit_uses_recorded_vault_account",
+      "deposit_exact_uses_recorded_vault_account",
+      "fee_deposit_uses_recorded_vault_account",
+      "fee_deposit_exact_uses_recorded_vault_account",
+      "redeem_uses_recorded_vault_account",
+      "slash_uses_recorded_vault_account",
+      "update_reward_uses_recorded_vault_account",
+      "deposit_uses_recorded_mints_and_signer",
+      "deposit_exact_uses_recorded_mints_and_signer",
+      "fee_deposit_uses_recorded_mints_and_signer",
+      "fee_deposit_exact_uses_recorded_mints_and_signer",
+      "redeem_uses_recorded_mints_and_signer"
+    ],
+    "vault_token_accounts_pinned": {
+      "skipped": "Mint, owner, delegate and close authority of the vault's token accounts are set when a vault is created, which no instruction does, and changed only through SPL Token under the PDA's signature. The program signs only transfers and mints (by reading; the stand-ins replace the calls)."
+    },
+    "config_fields_immutable": [
+      "deposit_keeps_configuration",
+      "deposit_exact_keeps_configuration",
+      "fee_deposit_keeps_configuration",
+      "fee_deposit_exact_keeps_configuration",
+      "redeem_keeps_configuration",
+      "slash_keeps_configuration",
+      "update_reward_keeps_configuration"
+    ],
+    "no_lamport_owner_or_size_changes": [
+      "deposit_keeps_lamports_and_size",
+      "deposit_exact_keeps_lamports_and_size",
+      "fee_deposit_keeps_lamports_and_size",
+      "fee_deposit_exact_keeps_lamports_and_size",
+      "redeem_keeps_lamports_and_size",
+      "slash_keeps_lamports_and_size",
+      "update_reward_keeps_lamports_and_size"
+    ],
+    "self_transfer_rejected_all_paths": [
+      "deposit_refuses_vault_as_user",
+      "deposit_exact_refuses_vault_as_user",
+      "fee_deposit_refuses_vault_as_user",
+      "fee_deposit_exact_refuses_vault_as_user",
+      "redeem_refuses_vault_as_user",
+      "fee_deposit_refuses_fee_account_as_user",
+      "fee_deposit_exact_refuses_fee_account_as_user"
+    ],
+    "pda_checks_consistent_across_instructions": [
+      "deposit_uses_recorded_vault_account",
+      "deposit_exact_uses_recorded_vault_account",
+      "fee_deposit_uses_recorded_vault_account",
+      "fee_deposit_exact_uses_recorded_vault_account",
+      "redeem_uses_recorded_vault_account",
+      "slash_uses_recorded_vault_account",
+      "update_reward_uses_recorded_vault_account",
+      "deposit_uses_recorded_mints_and_signer",
+      "deposit_exact_uses_recorded_mints_and_signer",
+      "fee_deposit_uses_recorded_mints_and_signer",
+      "fee_deposit_exact_uses_recorded_mints_and_signer",
+      "redeem_uses_recorded_mints_and_signer"
+    ],
+    "user_token_accounts_bound_to_vault_mints": [
+      "deposit_uses_recorded_mints_and_signer",
+      "deposit_exact_uses_recorded_mints_and_signer",
+      "fee_deposit_uses_recorded_mints_and_signer",
+      "fee_deposit_exact_uses_recorded_mints_and_signer",
+      "redeem_uses_recorded_mints_and_signer"
+    ],
+    "instruction_isolated_to_own_vault_and_signer_accounts": [
+      "deposit_uses_recorded_vault_account",
+      "deposit_exact_uses_recorded_vault_account",
+      "fee_deposit_uses_recorded_vault_account",
+      "fee_deposit_exact_uses_recorded_vault_account",
+      "redeem_uses_recorded_vault_account",
+      "slash_uses_recorded_vault_account",
+      "update_reward_uses_recorded_vault_account",
+      "deposit_uses_recorded_mints_and_signer",
+      "deposit_exact_uses_recorded_mints_and_signer",
+      "fee_deposit_uses_recorded_mints_and_signer",
+      "fee_deposit_exact_uses_recorded_mints_and_signer",
+      "redeem_uses_recorded_mints_and_signer",
+      "fee_deposit_uses_recorded_fee_account",
+      "fee_deposit_exact_uses_recorded_fee_account"
+    ],
+    "vault_initialised_once_atomically": {
+      "skipped": "No instruction creates a vault. The constructor Vault::new is the base case of the shared invariants."
+    }
+  },
+  "partial": {
+    "vault_info_owned_by_program_and_typed": "The owner. The program defines one account type and no discriminator, so there is no type check to test.",
+    "pda_signer_seeds_scoped_to_intended_ops": "That the calls target SPL Token, and the recorded accounts except for a slash (slash_uses_recorded_vault_account, VIOLATED). The seeds, and the SPL instruction itself, are replaced by the stand-ins; their amounts are cpi_amounts_match_booked_effect.",
+    "cpi_amounts_match_booked_effect": "Balances and supply against the recorded counts, assuming the user's account, or a slash's destination, is not the vault's own and the fee account is a separate one. The fee transfer is checked in the fee component (sends_fee_to_fee_account), the amounts the user pays and gets in deposit, fee and redeem.",
+    "shares_supply_equals_vault_shares": "Slash and update_reward take no shares mint; their instances hold because the mint is not passed. The operation behind collect_fee leaves shares alone (fee component).",
+    "vault_token_balance_backs_recorded_assets_and_fees": "Assuming that the user's token account, or a slash's destination, is not the vault's own. The stored fee is always zero (invariant_rules). collect_fee has no compiled handler.",
+    "share_price_only_slash_decreases": "never_lowers_share_price reads the recorded counts and holds trivially for process_deposit_with_fee_exact, which records nothing; never_dilutes_holders, on tokens and shares that move, is the one that speaks for it, assuming that the user's account is not the vault's and that the fee account is separate from both.",
+    "vault_pdas_bound_to_vault": "The recorded-key half, which a slash does not check (VIOLATED). The prover leaves derived addresses unconstrained, so the PDA half and the bumps are not checked.",
+    "config_fields_immutable": "That fee_bps is at most 10000 is not an invariant the program establishes: nothing creates or validates a vault. The fee deposits refuse a higher rate (fee component). That redemption changes no other user's token account is not asserted.",
+    "pda_checks_consistent_across_instructions": "The recorded-key half; derived addresses are unconstrained in the prover.",
+    "user_token_accounts_bound_to_vault_mints": "That the mints passed are the recorded ones. That the user's token accounts belong to those mints is checked by SPL Token, which the stand-ins do not model.",
+    "instruction_isolated_to_own_vault_and_signer_accounts": "That the vault-side accounts are the recorded ones and the authority signed. Which user accounts the authority may debit is SPL Token's check. Accounts not passed cannot change (runtime).",
+    "no_lamport_owner_or_size_changes": "Data length, and lamports as far as the program's own code goes. The owner field and rent exemption are not checked. The stand-ins move no lamports, so the lamport half says nothing about SPL Token: with wrapped SOL as the asset, its transfers do move lamports of the token accounts, by design.",
+    "self_transfer_rejected_all_paths": "The user's asset account. A shares account owned by the vault is not checked: nothing in the program makes one. The last clause, no asset credit or debit against an unmoved balance, is also broken by a slash to the vault's own account (reward_slash, slash_refuses_vault_as_destination)."
+  },
+  "expected_failures": {
+    "deposit_requires_program_owned_vault": {
+      "kind": "prover limitation",
+      "reason": "The loader never compares the vault account's owner with the program id. This handler always writes a changed count to the account, and the runtime fails a transaction that changes data of an account the program does not own. The prover does not model that check, so the counterexample cannot happen on chain. The missing check is worth adding all the same.",
+      "pre_state": "vault_info.owner != program id",
+      "actors": "none: the runtime rejects the call"
+    },
+    "deposit_exact_requires_program_owned_vault": {
+      "kind": "prover limitation",
+      "reason": "The loader never compares the vault account's owner with the program id. This handler always writes a changed count to the account, and the runtime fails a transaction that changes data of an account the program does not own. The prover does not model that check, so the counterexample cannot happen on chain. The missing check is worth adding all the same.",
+      "pre_state": "vault_info.owner != program id",
+      "actors": "none: the runtime rejects the call"
+    },
+    "fee_deposit_requires_program_owned_vault": {
+      "kind": "prover limitation",
+      "reason": "The loader never compares the vault account's owner with the program id. This handler always writes a changed count to the account, and the runtime fails a transaction that changes data of an account the program does not own. The prover does not model that check, so the counterexample cannot happen on chain. The missing check is worth adding all the same.",
+      "pre_state": "vault_info.owner != program id",
+      "actors": "none: the runtime rejects the call"
+    },
+    "fee_deposit_exact_requires_program_owned_vault": {
+      "kind": "genuine issue",
+      "reason": "The loader never compares the vault account's owner with the program id. This handler writes nothing to the account, so the runtime does not catch it either. The loader derives no PDA, so a forged vault may name any asset account and any shares mint its author controls. The program signs only for PDAs of the forged account's own key, so no real vault's tokens or shares can be moved.",
+      "pre_state": "vault_info.owner != program id",
+      "actors": "the caller, who supplies the forged vault and only affects accounts the caller controls"
+    },
+    "redeem_requires_program_owned_vault": {
+      "kind": "genuine issue",
+      "reason": "The loader never compares the vault account's owner with the program id. The counterexample redeems 1 share, which changes the data and which the runtime rejects. By reading, a redemption of zero shares leaves the data unchanged and is not caught. The program signs only for PDAs of the forged account's own key, so no real vault's tokens or shares can be moved.",
+      "pre_state": "vault_info.owner != program id",
+      "actors": "the caller, who supplies the forged vault and only affects accounts the caller controls"
+    },
+    "slash_requires_program_owned_vault": {
+      "kind": "prover limitation",
+      "reason": "The loader never compares the vault account's owner with the program id. A slash of a positive amount changes the data, which the runtime rejects for an account the program does not own. A slash of zero still issues a transfer from the PDA of the forged account's key, and no token account can exist there: only the program could sign its creation. SPL Token rejects it. The prover models neither. The missing check is worth adding all the same.",
+      "pre_state": "vault_info.owner != program id",
+      "actors": "none: the runtime or SPL Token rejects the call"
+    },
+    "update_reward_requires_program_owned_vault": {
+      "kind": "genuine issue",
+      "reason": "The loader never compares the vault account's owner with the program id. An update with no reward writes nothing, so the runtime does not catch it. The program signs only for PDAs of the forged account's own key, so no real vault's tokens or shares can be moved.",
+      "pre_state": "vault_info.owner != program id",
+      "actors": "the caller, who supplies the forged vault and only affects accounts the caller controls"
+    },
+    "deposit_exact_books_what_it_moves": {
+      "kind": "genuine issue",
+      "reason": "process_deposit_exact transfers `effect.shares_to_user` tokens but books `effect.assets_to_vault` (deposit component, deposit_exact_credits_tokens_received).",
+      "pre_state": "Vault{shares: 5, assets: 9}; process_deposit_exact(12): assets +10, tokens +6.",
+      "actors": "any signer; no stored authority acts"
+    },
+    "deposit_exact_stays_backed": {
+      "kind": "genuine issue",
+      "reason": "The same wrong amount leaves the vault owing more than it holds.",
+      "pre_state": "Vault{assets: 6}, 9 tokens held; process_deposit_exact(12): assets 18, tokens 17.",
+      "actors": "any signer; no stored authority acts"
+    },
+    "deposit_exact_never_lowers_share_price": {
+      "kind": "genuine issue",
+      "reason": "The exact charge rounds down, so the recorded price falls (deposit component, deposit_exact_charges_full_share_value).",
+      "pre_state": "Vault{shares: 14, assets: 15}; process_deposit_exact(12): 25/26.",
+      "actors": "any signer; no stored authority acts"
+    },
+    "deposit_exact_never_dilutes_holders": {
+      "kind": "genuine issue",
+      "reason": "Two causes. The depositor pays one token per share whatever the price (the wrong transfer amount); and the charge the operation computes is itself rounded down. The counterexample shows the second: with 14 shares, 15 assets and amount 12 the right amount is also 11. The first is shown by deposit_exact_books_what_it_moves.",
+      "pre_state": "Vault{shares: 14, assets: 15}; process_deposit_exact(12): 11 shares for 11 tokens, worth 11.8.",
+      "actors": "any signer; no stored authority acts"
+    },
+    "fee_deposit_exact_books_what_it_moves": {
+      "kind": "genuine issue",
+      "reason": "process_deposit_with_fee_exact records neither shares nor assets (fee component).",
+      "pre_state": "Vault{shares: 5, assets: 14}; process_deposit_with_fee_exact(12): tokens +5, supply +2, record unchanged.",
+      "actors": "any signer; no stored authority acts"
+    },
+    "fee_deposit_exact_keeps_supply_equal_to_shares": {
+      "kind": "genuine issue",
+      "reason": "The same missing update, seen from the shares mint.",
+      "pre_state": "Vault{shares: 1}, supply 1; process_deposit_with_fee_exact(3747): supply 2, shares 1.",
+      "actors": "any signer; no stored authority acts"
+    },
+    "fee_deposit_exact_never_dilutes_holders": {
+      "kind": "genuine issue",
+      "reason": "The charge rounds down (deposit component, fee_deposit_exact_charges_full_share_value).",
+      "pre_state": "Vault{shares: 10, assets: 14}; process_deposit_with_fee_exact(12): 8 shares, worth 11.2, for 11 tokens.",
+      "actors": "any signer; no stored authority acts"
+    },
+    "deposit_refuses_vault_as_user": {
+      "kind": "prover limitation",
+      "reason": "The self-transfer check is commented out in process_deposit. On chain SPL Token requires the vault account's owner or delegate to sign, and that owner is a PDA that signs only outgoing transfers, so the call fails. The stand-in models no token account ownership. The program relies on that alone, where the other four handlers check.",
+      "pre_state": "process_deposit with user_assets_account == vault_assets_account",
+      "actors": "none: SPL Token rejects the call"
+    },
+    "fee_deposit_refuses_fee_account_as_user": {
+      "kind": "genuine issue",
+      "reason": "Neither handler compares the user's account with the fee account. The fee transfer is then to itself: the depositor pays no fee.",
+      "pre_state": "process_deposit_with_fee with user_assets_account == fee_token_account",
+      "actors": "the owner of the fee account, a trusted party, avoiding a fee it would receive"
+    },
+    "fee_deposit_exact_refuses_fee_account_as_user": {
+      "kind": "genuine issue",
+      "reason": "Neither handler compares the user's account with the fee account. The fee transfer is then to itself: the depositor pays no fee.",
+      "pre_state": "process_deposit_with_fee_exact with user_assets_account == fee_token_account",
+      "actors": "the owner of the fee account, a trusted party, avoiding a fee it would receive"
+    },
+    "slash_uses_recorded_vault_account": {
+      "kind": "genuine issue",
+      "reason": "SlashContext checks only that the account is the derived PDA, not that it is the one the vault records. The two agree in a correctly created vault; no instruction creates one or makes them agree.",
+      "pre_state": "Vault whose vault_assets_account differs from its PDA; process_slash lowers the record of one account and pays from the other.",
+      "actors": "whoever creates the vault, by recording an account that is not its PDA"
+    }
+  },
+  "settings": {
+    "loop_iter": 2,
+    "optimistic_loop": null
+  },
+  "last_full_job": {
+    "link": "https://prover.certora.com/output/60724/83f946a86da74cf8a0b9bc5cdcd89a73",
+    "verdicts": {
+      "deposit_books_what_it_moves": "VERIFIED",
+      "deposit_exact_books_what_it_moves": "VIOLATED",
+      "deposit_exact_keeps_configuration": "VERIFIED",
+      "deposit_exact_keeps_lamports_and_size": "VERIFIED",
+      "deposit_exact_keeps_supply_equal_to_shares": "VERIFIED",
+      "deposit_exact_never_dilutes_holders": "VIOLATED",
+      "deposit_exact_never_lowers_share_price": "VIOLATED",
+      "deposit_exact_refuses_vault_as_user": "VERIFIED",
+      "deposit_exact_requires_program_owned_vault": "VIOLATED",
+      "deposit_exact_stays_backed": "VIOLATED",
+      "deposit_exact_uses_recorded_mints_and_signer": "VERIFIED",
+      "deposit_exact_uses_recorded_vault_account": "VERIFIED",
+      "deposit_keeps_configuration": "VERIFIED",
+      "deposit_keeps_lamports_and_size": "VERIFIED",
+      "deposit_keeps_supply_equal_to_shares": "VERIFIED",
+      "deposit_never_dilutes_holders": "VERIFIED",
+      "deposit_never_lowers_share_price": "VERIFIED",
+      "deposit_refuses_vault_as_user": "VIOLATED",
+      "deposit_requires_program_owned_vault": "VIOLATED",
+      "deposit_stays_backed": "VERIFIED",
+      "deposit_uses_recorded_mints_and_signer": "VERIFIED",
+      "deposit_uses_recorded_vault_account": "VERIFIED",
+      "fee_deposit_books_what_it_moves": "VERIFIED",
+      "fee_deposit_exact_books_what_it_moves": "VIOLATED",
+      "fee_deposit_exact_keeps_configuration": "VERIFIED",
+      "fee_deposit_exact_keeps_lamports_and_size": "VERIFIED",
+      "fee_deposit_exact_keeps_supply_equal_to_shares": "VIOLATED",
+      "fee_deposit_exact_never_dilutes_holders": "VIOLATED",
+      "fee_deposit_exact_never_lowers_share_price": "VERIFIED",
+      "fee_deposit_exact_refuses_fee_account_as_user": "VIOLATED",
+      "fee_deposit_exact_refuses_vault_as_user": "VERIFIED",
+      "fee_deposit_exact_requires_program_owned_vault": "VIOLATED",
+      "fee_deposit_exact_stays_backed": "VERIFIED",
+      "fee_deposit_exact_uses_recorded_fee_account": "VERIFIED",
+      "fee_deposit_exact_uses_recorded_mints_and_signer": "VERIFIED",
+      "fee_deposit_exact_uses_recorded_vault_account": "VERIFIED",
+      "fee_deposit_keeps_configuration": "VERIFIED",
+      "fee_deposit_keeps_lamports_and_size": "VERIFIED",
+      "fee_deposit_keeps_supply_equal_to_shares": "VERIFIED",
+      "fee_deposit_never_dilutes_holders": "VERIFIED",
+      "fee_deposit_never_lowers_share_price": "VERIFIED",
+      "fee_deposit_refuses_fee_account_as_user": "VIOLATED",
+      "fee_deposit_refuses_vault_as_user": "VERIFIED",
+      "fee_deposit_requires_program_owned_vault": "VIOLATED",
+      "fee_deposit_stays_backed": "VERIFIED",
+      "fee_deposit_uses_recorded_fee_account": "VERIFIED",
+      "fee_deposit_uses_recorded_mints_and_signer": "VERIFIED",
+      "fee_deposit_uses_recorded_vault_account": "VERIFIED",
+      "redeem_books_what_it_moves": "VERIFIED",
+      "redeem_keeps_configuration": "VERIFIED",
+      "redeem_keeps_lamports_and_size": "VERIFIED",
+      "redeem_keeps_supply_equal_to_shares": "VERIFIED",
+      "redeem_never_lowers_share_price": "VERIFIED",
+      "redeem_refuses_vault_as_user": "VERIFIED",
+      "redeem_requires_program_owned_vault": "VIOLATED",
+      "redeem_stays_backed": "VERIFIED",
+      "redeem_uses_recorded_mints_and_signer": "VERIFIED",
+      "redeem_uses_recorded_vault_account": "VERIFIED",
+      "slash_books_what_it_moves": "VERIFIED",
+      "slash_keeps_configuration": "VERIFIED",
+      "slash_keeps_lamports_and_size": "VERIFIED",
+      "slash_keeps_supply_equal_to_shares": "VERIFIED",
+      "slash_requires_program_owned_vault": "VIOLATED",
+      "slash_stays_backed": "VERIFIED",
+      "slash_uses_recorded_vault_account": "VIOLATED",
+      "slash_uses_token_program_and_signer": "VERIFIED",
+      "update_reward_keeps_configuration": "VERIFIED",
+      "update_reward_keeps_lamports_and_size": "VERIFIED",
+      "update_reward_keeps_supply_equal_to_shares": "VERIFIED",
+      "update_reward_never_lowers_share_price": "VERIFIED",
+      "update_reward_requires_program_owned_vault": "VIOLATED",
+      "update_reward_stays_backed": "VERIFIED",
+      "update_reward_uses_recorded_vault_account": "VERIFIED"
+    }
+  }
+}

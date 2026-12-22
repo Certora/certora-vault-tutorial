@@ -1,0 +1,74 @@
+{
+  "property_rules": {
+    "holder_can_always_redeem_pro_rata": [
+      "redeem_within_shares_never_errs",
+      "redeem_beyond_shares_errs",
+      "redeem_of_whole_supply_possible",
+      "redeem_pays_pro_rata_rounded_down"
+    ],
+    "redeem_requires_shares_owner_or_delegate": [
+      "redeem_requires_authority_signature"
+    ],
+    "split_redemption_no_gain": [
+      "redeem_split_never_gains"
+    ],
+    "full_redemption_leaves_no_residue": [
+      "redeem_of_last_shares_empties_vault"
+    ],
+    "redeem_shares_exact_effects": [
+      "redeem_burns_shares_redeemed",
+      "redeem_debits_tokens_paid",
+      "redeem_pays_pro_rata_rounded_down"
+    ],
+    "redeem_never_exceeds_pro_rata": [
+      "redeem_keeps_price_of_remaining_shares",
+      "redeem_pays_pro_rata_rounded_down"
+    ],
+    "redeem_rejects_amount_above_supply_or_balance": [
+      "redeem_refuses_more_than_recorded_or_owned"
+    ],
+    "redeem_vault_info_writable": {
+      "skipped": "The program does not check that the vault is writable, and the runtime is what enforces it: a transaction that changes a read-only account fails as a whole. The prover does not model that check, so a rule would only show a violation the runtime excludes."
+    },
+    "redeem_payout_at_least_amount_when_solvent": [
+      "redeem_pays_at_least_one_asset_per_share"
+    ],
+    "redeem_zero_supply_fails_cleanly": [
+      "redeem_without_shares_never_succeeds",
+      "redeem_of_zero_pays_nothing"
+    ]
+  },
+  "partial": {
+    "holder_can_always_redeem_pro_rata": "\"Never returns an error\" is about the program's own checks and arithmetic, with the right accounts, an amount above zero and a sufficient vault balance; a panic would be pruned, and the success probe crosses the stand-ins. It does not follow a sequence of instructions: after process_deposit_with_fee_exact more shares exist than the vault records, and the excess cannot be redeemed (fee component).",
+    "redeem_requires_shares_owner_or_delegate": "The program checks the signature. That the signer owns the shares account, or is its delegate, is checked by SPL Token's burn, which the stand-in does not model.",
+    "full_redemption_leaves_no_residue": "One redemption of the whole recorded supply, not a sequence of partial ones. That the payout is within the vault's balance is assumed by the transfer stand-in, not shown, and it is false in states the program reaches: process_deposit_exact leaves a vault recording more than it holds (protocol, deposit_exact_stays_backed, VIOLATED). After process_deposit_with_fee_exact the shares in existence exceed the recorded ones, and the excess cannot be redeemed (protocol, fee_deposit_exact_keeps_supply_equal_to_shares, VIOLATED).",
+    "split_redemption_no_gain": "Assumes the two amounts add up within 64 bits and shares > 0; compared with the quote for the sum, which redeem_pays_pro_rata_rounded_down shows the handler pays.",
+    "redeem_shares_exact_effects": "That no other vault field changes is checked in the protocol component (redeem_keeps_configuration). That no other token account changes is not asserted.",
+    "redeem_rejects_amount_above_supply_or_balance": "The bound by the user's balance is SPL Token's: the stand-in drops a burn above the balance, so that half holds by construction. The bound by Vault.shares is the program's. That a failed call changes nothing is the runtime's rollback.",
+    "redeem_zero_supply_fails_cleanly": "That it returns an error rather than panicking is not distinguished: a panic would be pruned."
+  },
+  "expected_failures": {},
+  "settings": {
+    "loop_iter": 2,
+    "optimistic_loop": null
+  },
+  "last_full_job": {
+    "link": "https://prover.certora.com/output/60724/75932168bfb84455b59fb96ec795605b",
+    "verdicts": {
+      "redeem_beyond_shares_errs": "VERIFIED",
+      "redeem_burns_shares_redeemed": "VERIFIED",
+      "redeem_debits_tokens_paid": "VERIFIED",
+      "redeem_keeps_price_of_remaining_shares": "VERIFIED",
+      "redeem_of_last_shares_empties_vault": "VERIFIED",
+      "redeem_of_whole_supply_possible": "VERIFIED",
+      "redeem_of_zero_pays_nothing": "VERIFIED",
+      "redeem_pays_at_least_one_asset_per_share": "VERIFIED",
+      "redeem_pays_pro_rata_rounded_down": "VERIFIED",
+      "redeem_refuses_more_than_recorded_or_owned": "VERIFIED",
+      "redeem_requires_authority_signature": "VERIFIED",
+      "redeem_split_never_gains": "VERIFIED",
+      "redeem_within_shares_never_errs": "VERIFIED",
+      "redeem_without_shares_never_succeeds": "VERIFIED"
+    }
+  }
+}

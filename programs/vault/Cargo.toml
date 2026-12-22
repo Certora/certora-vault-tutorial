@@ -7,6 +7,14 @@ license = "MIT"
 publish = false
 
 
+[package.metadata.certora] # added by AutoProver
+# "Cargo.toml" is included: `.certora_sources` is what the report and the
+# counterexample analyzer read, and a source tree with no manifest cannot be
+# rebuilt.
+sources = ["Cargo.toml", "src/**/*.rs"]
+solana_inlining = ["src/certora/envs/cvlr_inlining.txt"]
+solana_summaries = ["src/certora/envs/cvlr_summaries.txt"]
+
 [lib]
 crate-type = ["cdylib", "lib"]
 name = "certora_vault"
@@ -15,6 +23,13 @@ name = "certora_vault"
 default = []
 no-entrypoint = []
 cpi = ["no-entrypoint"]
+certora = ["no-entrypoint", "dep:cvlr", "dep:cvlr-solana", "dep:cvlr-solana-stake", "dep:cvlr-spl-token"] # added by AutoProver
+certora_unit_invariant_rules = [] # added by AutoProver
+certora_unit_deposit = [] # added by AutoProver
+certora_unit_fee = [] # added by AutoProver
+certora_unit_redeem = [] # added by AutoProver
+certora_unit_reward_slash = [] # added by AutoProver
+certora_unit_protocol = [] # added by AutoProver
 
 [dependencies]
 solana-program.workspace = true
@@ -22,4 +37,8 @@ spl-pod.workspace = true
 spl-token.workspace = true
 bytemuck.workspace = true
 num_enum.workspace = true
+cvlr = {workspace = true, optional = true} # added by AutoProver
+cvlr-solana = {workspace = true, optional = true} # added by AutoProver
+cvlr-solana-stake = {workspace = true, optional = true} # added by AutoProver
+cvlr-spl-token = {workspace = true, optional = true} # added by AutoProver
 
