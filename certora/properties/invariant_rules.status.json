@@ -1,0 +1,24 @@
+{
+ "property_rules": {
+  "solvency_shares_le_assets": [
+   "solvent_base_new",
+   "solvent_deposit",
+   "solvent_deposit_exact",
+   "solvent_deposit_with_fee",
+   "solvent_deposit_with_fee_exact",
+   "solvent_redeem_shares",
+   "solvent_update_reward",
+   "solvent_slash"
+  ]
+ },
+ "partial": {
+  "solvency_shares_le_assets": "collect_fee is not compiled."
+ },
+ "expected_failures": {},
+ "settings": {
+  "loop_iter": 2,
+  "optimistic_loop": null
+ },
+ "last_full_job": null,
+ "note": "NOT PROVED: no prover job has run. The Solana platform tools could not be downloaded in this session."
+}

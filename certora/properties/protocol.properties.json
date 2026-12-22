@@ -1,0 +1,146 @@
+[
+ {
+  "title": "vault_books_match_spl_balances_and_supply",
+  "sort": "invariant",
+  "description": "After every instruction that writes a Vault (deposit, deposit_exact, deposit_with_fee, deposit_with_fee_exact, redeem_shares, update_reward, slash, collect_fee), two things hold. First, vault.shares equals the supply of vault.shares_mint. Second, the token amount of the account collect_fee pays from is at least vault.assets + vault.fee_amount; if fees are held in fee_token_account, that account also holds at least vault.fee_amount. Every deposit raises vault.assets by exactly what the SPL transfer moved into vault_assets_account, and vault.shares by exactly what was minted to user_shares_account. (Involves: Deposits & share minting, Fee-bearing deposits, Redemption, Reward & slashing, Fee collection, SPL Token Program.)",
+  "handlers": [
+   "process_deposit",
+   "process_deposit_exact",
+   "process_deposit_with_fee",
+   "process_deposit_with_fee_exact",
+   "process_redeem_shares",
+   "process_update_reward",
+   "process_slash"
+  ],
+  "source": "property_generator",
+  "rank": 27
+ },
+ {
+  "title": "share_price_non_decreasing_except_slash",
+  "sort": "invariant",
+  "description": "For every instruction other than slash (deposit, deposit_exact, deposit_with_fee, deposit_with_fee_exact, redeem_shares, update_reward, collect_fee), assets_pre * shares_post <= assets_post * shares_pre, computed without overflow and measured on the true assets added and the true shares minted. For the exact deposit variants, this requires the assets taken for shares_to_user to be at least shares_to_user * assets / shares in exact arithmetic, so rounding favours existing holders. (Involves: Deposits & share minting, Fee-bearing deposits, Redemption, Reward & slashing, Fee collection.)",
+  "handlers": [
+   "process_deposit",
+   "process_deposit_exact",
+   "process_deposit_with_fee",
+   "process_deposit_with_fee_exact",
+   "process_redeem_shares",
+   "process_update_reward",
+   "process_slash"
+  ],
+  "source": "property_generator",
+  "rank": 28
+ },
+ {
+  "title": "vault_isolation_between_vaults",
+  "sort": "safety_property",
+  "description": "An instruction on vault V changes only V's Vault data, V's PDA assets account and shares mint, V's fee_token_account and the caller's own token accounts. It never changes another Vault or another vault's token accounts. (Involves: Deposits & share minting, Fee-bearing deposits, Redemption, Reward & slashing, Fee collection.)",
+  "handlers": [
+   "process_deposit",
+   "process_deposit_exact",
+   "process_deposit_with_fee",
+   "process_deposit_with_fee_exact",
+   "process_redeem_shares",
+   "process_update_reward",
+   "process_slash"
+  ],
+  "source": "property_generator",
+  "rank": 30
+ },
+ {
+  "title": "config_fields_immutable",
+  "sort": "invariant",
+  "description": "After initialisation, no instruction changes vault.admin, slash_admin, shares_mint, assets_mint, vault_shares_mint_bump, vault_assets_account, vault_assets_account_bump, fee_bps or fee_token_account. (Involves: Deposits & share minting, Fee-bearing deposits, Redemption, Reward & slashing, Fee collection.)",
+  "handlers": [
+   "process_deposit",
+   "process_deposit_exact",
+   "process_deposit_with_fee",
+   "process_deposit_with_fee_exact",
+   "process_redeem_shares",
+   "process_update_reward",
+   "process_slash"
+  ],
+  "source": "property_generator",
+  "rank": 33
+ },
+ {
+  "title": "deposits_never_mint_zero_shares",
+  "sort": "safety_property",
+  "description": "deposit, deposit_exact, deposit_with_fee and deposit_with_fee_exact fail when amount == 0, when the computed shares_to_user == 0, or when the assets taken == 0. A successful deposit never moves user assets without minting at least one share, and never succeeds as a silent no-op. (Involves: Deposits & share minting, Fee-bearing deposits.)",
+  "handlers": [
+   "process_deposit",
+   "process_deposit_exact",
+   "process_deposit_with_fee",
+   "process_deposit_with_fee_exact",
+   "process_redeem_shares",
+   "process_update_reward",
+   "process_slash"
+  ],
+  "source": "property_generator",
+  "rank": 38
+ },
+ {
+  "title": "vault_info_is_genuine_program_owned_vault",
+  "sort": "safety_property",
+  "description": "Every instruction that reads the Vault (deposit, deposit_exact, deposit_with_fee, deposit_with_fee_exact, redeem_shares, update_reward, slash, collect_fee) fails unless vault_info meets all of these: it is owned by the certora_vault program id; it is writable where the instruction writes it; it carries the Vault type marker and is initialised; and it has at least size_of::<Vault>() bytes. A forged account with chosen admin, slash_admin, fee_amount, fee_bps, ratio, shares_mint, vault_assets_account or fee_token_account can never be used to price shares, avoid fees, read balances, or make the vault PDA sign. This includes deposit_with_fee_exact, which does not write vault_info. (Involves: Deposits & share minting, Fee-bearing deposits, Redemption, Reward & slashing, Fee collection.)",
+  "handlers": [
+   "process_deposit",
+   "process_deposit_exact",
+   "process_deposit_with_fee",
+   "process_deposit_with_fee_exact",
+   "process_redeem_shares",
+   "process_update_reward",
+   "process_slash"
+  ],
+  "source": "property_generator",
+  "rank": 39
+ },
+ {
+  "title": "deposit_strictly_increases_both_totals",
+  "sort": "safety_property",
+  "description": "Every successful deposit, deposit_exact, deposit_with_fee and deposit_with_fee_exact strictly increases both vault.assets and vault.shares. No deposit raises one total while leaving the other unchanged or lower. (Involves: Deposits & share minting, Fee-bearing deposits.)",
+  "handlers": [
+   "process_deposit",
+   "process_deposit_exact",
+   "process_deposit_with_fee",
+   "process_deposit_with_fee_exact",
+   "process_redeem_shares",
+   "process_update_reward",
+   "process_slash"
+  ],
+  "source": "property_generator",
+  "rank": 43
+ },
+ {
+  "title": "vault_account_binding_consistent_across_instructions",
+  "sort": "safety_property",
+  "description": "Every instruction that uses vault_assets_account, shares_mint or assets_mint (deposit_with_fee, deposit_with_fee_exact, redeem_shares, slash, collect_fee, as well as deposit) validates them with the strictest checks. The key equals the Vault field; the key equals the PDA re-derived from vault_info.key and the stored bump; and assets_mint == vault.assets_mint. The vault assets account must also be an SPL token account of vault.assets_mint owned by the vault PDA. slash in particular must check both the recorded key and the PDA, as well as assets_mint == vault.assets_mint. (Involves: Deposits & share minting, Fee-bearing deposits, Redemption, Reward & slashing, Fee collection, SPL Token Program.)",
+  "handlers": [
+   "process_deposit",
+   "process_deposit_exact",
+   "process_deposit_with_fee",
+   "process_deposit_with_fee_exact",
+   "process_redeem_shares",
+   "process_update_reward",
+   "process_slash"
+  ],
+  "source": "property_generator",
+  "rank": 53
+ },
+ {
+  "title": "deposit_write_set",
+  "sort": "safety_property",
+  "description": "deposit and deposit_exact change only vault.shares and vault.assets of the given vault. They never change admin, slash_admin, the mints, the bumps, fee_bps, fee_amount or fee_token_account, and they change no other user's token or share balances.",
+  "handlers": [
+   "process_deposit",
+   "process_deposit_exact",
+   "process_deposit_with_fee",
+   "process_deposit_with_fee_exact",
+   "process_redeem_shares",
+   "process_update_reward",
+   "process_slash"
+  ],
+  "source": "property_generator",
+  "rank": 61
+ }
+]

@@ -1,0 +1,5 @@
+{"moves":[
+{"file":"Cargo.toml","change":"cvlr 0.4.1 -> 0.6.4, cvlr-solana 0.4.4 -> 0.4.7","reason":"certora-cvlr setup supports only these CVLR releases; approved by the user"},
+{"file":"Cargo.lock","change":"cvlr and all cvlr-* sub-crates to 0.6.4; cvlr-solana to 0.4.7","reason":"one CVLR core in the graph"},
+{"file":"programs/vault/src/certora/specs/fees/props.rs","change":"line 35: 0u64.into() -> NativeInt::from(0u64)","reason":"ambiguous type under cvlr-mathint 0.6.4; same value"}],
+"lock_before":"certora/logs/Cargo.lock.before-move","solana_lines_moved":[]}

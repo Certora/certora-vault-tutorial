@@ -32,7 +32,7 @@ impl CvlrProp for FeeAssessedProp {
         let fee_bps = self.fee_bps;
         cvlr::clog!(tokens_amount, fee_bps, effect);
         cvlr_assert_le!(effect.assets_to_fee, tokens_amount);
-        if fee_bps > 0u64.into() {
+        if fee_bps > NativeInt::from(0u64) {
             cvlr_assert_gt!(effect.assets_to_fee, 0);
         }
     }

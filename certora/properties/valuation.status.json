@@ -1,0 +1,60 @@
+{
+ "property_rules": {
+  "donation_does_not_change_redeem_payout": [
+   "redeem_payout_pro_rata",
+   "update_reward_records_balance"
+  ],
+  "slash_rejects_vault_assets_as_destination": [
+   "slash_rejects_vault_destination"
+  ],
+  "reward_share_independent_of_sync_timing": [
+   "deposit_before_sync_earns_nothing"
+  ],
+  "slash_loss_independent_of_redeem_ordering": {
+   "skipped": "compares two orderings that differ by design; the slash is applied once and later redeemers bear it; reported as a design note"
+  },
+  "update_reward_idempotent": [
+   "update_reward_idempotent"
+  ],
+  "update_reward_reads_genuine_current_balance": [
+   "update_reward_records_balance"
+  ],
+  "slash_only_by_recorded_slash_admin": [
+   "slash_only_by_slash_admin"
+  ],
+  "slash_tokens_out_equal_assets_deducted": [
+   "slash_moves_exact_amount"
+  ],
+  "slash_exact_vault_accounting": [
+   "slash_moves_exact_amount",
+   "config_frame_slash"
+  ],
+  "update_reward_write_set": [
+   "update_reward_records_balance",
+   "config_frame_update_reward"
+  ],
+  "update_reward_permissionless_liveness": [
+   "update_reward_never_errs_when_backed"
+  ],
+  "slash_succeeds_within_solvency_margin": [
+   "slash_never_errs_within_margin"
+  ],
+  "slash_zero_amount_noop": {
+   "skipped": "same claim as slash_moves_exact_amount with amount 0"
+  }
+ },
+ "partial": {
+  "donation_does_not_change_redeem_payout": "By construction: the payout reads only the vault's recorded totals; no two-run rule.",
+  "update_reward_reads_genuine_current_balance": "The PDA, mint and token program of the account are not checked.",
+  "slash_tokens_out_equal_assets_deducted": "Assumes the destination is not the vault account; that case is slash_rejects_vault_destination.",
+  "update_reward_permissionless_liveness": "Never returns Err; panicking inputs are pruned.",
+  "slash_succeeds_within_solvency_margin": "Never returns Err; the token transfer is not covered."
+ },
+ "expected_failures": {},
+ "settings": {
+  "loop_iter": 2,
+  "optimistic_loop": null
+ },
+ "last_full_job": null,
+ "note": "NOT PROVED: no prover job has run. The Solana platform tools could not be downloaded in this session."
+}

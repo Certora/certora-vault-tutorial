@@ -1,0 +1,67 @@
+{
+ "property_rules": {
+  "exact_fee_deposit_records_assets_and_shares": [
+   "fee_exact_deposit_records_effect",
+   "fee_deposit_records_effect"
+  ],
+  "fees_never_land_in_vault_assets_account_unrecorded": [
+   "fee_deposit_fee_account_not_vault",
+   "fee_exact_fee_account_not_vault"
+  ],
+  "fee_rounds_in_vault_favour_and_resists_splitting": [
+   "fee_deposit_fee_rounds_up",
+   "fee_exact_fee_rounds_up"
+  ],
+  "fee_deposit_value_conservation": [
+   "fee_deposit_conserves_value",
+   "fee_deposit_debit_bounded"
+  ],
+  "fee_deposit_self_transfer_rejected": [
+   "fee_deposit_rejects_vault_source",
+   "fee_exact_rejects_vault_source",
+   "fee_deposit_rejects_fee_source",
+   "fee_exact_rejects_fee_source"
+  ],
+  "user_debit_bounded_by_amount_argument": [
+   "fee_deposit_debit_bounded",
+   "fee_exact_debit_bounded"
+  ],
+  "invalid_fee_bps_does_not_block_exits": {
+   "skipped": "liveness of exits does not read fee_bps; the 100% case is a panic under the certora guards"
+  },
+  "fee_computation_never_reverts": [
+   "fee_computation_ok"
+  ],
+  "exact_fee_variant_charges_same_rate": [
+   "fee_exact_same_rate"
+  ],
+  "exact_fee_charge_bounded": [
+   "fee_exact_debit_bounded"
+  ],
+  "fee_account_bound_to_vault": [
+   "fee_deposit_binds_accounts",
+   "fee_exact_binds_accounts"
+  ],
+  "fee_free_deposit_independent_of_fee_account": {
+   "skipped": "depends on the token program's treatment of zero transfers to an invalid account"
+  },
+  "fee_bps_above_max_rejected": [
+   "fee_deposit_rejects_invalid_bps",
+   "fee_exact_rejects_invalid_bps"
+  ]
+ },
+ "partial": {
+  "fee_rounds_in_vault_favour_and_resists_splitting": "Splitting is not run as a sequence; it follows from the per-deposit lower bound.",
+  "fee_deposit_value_conservation": "Token movements use cvlr-solana's token model. Share mint movements and the frame over unrelated token accounts are not asserted here.",
+  "user_debit_bounded_by_amount_argument": "Plain deposits are covered by deposit_share_formula and deposit_exact_agrees_with_deposit.",
+  "exact_fee_charge_bounded": "The lower bound against share value and the token movements are not checked.",
+  "fee_account_bound_to_vault": "The mint of the fee token account is not checked."
+ },
+ "expected_failures": {},
+ "settings": {
+  "loop_iter": 2,
+  "optimistic_loop": null
+ },
+ "last_full_job": null,
+ "note": "NOT PROVED: no prover job has run. The Solana platform tools could not be downloaded in this session."
+}

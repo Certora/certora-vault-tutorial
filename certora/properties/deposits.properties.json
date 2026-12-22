@@ -1,0 +1,134 @@
+[
+ {
+  "title": "fee_bearing_vault_cannot_be_deposited_fee_free",
+  "sort": "attack_vector",
+  "description": "When vault.fee_bps > 0, deposit and deposit_exact either fail, or charge the same fee and credit it the same way as deposit_with_fee and deposit_with_fee_exact would for the same amount. A depositor can never obtain shares for the full amount without paying the configured fee. (Involves: Deposits & share minting, Fee-bearing deposits, Fee collection.) Design question: the code documents this behaviour as intended (programs/vault/src/operations/vault_operations.rs:15 \"//require!(fee.is_zero(), crate::errors::VaultError::GuardFail);\"). A violation confirms the documented design; whether that design is acceptable is a question for the team.",
+  "handlers": [
+   "process_deposit",
+   "process_deposit_exact"
+  ],
+  "source": "property_generator",
+  "rank": 2
+ },
+ {
+  "title": "deposit_slippage_bounded",
+  "sort": "attack_vector",
+  "description": "An attacker front-runs a victim's deposit, deposit_exact, deposit_with_fee or deposit_with_fee_exact with a 1-atom deposit, a donation and update_reward. The victim's shortfall (net amount paid minus the redeemable value of the shares received) must stay bounded. Otherwise the instruction must take a user-stated minimum number of shares and fail below it. (Involves: Deposits & share minting, Fee-bearing deposits, Reward & slashing, Redemption.)",
+  "handlers": [
+   "process_deposit",
+   "process_deposit_exact"
+  ],
+  "source": "property_generator",
+  "rank": 3
+ },
+ {
+  "title": "donation_plus_sync_no_gain_over_depositor",
+  "sort": "attack_vector",
+  "description": "No sequence of a donation to vault_assets_account, update_reward and a victim's deposit lets the donor gain more than it donated at the depositor's expense. For deposit_exact the bound is within 1 atom. (Involves: Deposits & share minting, Reward & slashing.)",
+  "handlers": [
+   "process_deposit",
+   "process_deposit_exact"
+  ],
+  "source": "property_generator",
+  "rank": 4
+ },
+ {
+  "title": "deposit_redeem_roundtrip_no_profit",
+  "sort": "safety_property",
+  "description": "From any solvent Vault state, take any deposit variant of x assets followed immediately by redeem_shares of exactly the shares it minted. The round trip returns no more than the assets the deposit took from the user. For deposit_exact, the depositor's loss (assets taken minus the redeemable value of the shares at the post-deposit state) is at most 1 atom. This holds even when an attacker first inflated the ratio with a donation and update_reward, and any attacker profit from such a sequence is also bounded by 1 atom. (Involves: Deposits & share minting, Fee-bearing deposits, Redemption, Reward & slashing.)",
+  "handlers": [
+   "process_deposit",
+   "process_deposit_exact"
+  ],
+  "source": "property_generator",
+  "rank": 12
+ },
+ {
+  "title": "plain_deposit_rejects_vault_assets_as_source",
+  "sort": "attack_vector",
+  "description": "deposit fails whenever user_assets_account == vault_assets_account, as deposit_exact does. Otherwise vault.assets and vault.shares could grow while the vault_assets_account balance stays unchanged, minting shares backed by other holders' assets. (Involves: Deposits & share minting, SPL Token Program.)",
+  "handlers": [
+   "process_deposit",
+   "process_deposit_exact"
+  ],
+  "source": "property_generator",
+  "rank": 16
+ },
+ {
+  "title": "deposits_live_when_shares_zero_assets_positive",
+  "sort": "safety_property",
+  "description": "From every reachable state, including vault.shares == 0 with vault.assets > 0 (reached through update_reward after a donation into an empty vault, or through residue after the last redemption), a deposit of a sufficiently large amount through deposit, deposit_exact, deposit_with_fee or deposit_with_fee_exact succeeds and mints a positive number of shares. (Involves: Deposits & share minting, Fee-bearing deposits, Reward & slashing, Redemption.)",
+  "handlers": [
+   "process_deposit",
+   "process_deposit_exact"
+  ],
+  "source": "property_generator",
+  "rank": 18
+ },
+ {
+  "title": "exact_deposit_charges_at_least_pro_rata",
+  "sort": "safety_property",
+  "description": "deposit_exact(amount) mints s = floor(amount*S/A) shares (s = amount when S == A). The assets it takes are at most amount, and at least s*A/S rounded up, the pro-rata value of s. Only the assets actually taken are transferred from user_assets_account and added to vault.assets. Taking floor(s*A/S) when A/S is not an integer, which lets repeated exact deposits and redemptions extract value, is a violation. (Involves: Deposits & share minting, Redemption, SPL Token Program.)",
+  "handlers": [
+   "process_deposit",
+   "process_deposit_exact"
+  ],
+  "source": "property_generator",
+  "rank": 36
+ },
+ {
+  "title": "plain_deposit_share_formula",
+  "sort": "safety_property",
+  "description": "deposit(amount) mints exactly floor(amount * shares / assets) shares (amount when shares == assets) and moves exactly amount asset tokens from user_assets_account to vault_assets_account. Otherwise it fails. (Involves: Deposits & share minting, SPL Token Program.)",
+  "handlers": [
+   "process_deposit",
+   "process_deposit_exact"
+  ],
+  "source": "property_generator",
+  "rank": 37
+ },
+ {
+  "title": "deposit_accounts_bound_to_vault",
+  "sort": "safety_property",
+  "description": "deposit and deposit_exact succeed only if all of these hold: assets_mint.key == vault.assets_mint; shares_mint.key == vault.shares_mint == PDA([\"shares_mint\", vault_info.key, bump]); vault_assets_account.key == vault.vault_assets_account == PDA([\"assets\", vault_info.key, bump]); and assets_mint != shares_mint. A transfer of tokens of another mint can never credit vault.assets. (Involves: Deposits & share minting, SPL Token Program.)",
+  "handlers": [
+   "process_deposit",
+   "process_deposit_exact"
+  ],
+  "source": "property_generator",
+  "rank": 40
+ },
+ {
+  "title": "deposit_debits_only_signer_controlled_source",
+  "sort": "safety_property",
+  "description": "deposit, deposit_exact, deposit_with_fee and deposit_with_fee_exact fail unless authority signed. They debit only user_assets_account, and only if authority is its owner or a delegate within allowance. No other user's token or share accounts change. (Involves: Deposits & share minting, Fee-bearing deposits, SPL Token Program.)",
+  "handlers": [
+   "process_deposit",
+   "process_deposit_exact"
+  ],
+  "source": "property_generator",
+  "rank": 41
+ },
+ {
+  "title": "deposit_arithmetic_overflow_fails",
+  "sort": "safety_property",
+  "description": "All four deposit variants fail with an error, rather than wrapping or panicking, when vault.shares + shares_to_user or vault.assets + assets added would exceed u64::MAX, when an intermediate mul_div does not fit, or on division by zero (vault.assets == 0 while vault.shares > 0). A failed deposit leaves the Vault unchanged. (Involves: Deposits & share minting, Fee-bearing deposits.)",
+  "handlers": [
+   "process_deposit",
+   "process_deposit_exact"
+  ],
+  "source": "property_generator",
+  "rank": 42
+ },
+ {
+  "title": "deposit_paths_agree",
+  "sort": "safety_property",
+  "description": "When vault.shares == vault.assets, deposit and deposit_exact mint the same shares and take the same assets. In every state, deposit_exact mints the same shares as deposit and takes no more assets. With fee_bps == 0, deposit_with_fee(amount) succeeds exactly when deposit(amount) does and produces the same Vault, user, vault-account and share changes, and deposit_with_fee_exact matches deposit_exact in the same way; neither transfers anything to vault_fee_account. All variants apply the same account checks, including SelfTransfer. (Involves: Deposits & share minting, Fee-bearing deposits.)",
+  "handlers": [
+   "process_deposit",
+   "process_deposit_exact"
+  ],
+  "source": "property_generator",
+  "rank": 73
+ }
+]

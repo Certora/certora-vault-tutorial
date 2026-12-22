@@ -1,0 +1,122 @@
+[
+ {
+  "title": "redeem_payout_slippage_bound_around_slash",
+  "sort": "attack_vector",
+  "description": "A redeem_shares that lands right after a slash never pays less than a user-stated minimum of assets out. (Involves: Redemption, Reward & slashing.)",
+  "handlers": [
+   "process_redeem_shares"
+  ],
+  "source": "property_generator",
+  "rank": 7
+ },
+ {
+  "title": "redeem_split_no_gain",
+  "sort": "safety_property",
+  "description": "From any solvent state, redeem_shares(a) followed by redeem_shares(b) pays out at most what a single redeem_shares(a+b) pays from the same state.",
+  "handlers": [
+   "process_redeem_shares"
+  ],
+  "source": "property_generator",
+  "rank": 13
+ },
+ {
+  "title": "redeem_rejects_duplicate_account_roles",
+  "sort": "attack_vector",
+  "description": "redeem_shares fails if user_shares_account equals user_assets_account, vault_assets_account, shares_mint or assets_mint. A success always burns from a genuine shares-mint token account and credits a genuine assets-mint account. (Involves: Redemption, SPL Token Program.)",
+  "handlers": [
+   "process_redeem_shares"
+  ],
+  "source": "property_generator",
+  "rank": 17
+ },
+ {
+  "title": "share_conversion_matches_definition",
+  "sort": "safety_property",
+  "description": "convert_assets_to_shares and convert_shares_to_assets equal floor(x*num/den) on every input. The 1:1 shortcut taken when shares == assets > 0 gives the same value as the general formula. With shares == assets == 0, redeem_shares(amount > 0) fails and pays nothing. With assets == 0 and shares > 0, deposits return an error rather than panicking. No branch boundary lets a redemption pay more than the pro-rata formula. (Involves: Deposits & share minting, Redemption.)",
+  "handlers": [
+   "process_redeem_shares"
+  ],
+  "source": "property_generator",
+  "rank": 44
+ },
+ {
+  "title": "redeem_burns_exact_amount",
+  "sort": "safety_property",
+  "description": "When redeem_shares(amount) succeeds, vault.shares, the user_shares_account balance and the shares_mint supply each decrease by exactly amount. It fails if amount > vault.shares or amount exceeds the user's share balance. (Involves: Redemption, SPL Token Program.)",
+  "handlers": [
+   "process_redeem_shares"
+  ],
+  "source": "property_generator",
+  "rank": 48
+ },
+ {
+  "title": "redeem_payout_floor_proportional",
+  "sort": "safety_property",
+  "description": "When redeem_shares(amount) succeeds, assets_to_user <= amount * assets_pre / shares_pre, rounded down. user_assets_account receives exactly assets_to_user, and vault.assets decreases by exactly that amount. (Involves: Redemption, SPL Token Program.)",
+  "handlers": [
+   "process_redeem_shares"
+  ],
+  "source": "property_generator",
+  "rank": 49
+ },
+ {
+  "title": "redeem_requires_shares_owner_authority",
+  "sort": "safety_property",
+  "description": "redeem_shares succeeds only if authority signed and is the owner of user_shares_account, or its delegate with an allowance of at least amount. The burn passes authority, never the vault PDA seeds, as the burn authority. An attacker passing another user's user_shares_account together with their own user_assets_account must fail. (Involves: Redemption, Depositor (user), SPL Token Program.)",
+  "handlers": [
+   "process_redeem_shares"
+  ],
+  "source": "property_generator",
+  "rank": 51
+ },
+ {
+  "title": "redeem_rejects_self_transfer",
+  "sort": "safety_property",
+  "description": "redeem_shares fails when user_assets_account == vault_assets_account, before any Vault state is modified.",
+  "handlers": [
+   "process_redeem_shares"
+  ],
+  "source": "property_generator",
+  "rank": 52
+ },
+ {
+  "title": "redeem_payout_in_vault_assets_mint",
+  "sort": "safety_property",
+  "description": "The asset transfer in redeem_shares moves tokens of vault.assets_mint out of vault.vault_assets_account, which is owned by the vault PDA. The redeemer always receives the vault's asset class. (Involves: Redemption, SPL Token Program.)",
+  "handlers": [
+   "process_redeem_shares"
+  ],
+  "source": "property_generator",
+  "rank": 54
+ },
+ {
+  "title": "redeem_liveness_for_holders",
+  "sort": "safety_property",
+  "description": "For a solvent vault and 0 < amount <= the user's share balance, redeem_shares never fails through overflow, division by zero or the solvency post-check. A full redemption of all outstanding shares pays exactly vault.assets.",
+  "handlers": [
+   "process_redeem_shares"
+  ],
+  "source": "property_generator",
+  "rank": 66
+ },
+ {
+  "title": "redeem_zero_and_dust_safe",
+  "sort": "safety_property",
+  "description": "redeem_shares(0) either fails or changes nothing. A redemption of amount > 0 that pays 0 assets lowers only the redeemer's position and never lowers the ratio for others.",
+  "handlers": [
+   "process_redeem_shares"
+  ],
+  "source": "property_generator",
+  "rank": 80
+ },
+ {
+  "title": "redeem_payout_monotone",
+  "sort": "safety_property",
+  "description": "For a fixed state with shares <= assets, assets_to_user is non-decreasing in amount and never exceeds vault.assets for amount <= vault.shares. Redeeming exactly vault.shares pays exactly vault.assets.",
+  "handlers": [
+   "process_redeem_shares"
+  ],
+  "source": "property_generator",
+  "rank": 81
+ }
+]

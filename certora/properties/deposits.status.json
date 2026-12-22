@@ -1,0 +1,70 @@
+{
+ "property_rules": {
+  "fee_bearing_vault_cannot_be_deposited_fee_free": [
+   "deposit_not_fee_free",
+   "deposit_exact_not_fee_free"
+  ],
+  "deposit_slippage_bounded": [
+   "deposit_slippage_one_atom",
+   "deposit_exact_roundtrip_loss_one_atom"
+  ],
+  "donation_plus_sync_no_gain_over_depositor": [
+   "donation_no_gain_deposit",
+   "donation_no_gain_deposit_exact"
+  ],
+  "deposit_redeem_roundtrip_no_profit": [
+   "deposit_roundtrip_no_profit",
+   "deposit_exact_roundtrip_no_profit",
+   "deposit_exact_roundtrip_loss_one_atom"
+  ],
+  "plain_deposit_rejects_vault_assets_as_source": [
+   "deposit_rejects_vault_source",
+   "deposit_exact_rejects_vault_source"
+  ],
+  "deposits_live_when_shares_zero_assets_positive": [
+   "deposit_live_when_no_shares",
+   "deposit_exact_live_when_no_shares",
+   "no_shares_state_is_reachable"
+  ],
+  "exact_deposit_charges_at_least_pro_rata": [
+   "deposit_exact_charges_pro_rata",
+   "deposit_exact_agrees_with_deposit"
+  ],
+  "plain_deposit_share_formula": [
+   "deposit_share_formula"
+  ],
+  "deposit_accounts_bound_to_vault": [
+   "deposit_binds_accounts",
+   "deposit_exact_binds_accounts"
+  ],
+  "deposit_debits_only_signer_controlled_source": [
+   "deposit_binds_accounts",
+   "deposit_exact_binds_accounts",
+   "fee_deposit_binds_accounts",
+   "fee_exact_binds_accounts"
+  ],
+  "deposit_arithmetic_overflow_fails": {
+   "skipped": "every success is exact by deposit_share_formula and the records rules; failure atomicity is the runtime's rollback"
+  },
+  "deposit_paths_agree": [
+   "deposit_exact_agrees_with_deposit"
+  ]
+ },
+ "partial": {
+  "deposit_slippage_bounded": "The fee variants are not run.",
+  "donation_plus_sync_no_gain_over_depositor": "One attacker deposit, one donation and one victim deposit.",
+  "deposit_redeem_roundtrip_no_profit": "The fee variants are not run.",
+  "deposits_live_when_shares_zero_assets_positive": "The fee variants are not probed.",
+  "plain_deposit_share_formula": "Token movements are covered by the books_match rules.",
+  "deposit_accounts_bound_to_vault": "The PDA equality is not asserted: create_program_address is summarized.",
+  "deposit_debits_only_signer_controlled_source": "Only the signer check; ownership and delegation are the token program's.",
+  "deposit_paths_agree": "Agreement of the fee variants at fee_bps 0 is covered only by the tutorial's own fees rules."
+ },
+ "expected_failures": {},
+ "settings": {
+  "loop_iter": 2,
+  "optimistic_loop": null
+ },
+ "last_full_job": null,
+ "note": "NOT PROVED: no prover job has run. The Solana platform tools could not be downloaded in this session."
+}

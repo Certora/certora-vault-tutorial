@@ -1,0 +1,8 @@
+[
+ {
+  "file": "programs/vault/src/lib.rs",
+  "change": "gate `pub mod certora;` with #[cfg(feature = \"certora\")]",
+  "reason": "certora-cvlr setup rewrote certora/mod.rs without its per-module gates and relies on lib.rs gating it; without this the normal build fails",
+  "cost": "none: the certora build is unchanged"
+ }
+]

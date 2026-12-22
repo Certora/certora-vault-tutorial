@@ -1,0 +1,78 @@
+{
+ "property_rules": {
+  "vault_books_match_spl_balances_and_supply": [
+   "books_match_deposit",
+   "books_match_deposit_exact",
+   "books_match_deposit_with_fee",
+   "books_match_deposit_with_fee_exact",
+   "books_match_redeem_shares",
+   "books_match_update_reward",
+   "books_match_slash"
+  ],
+  "share_price_non_decreasing_except_slash": [
+   "no_dilution_deposit",
+   "no_dilution_deposit_exact",
+   "no_dilution_deposit_with_fee",
+   "no_dilution_deposit_with_fee_exact",
+   "no_dilution_redeem_shares",
+   "no_dilution_update_reward"
+  ],
+  "vault_isolation_between_vaults": {
+   "skipped": "quantifies over other vaults; no handler takes two vaults, so no rule can state it"
+  },
+  "config_fields_immutable": [
+   "config_frame_deposit",
+   "config_frame_deposit_exact",
+   "config_frame_deposit_with_fee",
+   "config_frame_deposit_with_fee_exact",
+   "config_frame_redeem_shares",
+   "config_frame_update_reward",
+   "config_frame_slash"
+  ],
+  "deposits_never_mint_zero_shares": [
+   "increases_deposit",
+   "increases_deposit_exact",
+   "increases_deposit_with_fee",
+   "increases_deposit_with_fee_exact"
+  ],
+  "vault_info_is_genuine_program_owned_vault": [
+   "genuine_vault_deposit",
+   "genuine_vault_deposit_exact",
+   "genuine_vault_deposit_with_fee",
+   "genuine_vault_deposit_with_fee_exact",
+   "genuine_vault_redeem_shares",
+   "genuine_vault_update_reward",
+   "genuine_vault_slash"
+  ],
+  "deposit_strictly_increases_both_totals": [
+   "increases_deposit",
+   "increases_deposit_exact",
+   "increases_deposit_with_fee",
+   "increases_deposit_with_fee_exact"
+  ],
+  "vault_account_binding_consistent_across_instructions": [
+   "slash_binds_accounts",
+   "redeem_binds_accounts",
+   "deposit_binds_accounts",
+   "deposit_exact_binds_accounts",
+   "fee_deposit_binds_accounts",
+   "fee_exact_binds_accounts"
+  ],
+  "deposit_write_set": {
+   "skipped": "same claim as config_frame_deposit and config_frame_deposit_exact"
+  }
+ },
+ "partial": {
+  "vault_books_match_spl_balances_and_supply": "The fee_amount term: collect_fee is not compiled and nothing writes fee_amount.",
+  "share_price_non_decreasing_except_slash": "collect_fee is not compiled.",
+  "vault_info_is_genuine_program_owned_vault": "Checks the owner only. The program has no type marker or initialized flag.",
+  "vault_account_binding_consistent_across_instructions": "PDA equality and token account ownership are not asserted."
+ },
+ "expected_failures": {},
+ "settings": {
+  "loop_iter": 2,
+  "optimistic_loop": null
+ },
+ "last_full_job": null,
+ "note": "NOT PROVED: no prover job has run. The Solana platform tools could not be downloaded in this session."
+}

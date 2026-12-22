@@ -1,0 +1,18 @@
+[
+ {
+  "title": "solvency_shares_le_assets",
+  "sort": "invariant",
+  "description": "vault.shares <= vault.assets holds after every instruction that writes the Vault. slash(amount) fails with an error, not a panic, when amount > vault.assets or vault.assets - amount < vault.shares. (Involves: Deposits & share minting, Fee-bearing deposits, Redemption, Reward & slashing, Fee collection.)",
+  "handlers": [
+   "process_deposit",
+   "process_deposit_exact",
+   "process_deposit_with_fee",
+   "process_deposit_with_fee_exact",
+   "process_redeem_shares",
+   "process_update_reward",
+   "process_slash"
+  ],
+  "source": "property_generator",
+  "rank": 31
+ }
+]

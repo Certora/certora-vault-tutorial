@@ -1,0 +1,56 @@
+{
+ "property_rules": {
+  "redeem_payout_slippage_bound_around_slash": {
+   "skipped": "the instruction has no minimum-out argument, so there is no input to state the bound over; reported as a design note"
+  },
+  "redeem_split_no_gain": [
+   "redeem_split_no_gain"
+  ],
+  "redeem_rejects_duplicate_account_roles": {
+   "skipped": "needs the token program's mint checks, and the burn CPI is a stub"
+  },
+  "share_conversion_matches_definition": {
+   "skipped": "the formula parts are deposit_share_formula and redeem_payout_pro_rata; the zero-division part is a panic claim"
+  },
+  "redeem_burns_exact_amount": [
+   "redeem_burns_exact_amount"
+  ],
+  "redeem_payout_floor_proportional": [
+   "redeem_payout_pro_rata",
+   "redeem_moves_recorded_assets"
+  ],
+  "redeem_requires_shares_owner_authority": [
+   "redeem_binds_accounts"
+  ],
+  "redeem_rejects_self_transfer": [
+   "redeem_rejects_self_transfer"
+  ],
+  "redeem_payout_in_vault_assets_mint": [
+   "redeem_binds_accounts"
+  ],
+  "redeem_liveness_for_holders": [
+   "redeem_never_errs_for_holders",
+   "redeem_err_path_exists",
+   "redeem_all_pays_all"
+  ],
+  "redeem_zero_and_dust_safe": {
+   "skipped": "dust effects follow from no_dilution_redeem_shares; the zero case from redeem_burns_exact_amount"
+  },
+  "redeem_payout_monotone": [
+   "redeem_payout_monotone",
+   "redeem_all_pays_all"
+  ]
+ },
+ "partial": {
+  "redeem_requires_shares_owner_authority": "Only the signer check; share ownership is enforced by the token program, and the burn CPI is a stub.",
+  "redeem_payout_in_vault_assets_mint": "Token account ownership and mint are not checked.",
+  "redeem_liveness_for_holders": "Panicking inputs are pruned, so success is 'never returns Err'."
+ },
+ "expected_failures": {},
+ "settings": {
+  "loop_iter": 2,
+  "optimistic_loop": null
+ },
+ "last_full_job": null,
+ "note": "NOT PROVED: no prover job has run. The Solana platform tools could not be downloaded in this session."
+}

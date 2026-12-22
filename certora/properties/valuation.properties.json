@@ -1,0 +1,145 @@
+[
+ {
+  "title": "donation_does_not_change_redeem_payout",
+  "sort": "attack_vector",
+  "description": "An unsolicited transfer into vault_assets_account does not change assets_to_user for a redemption in the same Vault state. Only update_reward folds donations in, and the solvency and ratio invariants still hold afterwards. (Involves: Redemption, Reward & slashing.)",
+  "handlers": [
+   "process_update_reward",
+   "process_slash"
+  ],
+  "source": "property_generator",
+  "rank": 6
+ },
+ {
+  "title": "slash_rejects_vault_assets_as_destination",
+  "sort": "attack_vector",
+  "description": "slash fails when user_token_account.key == vault_assets_account.key. Otherwise vault.assets drops while no tokens leave, and a later update_reward credits the same tokens back. (Involves: Reward & slashing, SPL Token Program.)",
+  "handlers": [
+   "process_update_reward",
+   "process_slash"
+  ],
+  "source": "property_generator",
+  "rank": 8
+ },
+ {
+  "title": "reward_share_independent_of_sync_timing",
+  "sort": "attack_vector",
+  "description": "A holder's share of a reward that arrived in the vault assets account does not depend on when update_reward runs relative to their deposit. Depositing at a stale ratio, syncing, then redeeming never captures rewards that accrued before the attacker held shares. (Involves: Reward & slashing, Deposits & share minting, Redemption, Permissionless caller.)",
+  "handlers": [
+   "process_update_reward",
+   "process_slash"
+  ],
+  "source": "property_generator",
+  "rank": 9
+ },
+ {
+  "title": "slash_loss_independent_of_redeem_ordering",
+  "sort": "attack_vector",
+  "description": "The per-share loss that remaining holders bear from a slash does not depend on whether other holders' redemptions were ordered before or after it. Equivalently, the loss does not exceed amount/shares_pre at the time the loss occurred. (Involves: Reward & slashing, Redemption.)",
+  "handlers": [
+   "process_update_reward",
+   "process_slash"
+  ],
+  "source": "property_generator",
+  "rank": 10
+ },
+ {
+  "title": "update_reward_idempotent",
+  "sort": "safety_property",
+  "description": "A second update_reward with no change in balance since the first succeeds and changes no Vault field.",
+  "handlers": [
+   "process_update_reward",
+   "process_slash"
+  ],
+  "source": "property_generator",
+  "rank": 20
+ },
+ {
+  "title": "update_reward_reads_genuine_current_balance",
+  "sort": "safety_property",
+  "description": "The balance update_reward uses is the current amount field of an initialised legacy SPL Token account that equals vault.vault_assets_account and the PDA(\"assets\", vault_info.key, bump), with mint == vault.assets_mint. Any other account fails. The balance is never a constant (the stub returns 0), and a look-alike account can never inflate vault.assets. (Involves: Reward & slashing, SPL Token Program.)",
+  "handlers": [
+   "process_update_reward",
+   "process_slash"
+  ],
+  "source": "property_generator",
+  "rank": 23
+ },
+ {
+  "title": "slash_only_by_recorded_slash_admin",
+  "sort": "safety_property",
+  "description": "slash succeeds only if authority signed and its key equals vault.slash_admin. Any other signer, including vault.admin, makes slash fail with all state unchanged. (Involves: Reward & slashing, Slash Admin.)",
+  "handlers": [
+   "process_update_reward",
+   "process_slash"
+  ],
+  "source": "property_generator",
+  "rank": 56
+ },
+ {
+  "title": "slash_tokens_out_equal_assets_deducted",
+  "sort": "safety_property",
+  "description": "In a successful slash(amount), the vault assets PDA's balance drops by exactly amount and user_token_account's balance rises by exactly amount, equal to the decrease in vault.assets. No other token account or supply changes. (Involves: Reward & slashing, SPL Token Program.)",
+  "handlers": [
+   "process_update_reward",
+   "process_slash"
+  ],
+  "source": "property_generator",
+  "rank": 57
+ },
+ {
+  "title": "slash_exact_vault_accounting",
+  "sort": "safety_property",
+  "description": "A successful slash(amount) sets assets_post = assets_pre - amount and leaves every other Vault field unchanged.",
+  "handlers": [
+   "process_update_reward",
+   "process_slash"
+  ],
+  "source": "property_generator",
+  "rank": 82
+ },
+ {
+  "title": "update_reward_write_set",
+  "sort": "safety_property",
+  "description": "After a successful update_reward, assets_post >= assets_pre, shares are unchanged, and all other Vault fields, token balances and supplies are unchanged.",
+  "handlers": [
+   "process_update_reward",
+   "process_slash"
+  ],
+  "source": "property_generator",
+  "rank": 83
+ },
+ {
+  "title": "update_reward_permissionless_liveness",
+  "sort": "safety_property",
+  "description": "update_reward needs no signer. It succeeds for any caller with the genuine vault and the recorded account whenever balance >= assets (+ fee_amount), including when the reward is zero, and it never panics. (Involves: Reward & slashing, Permissionless caller.)",
+  "handlers": [
+   "process_update_reward",
+   "process_slash"
+  ],
+  "source": "property_generator",
+  "rank": 84
+ },
+ {
+  "title": "slash_succeeds_within_solvency_margin",
+  "sort": "safety_property",
+  "description": "For a genuine vault, correct accounts, a vault assets PDA holding at least assets + fee_amount, and slash_admin signing, slash(amount) succeeds for every 0 < amount <= assets - shares. (Involves: Reward & slashing, Slash Admin, SPL Token Program.)",
+  "handlers": [
+   "process_update_reward",
+   "process_slash"
+  ],
+  "source": "property_generator",
+  "rank": 85
+ },
+ {
+  "title": "slash_zero_amount_noop",
+  "sort": "safety_property",
+  "description": "slash(0) either fails with an error or changes nothing. It never panics and never moves tokens.",
+  "handlers": [
+   "process_update_reward",
+   "process_slash"
+  ],
+  "source": "property_generator",
+  "rank": 90
+ }
+]

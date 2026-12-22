@@ -1,0 +1,145 @@
+[
+ {
+  "title": "exact_fee_deposit_records_assets_and_shares",
+  "sort": "attack_vector",
+  "description": "A successful deposit_with_fee_exact increases vault.assets by exactly assets_to_vault and vault.shares by exactly shares_to_user. The deposit is never left unrecorded, where a later update_reward would book it as a reward for other holders while the minted shares sit outside vault.shares. (Involves: Fee-bearing deposits, Reward & slashing, Redemption, SPL Token Program.)",
+  "handlers": [
+   "process_deposit_with_fee",
+   "process_deposit_with_fee_exact"
+  ],
+  "source": "property_generator",
+  "rank": 1
+ },
+ {
+  "title": "fees_never_land_in_vault_assets_account_unrecorded",
+  "sort": "attack_vector",
+  "description": "A fee deposit fails when vault_fee_account == vault_assets_account (or fee_token_account == vault_assets_account). Fees must never raise the vault assets balance unrecorded, where update_reward would book them as share-holder rewards. (Involves: Fee-bearing deposits, Reward & slashing, Fee collection.)",
+  "handlers": [
+   "process_deposit_with_fee",
+   "process_deposit_with_fee_exact"
+  ],
+  "source": "property_generator",
+  "rank": 5
+ },
+ {
+  "title": "fee_rounds_in_vault_favour_and_resists_splitting",
+  "sort": "safety_property",
+  "description": "For deposit_with_fee and deposit_with_fee_exact, the fee is at least amount_charged * fee_bps / 10_000 in exact arithmetic. When fee_bps > 0, a successful deposit transfers a strictly positive fee, or a deposit whose fee would floor to 0 is rejected. Splitting a deposit into many dust deposits never yields a total fee below that of a single deposit of the total amount.",
+  "handlers": [
+   "process_deposit_with_fee",
+   "process_deposit_with_fee_exact"
+  ],
+  "source": "property_generator",
+  "rank": 19
+ },
+ {
+  "title": "fee_deposit_value_conservation",
+  "sort": "safety_property",
+  "description": "When deposit_with_fee(amount) succeeds, all of these hold: user_assets_account decreases by exactly amount; vault_assets_account increases by net; vault_fee_account increases by fee; net + fee == amount; the shares_mint supply and user_shares_account increase by shares_to_user; vault.assets increases by net; and vault.shares increases by shares_to_user. No other token account changes. (Involves: Fee-bearing deposits, SPL Token Program.)",
+  "handlers": [
+   "process_deposit_with_fee",
+   "process_deposit_with_fee_exact"
+  ],
+  "source": "property_generator",
+  "rank": 45
+ },
+ {
+  "title": "fee_deposit_self_transfer_rejected",
+  "sort": "safety_property",
+  "description": "deposit_with_fee and deposit_with_fee_exact fail when user_assets_account equals vault_assets_account, and also when it equals vault_fee_account. Design question: the code documents this behaviour as intended (programs/vault/src/processor/deposit_with_fee.rs:25 \"require_ne!(vault_assets_account.key, user_assets_account.key\"). A violation confirms the documented design; whether that design is acceptable is a question for the team.",
+  "handlers": [
+   "process_deposit_with_fee",
+   "process_deposit_with_fee_exact"
+  ],
+  "source": "property_generator",
+  "rank": 47
+ },
+ {
+  "title": "user_debit_bounded_by_amount_argument",
+  "sort": "safety_property",
+  "description": "In every deposit variant, assets_to_vault + assets_to_fee <= amount. Shares are minted only to user_shares_account, and only of vault.shares_mint. In the fee variants, assets_to_fee is exactly the fee owed on what the vault receives. (Involves: Deposits & share minting, Fee-bearing deposits, Depositor (user).)",
+  "handlers": [
+   "process_deposit_with_fee",
+   "process_deposit_with_fee_exact"
+  ],
+  "source": "property_generator",
+  "rank": 60
+ },
+ {
+  "title": "invalid_fee_bps_does_not_block_exits",
+  "sort": "safety_property",
+  "description": "Whatever value vault.fee_bps holds, redeem_shares, update_reward and the non-fee deposits remain executable. With fee_bps == 10_000, the fee deposits fail with an error rather than taking the whole amount and minting zero shares. (Involves: Fee-bearing deposits, Redemption, Deposits & share minting.)",
+  "handlers": [
+   "process_deposit_with_fee",
+   "process_deposit_with_fee_exact"
+  ],
+  "source": "property_generator",
+  "rank": 69
+ },
+ {
+  "title": "fee_computation_never_reverts",
+  "sort": "safety_property",
+  "description": "For any fee_bps <= 10_000 and any u64 amount, FeeBps::try_from and FeeBps::apply, as used by both fee deposits, return Ok without overflow or panic. The fee is at most amount, and net + fee == amount.",
+  "handlers": [
+   "process_deposit_with_fee",
+   "process_deposit_with_fee_exact"
+  ],
+  "source": "property_generator",
+  "rank": 74
+ },
+ {
+  "title": "exact_fee_variant_charges_same_rate",
+  "sort": "safety_property",
+  "description": "deposit_with_fee_exact charges fee_bps on the same base as deposit_with_fee, the gross amount the user pays. When conversion is 1:1, both variants charge the same fee for the same shares minted. Example: with fee_bps=1000, deposit_with_fee(1000) charges 100 for 900 shares, so the exact variant must not charge 90 for those 900 shares.",
+  "handlers": [
+   "process_deposit_with_fee",
+   "process_deposit_with_fee_exact"
+  ],
+  "source": "property_generator",
+  "rank": 75
+ },
+ {
+  "title": "exact_fee_charge_bounded",
+  "sort": "safety_property",
+  "description": "When deposit_with_fee_exact(amount) succeeds, assets_to_vault + fee <= amount. assets_to_vault is at least the value of the minted shares at the pre-deposit ratio and at most that value plus one atom. vault_assets_account receives exactly assets_to_vault and vault_fee_account receives exactly the fee. (Involves: Fee-bearing deposits, SPL Token Program.)",
+  "handlers": [
+   "process_deposit_with_fee",
+   "process_deposit_with_fee_exact"
+  ],
+  "source": "property_generator",
+  "rank": 76
+ },
+ {
+  "title": "fee_account_bound_to_vault",
+  "sort": "safety_property",
+  "description": "In deposit_with_fee and deposit_with_fee_exact, the account receiving the fee is exactly vault.fee_token_account and is a token account of vault.assets_mint. Any other account makes the instruction fail before any transfer. (Involves: Fee-bearing deposits, SPL Token Program.)",
+  "handlers": [
+   "process_deposit_with_fee",
+   "process_deposit_with_fee_exact"
+  ],
+  "source": "property_generator",
+  "rank": 77
+ },
+ {
+  "title": "fee_free_deposit_independent_of_fee_account",
+  "sort": "safety_property",
+  "description": "When the computed fee is 0, deposit_with_fee and deposit_with_fee_exact neither depend on nor change vault_fee_account. A closed, frozen or uninitialised fee account does not block them. (Involves: Fee-bearing deposits, SPL Token Program.)",
+  "handlers": [
+   "process_deposit_with_fee",
+   "process_deposit_with_fee_exact"
+  ],
+  "source": "property_generator",
+  "rank": 78
+ },
+ {
+  "title": "fee_bps_above_max_rejected",
+  "sort": "safety_property",
+  "description": "When vault.fee_bps > 10_000, deposit_with_fee and deposit_with_fee_exact both fail with an error before any token transfer or share mint.",
+  "handlers": [
+   "process_deposit_with_fee",
+   "process_deposit_with_fee_exact"
+  ],
+  "source": "property_generator",
+  "rank": 89
+ }
+]
