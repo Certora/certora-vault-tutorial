@@ -1,0 +1,513 @@
+[
+ {
+  "title": "deposit_with_fee_exact_updates_counters",
+  "rank": 1,
+  "generator_component": "Deposits",
+  "module": "deposits",
+  "dropped": null
+ },
+ {
+  "title": "donation_inflation_first_deposit",
+  "rank": 2,
+  "generator_component": "Deposits",
+  "module": "deposits",
+  "dropped": null
+ },
+ {
+  "title": "jit_deposit_cannot_capture_unsynced_rewards",
+  "rank": 3,
+  "generator_component": "Deposits",
+  "module": "deposits",
+  "dropped": null
+ },
+ {
+  "title": "user_stated_bounds_on_deposit_and_redeem",
+  "rank": 4,
+  "generator_component": "Deposits",
+  "module": "deposits",
+  "dropped": null
+ },
+ {
+  "title": "exact_deposit_bounds",
+  "rank": 6,
+  "generator_component": "Deposits",
+  "module": "deposits",
+  "dropped": null
+ },
+ {
+  "title": "deposit_shares_monotone_no_split_gain",
+  "rank": 8,
+  "generator_component": "Deposits",
+  "module": "deposits",
+  "dropped": null
+ },
+ {
+  "title": "deposit_rejects_vault_assets_account_as_source",
+  "rank": 12,
+  "generator_component": "Deposits",
+  "module": "deposits",
+  "dropped": null
+ },
+ {
+  "title": "deposit_live_when_shares_zero_assets_positive",
+  "rank": 14,
+  "generator_component": "Deposits",
+  "module": "deposits",
+  "dropped": null
+ },
+ {
+  "title": "fee_account_distinct_and_of_assets_mint",
+  "rank": 16,
+  "generator_component": "Deposits",
+  "module": "deposits",
+  "dropped": null
+ },
+ {
+  "title": "fee_bypass_via_plain_deposit",
+  "rank": 17,
+  "generator_component": "Deposits",
+  "module": "deposits",
+  "dropped": null
+ },
+ {
+  "title": "vault_token_accounts_pinned",
+  "rank": 18,
+  "generator_component": "Deposits",
+  "module": "protocol",
+  "dropped": null
+ },
+ {
+  "title": "token_movements_only_in_assets_mint",
+  "rank": 19,
+  "generator_component": "Deposits",
+  "module": "protocol",
+  "dropped": null
+ },
+ {
+  "title": "pda_signer_seeds_scoped",
+  "rank": 20,
+  "generator_component": "Deposits",
+  "module": "protocol",
+  "dropped": null
+ },
+ {
+  "title": "vault_counters_backed_by_token_state",
+  "rank": 23,
+  "generator_component": "Deposits",
+  "module": "protocol",
+  "dropped": null
+ },
+ {
+  "title": "stored_bumps_canonical_and_signer_seeds_bound",
+  "rank": 25,
+  "generator_component": "Deposits",
+  "module": "protocol",
+  "dropped": null
+ },
+ {
+  "title": "vault_configuration_fields_immutable",
+  "rank": 26,
+  "generator_component": "Deposits",
+  "module": "protocol",
+  "dropped": null
+ },
+ {
+  "title": "vault_solvency_shares_le_assets",
+  "rank": 27,
+  "generator_component": "Deposits",
+  "module": "invariant_rules",
+  "dropped": null
+ },
+ {
+  "title": "gross_assets_backed",
+  "rank": 28,
+  "generator_component": "Deposits",
+  "module": "rewards_slashing",
+  "dropped": null
+ },
+ {
+  "title": "deposit_moves_exact_tokens",
+  "rank": 30,
+  "generator_component": "Deposits",
+  "module": "deposits",
+  "dropped": null
+ },
+ {
+  "title": "zero_shares_or_assets_rejected",
+  "rank": 31,
+  "generator_component": "Deposits",
+  "module": "deposits",
+  "dropped": null
+ },
+ {
+  "title": "vault_info_owned_typed_and_sized",
+  "rank": 32,
+  "generator_component": "Deposits",
+  "module": "protocol",
+  "dropped": null
+ },
+ {
+  "title": "deposit_variants_enforce_same_account_checks",
+  "rank": 33,
+  "generator_component": "Deposits",
+  "module": "protocol",
+  "dropped": null
+ },
+ {
+  "title": "deposit_pulls_only_from_signer",
+  "rank": 34,
+  "generator_component": "Deposits",
+  "module": "protocol",
+  "dropped": null
+ },
+ {
+  "title": "vault_assets_account_validated_identically_everywhere",
+  "rank": 41,
+  "generator_component": "Deposits",
+  "module": "protocol",
+  "dropped": null
+ },
+ {
+  "title": "shares_mint_validated_identically_everywhere",
+  "rank": 42,
+  "generator_component": "Deposits",
+  "module": "protocol",
+  "dropped": null
+ },
+ {
+  "title": "vault_creation_establishes_consistent_baseline",
+  "rank": 45,
+  "generator_component": "Deposits",
+  "module": "protocol",
+  "dropped": null
+ },
+ {
+  "title": "deposit_with_fee_split_conserves_amount",
+  "rank": 46,
+  "generator_component": "Deposits",
+  "module": "deposits",
+  "dropped": null
+ },
+ {
+  "title": "deposit_changes_only_counters",
+  "rank": 47,
+  "generator_component": "Deposits",
+  "module": "protocol",
+  "dropped": null
+ },
+ {
+  "title": "deposit_arithmetic_overflow_errors",
+  "rank": 48,
+  "generator_component": "Deposits",
+  "module": "deposits",
+  "dropped": null
+ },
+ {
+  "title": "deposit_rejects_uninitialised_vault",
+  "rank": 49,
+  "generator_component": "Deposits",
+  "module": "protocol",
+  "dropped": null
+ },
+ {
+  "title": "all_handlers_reachable_via_dispatch",
+  "rank": 50,
+  "generator_component": "Deposits",
+  "module": "protocol",
+  "dropped": null
+ },
+ {
+  "title": "accepted_fee_bps_keeps_fee_deposits_live",
+  "rank": 58,
+  "generator_component": "Deposits",
+  "module": "deposits",
+  "dropped": null
+ },
+ {
+  "title": "deposit_monotone_counters",
+  "rank": 59,
+  "generator_component": "Deposits",
+  "module": "deposits",
+  "dropped": null
+ },
+ {
+  "title": "configured_fee_never_zero",
+  "rank": 60,
+  "generator_component": "Deposits",
+  "module": "deposits",
+  "dropped": null
+ },
+ {
+  "title": "fee_bps_bound_and_fee_computation_total",
+  "rank": 61,
+  "generator_component": "Deposits",
+  "module": "deposits",
+  "dropped": null
+ },
+ {
+  "title": "zero_fee_equivalence",
+  "rank": 62,
+  "generator_component": "Deposits",
+  "module": "deposits",
+  "dropped": null
+ },
+ {
+  "title": "fee_exact_fee_base_consistent",
+  "rank": 63,
+  "generator_component": "Deposits",
+  "module": "deposits",
+  "dropped": null
+ },
+ {
+  "title": "exact_variants_mint_same_shares",
+  "rank": 64,
+  "generator_component": "Deposits",
+  "module": "deposits",
+  "dropped": null
+ },
+ {
+  "title": "slash_loss_not_escapable_by_front_running",
+  "rank": 5,
+  "generator_component": "Rewards & Slashing",
+  "module": "rewards_slashing",
+  "dropped": null
+ },
+ {
+  "title": "update_reward_live_when_balance_below_assets",
+  "rank": 15,
+  "generator_component": "Rewards & Slashing",
+  "module": "protocol",
+  "dropped": null
+ },
+ {
+  "title": "update_reward_uses_actual_token_amount",
+  "rank": 22,
+  "generator_component": "Rewards & Slashing",
+  "module": "rewards_slashing",
+  "dropped": null
+ },
+ {
+  "title": "share_price_never_decreases_except_by_slash",
+  "rank": 24,
+  "generator_component": "Rewards & Slashing",
+  "module": "protocol",
+  "dropped": null
+ },
+ {
+  "title": "slash_requires_slash_admin_signature",
+  "rank": 40,
+  "generator_component": "Rewards & Slashing",
+  "module": "rewards_slashing",
+  "dropped": null
+ },
+ {
+  "title": "update_reward_assets_monotone_shares_fixed",
+  "rank": 52,
+  "generator_component": "Rewards & Slashing",
+  "module": "rewards_slashing",
+  "dropped": null
+ },
+ {
+  "title": "update_reward_and_slash_only_touch_assets",
+  "rank": 53,
+  "generator_component": "Rewards & Slashing",
+  "module": "rewards_slashing",
+  "dropped": null
+ },
+ {
+  "title": "update_reward_excludes_pending_fees",
+  "rank": 54,
+  "generator_component": "Rewards & Slashing",
+  "module": "rewards_slashing",
+  "dropped": null
+ },
+ {
+  "title": "slash_moves_exact_amount",
+  "rank": 55,
+  "generator_component": "Rewards & Slashing",
+  "module": "rewards_slashing",
+  "dropped": null
+ },
+ {
+  "title": "slash_rejects_vault_as_destination",
+  "rank": 69,
+  "generator_component": "Rewards & Slashing",
+  "module": "rewards_slashing",
+  "dropped": null
+ },
+ {
+  "title": "update_reward_live_when_consistent",
+  "rank": 70,
+  "generator_component": "Rewards & Slashing",
+  "module": "rewards_slashing",
+  "dropped": null
+ },
+ {
+  "title": "slash_live_within_solvency_bound",
+  "rank": 71,
+  "generator_component": "Rewards & Slashing",
+  "module": "rewards_slashing",
+  "dropped": null
+ },
+ {
+  "title": "deposit_then_redeem_round_trip_no_profit",
+  "rank": 7,
+  "generator_component": "Redemption",
+  "module": "redemption",
+  "dropped": null
+ },
+ {
+  "title": "every_holder_can_redeem_all_shares",
+  "rank": 9,
+  "generator_component": "Redemption",
+  "module": "redemption",
+  "dropped": null
+ },
+ {
+  "title": "split_redemption_not_more_profitable",
+  "rank": 10,
+  "generator_component": "Redemption",
+  "module": "redemption",
+  "dropped": null
+ },
+ {
+  "title": "redeem_only_burns_authorised_shares",
+  "rank": 13,
+  "generator_component": "Redemption",
+  "module": "protocol",
+  "dropped": null
+ },
+ {
+  "title": "redeem_does_not_pass_vault_info_to_cpis",
+  "rank": 21,
+  "generator_component": "Redemption",
+  "module": "protocol",
+  "dropped": null
+ },
+ {
+  "title": "redeem_burns_exactly_amount_shares",
+  "rank": 35,
+  "generator_component": "Redemption",
+  "module": "redemption",
+  "dropped": null
+ },
+ {
+  "title": "redeem_payout_rounded_down_and_conserved",
+  "rank": 36,
+  "generator_component": "Redemption",
+  "module": "redemption",
+  "dropped": null
+ },
+ {
+  "title": "redeem_amount_bounded_by_vault_shares",
+  "rank": 37,
+  "generator_component": "Redemption",
+  "module": "redemption",
+  "dropped": null
+ },
+ {
+  "title": "redeem_vault_info_writable_and_persisted",
+  "rank": 38,
+  "generator_component": "Redemption",
+  "module": "protocol",
+  "dropped": null
+ },
+ {
+  "title": "redeem_rejects_aliased_account_roles",
+  "rank": 39,
+  "generator_component": "Redemption",
+  "module": "redemption",
+  "dropped": null
+ },
+ {
+  "title": "redeem_changes_only_shares_and_assets_fields",
+  "rank": 51,
+  "generator_component": "Redemption",
+  "module": "protocol",
+  "dropped": null
+ },
+ {
+  "title": "redeem_rejects_vault_assets_as_user_destination",
+  "rank": 65,
+  "generator_component": "Redemption",
+  "module": "redemption",
+  "dropped": null
+ },
+ {
+  "title": "no_panic_in_vault_helpers_and_degenerate_states",
+  "rank": 66,
+  "generator_component": "Redemption",
+  "module": "redemption",
+  "dropped": null
+ },
+ {
+  "title": "redeem_payout_at_least_amount_when_solvent",
+  "rank": 67,
+  "generator_component": "Redemption",
+  "module": "redemption",
+  "dropped": null
+ },
+ {
+  "title": "convert_shares_to_assets_branches_agree",
+  "rank": 68,
+  "generator_component": "Redemption",
+  "module": "redemption",
+  "dropped": null
+ },
+ {
+  "title": "collect_fee_idempotent_second_call_zero",
+  "rank": 11,
+  "generator_component": "Fee Collection",
+  "module": "fee_collection",
+  "dropped": null
+ },
+ {
+  "title": "fee_amount_matches_fee_flows",
+  "rank": 29,
+  "generator_component": "Fee Collection",
+  "module": "fee_collection",
+  "dropped": null
+ },
+ {
+  "title": "collect_fee_only_vault_admin",
+  "rank": 43,
+  "generator_component": "Fee Collection",
+  "module": "fee_collection",
+  "dropped": null
+ },
+ {
+  "title": "collect_fee_vault_info_writable",
+  "rank": 44,
+  "generator_component": "Fee Collection",
+  "module": "fee_collection",
+  "dropped": null
+ },
+ {
+  "title": "collect_fee_transfers_exact_pending_and_clears",
+  "rank": 56,
+  "generator_component": "Fee Collection",
+  "module": "fee_collection",
+  "dropped": null
+ },
+ {
+  "title": "collect_fee_vault_accounting_unchanged",
+  "rank": 57,
+  "generator_component": "Fee Collection",
+  "module": "fee_collection",
+  "dropped": null
+ },
+ {
+  "title": "collect_fee_liveness",
+  "rank": 72,
+  "generator_component": "Fee Collection",
+  "module": "fee_collection",
+  "dropped": null
+ },
+ {
+  "title": "collect_fee_no_lamport_or_owner_change",
+  "rank": 73,
+  "generator_component": "Fee Collection",
+  "module": "fee_collection",
+  "dropped": null
+ }
+]

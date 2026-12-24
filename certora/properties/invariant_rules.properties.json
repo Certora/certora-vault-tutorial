@@ -1,0 +1,16 @@
+[
+ {
+  "title": "vault_solvency_shares_le_assets",
+  "sort": "invariant",
+  "description": "For every Vault account, if Vault.shares <= Vault.assets holds before an instruction, it holds after every successful deposit variant, redeem_shares, update_reward, slash and collect_fee. No deposit variant mints more shares than the assets it adds to Vault.assets. (Involves: Deposits, Redemption, Rewards & Slashing, Fee Collection.)",
+  "handlers": [
+   "process_deposit",
+   "process_redeem_shares",
+   "process_update_reward",
+   "process_slash",
+   "process_collect_fee"
+  ],
+  "source": "property_generator",
+  "rank": 27
+ }
+]

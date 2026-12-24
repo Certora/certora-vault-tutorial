@@ -1,0 +1,12 @@
+== rule_fee_account_is_not_the_vault_account
+<counterexample><assert>assertion failed</assert>rule_fee_account_is_not_the_vault_account()
+CVT_nondet_u64: '12'
+certora_vault::processor::deposit_with_fee::process_deposit_with_fee(...)
+certora_vault::loaders::vault_with_fee_loaders::DepositWithFeeContext::load(...)
+certora_vault::loaders::vault_with_fee_loaders::DepositWithFeeContext::validate(...)
+certora_vault::operations::vault_fee_operations::vault_deposit_assets_with_fee(...)
+certora_vault::certora::specs::invariants::model::spl_transfer_assets_from_user(...)
+certora_vault::certora::specs::invariants::model::spl_transfer_assets_from_user(...)
+assert OK
+fee_goes_to_vault: '1'
+assert FAIL</counterexample>

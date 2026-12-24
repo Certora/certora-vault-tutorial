@@ -1,0 +1,86 @@
+[
+ {
+  "title": "collect_fee_idempotent_second_call_zero",
+  "sort": "safety_property",
+  "description": "Two consecutive collect_fee calls on the same vault: the second transfers 0 and changes nothing, or fails without changing state.",
+  "handlers": [
+   "process_collect_fee"
+  ],
+  "source": "property_generator",
+  "rank": 11
+ },
+ {
+  "title": "fee_amount_matches_fee_flows",
+  "sort": "invariant",
+  "description": "Vault.fee_amount increases only when a fee deposit (deposit_with_fee, deposit_with_fee_exact) keeps the fee in the vault assets account, and then by exactly that fee. It decreases only through collect_fee, which sets it to 0. No other instruction changes it. Equivalently, collect_fee never transfers from the vault assets account more than the fees actually accrued there, and fees sent to Vault.fee_token_account are never also counted in fee_amount. (Involves: Fee Collection, Deposits, Rewards & Slashing, Redemption, vault_admin, spl_token_program.)",
+  "handlers": [
+   "process_deposit",
+   "process_deposit_with_fee",
+   "process_deposit_with_fee_exact",
+   "process_collect_fee"
+  ],
+  "source": "property_generator",
+  "rank": 29
+ },
+ {
+  "title": "collect_fee_only_vault_admin",
+  "sort": "safety_property",
+  "description": "collect_fee succeeds only if authority signed and its key equals Vault.admin. Any other signer makes it fail, with fee_amount and balances unchanged. (Involves: Fee Collection, vault_admin.)",
+  "handlers": [
+   "process_collect_fee"
+  ],
+  "source": "property_generator",
+  "rank": 43
+ },
+ {
+  "title": "collect_fee_vault_info_writable",
+  "sort": "safety_property",
+  "description": "collect_fee fails unless vault_info is writable, so the clearing of fee_amount always persists together with the transfer.",
+  "handlers": [
+   "process_collect_fee"
+  ],
+  "source": "property_generator",
+  "rank": 44
+ },
+ {
+  "title": "collect_fee_transfers_exact_pending_and_clears",
+  "sort": "safety_property",
+  "description": "After a successful collect_fee, Vault.fee_amount == 0. The vault assets balance has dropped by exactly the pre-instruction fee_amount, and fee_collect_account has gained exactly that amount when the two accounts differ. Clearing the fee without moving tokens (for example through a no-op deployed transfer helper, which a later update_reward would credit to holders), or paying more or less, is a violation. (Involves: Fee Collection, spl_token_program, vault_pda_signers.)",
+  "handlers": [
+   "process_update_reward",
+   "process_collect_fee"
+  ],
+  "source": "property_generator",
+  "rank": 56
+ },
+ {
+  "title": "collect_fee_vault_accounting_unchanged",
+  "sort": "safety_property",
+  "description": "collect_fee writes only Vault.fee_amount. Every other Vault field, including assets and shares, the shares mint supply and all share accounts, is unchanged. So convert_shares_to_assets and convert_assets_to_shares return identical values for every input before and after the instruction.",
+  "handlers": [
+   "process_collect_fee"
+  ],
+  "source": "property_generator",
+  "rank": 57
+ },
+ {
+  "title": "collect_fee_liveness",
+  "sort": "safety_property",
+  "description": "collect_fee succeeds and pays the full pending fee, including when fee_amount == 0, whenever all of the following hold: the signer is Vault.admin; the vault assets account is the vault's PDA token account; its balance is at least Vault.assets + Vault.fee_amount; and the destination is an unfrozen token account of the assets mint. (Involves: Fee Collection, vault_admin.)",
+  "handlers": [
+   "process_collect_fee"
+  ],
+  "source": "property_generator",
+  "rank": 72
+ },
+ {
+  "title": "collect_fee_no_lamport_or_owner_change",
+  "sort": "safety_property",
+  "description": "collect_fee never changes the lamports, owner or data length of vault_info or of the authority. Its only token changes are the two balances moved by the fee transfer.",
+  "handlers": [
+   "process_collect_fee"
+  ],
+  "source": "property_generator",
+  "rank": 73
+ }
+]

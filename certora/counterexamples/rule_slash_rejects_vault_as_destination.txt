@@ -1,0 +1,10 @@
+== rule_slash_rejects_vault_as_destination
+<counterexample><assert>assertion failed</assert>rule_slash_rejects_vault_as_destination()
+CVT_nondet_u64: '382'
+certora_vault::processor::slash::process_slash(...)
+certora_vault::loaders::vault_loaders::SlashContext::load(...)
+certora_vault::loaders::vault_loaders::VaultInfo::validate(...)
+certora_vault::loaders::vault_loaders::SlashContext::validate(...)
+CVT_nondet_u64: '2^64 - 1'
+self_transfer: '1'
+assert FAIL</counterexample>

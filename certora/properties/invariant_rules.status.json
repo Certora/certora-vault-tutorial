@@ -1,0 +1,53 @@
+{
+ "property_rules": {
+  "vault_solvency_shares_le_assets": [
+   "rule_base_empty_vault",
+   "rule_solvent_deposit",
+   "rule_solvent_deposit_exact",
+   "rule_solvent_deposit_with_fee",
+   "rule_solvent_deposit_with_fee_exact",
+   "rule_solvent_redeem_shares",
+   "rule_solvent_update_reward",
+   "rule_solvent_slash",
+   "rule_solvent_collect_fee",
+   "rule_mints_at_most_assets_deposit",
+   "rule_mints_at_most_assets_deposit_exact",
+   "rule_mints_at_most_assets_deposit_with_fee",
+   "rule_mints_at_most_assets_deposit_with_fee_exact"
+  ]
+ },
+ "partial": {
+  "vault_solvency_shares_le_assets": "The solvency half holds for every writer; the half on minted shares fails for deposit_with_fee_exact (F1). collect_fee is driven at its state transition."
+ },
+ "expected_failures": {
+  "rule_mints_at_most_assets_deposit_with_fee_exact": {
+   "kind": "genuine issue",
+   "reason": "vault_deposit_assets_with_fee_exact computes the shares and assets but never calls mint_shares or add_token. The user pays and receives share tokens, while Vault.shares and Vault.assets stay unchanged. The next update_reward, which needs no signer, books the deposit as reward for the recorded shares. The recorded holders can then redeem it, after which the depositor's redemption fails. A first depositor cannot redeem at all.",
+   "pre_state": "shares 0, assets 0, amount 1797: 1797 shares are minted and Vault.assets stays 0.",
+   "actors": "Depositor and earlier holder, both ordinary users; update_reward has no signer.",
+   "finding": "F1"
+  }
+ },
+ "settings": {
+  "loop_iter": 2,
+  "optimistic_loop": null
+ },
+ "last_full_job": {
+  "link": "https://prover.certora.com/output/60724/cd8a60ee95ee44cc966680c23adeb9d5",
+  "verdicts": {
+   "rule_base_empty_vault": "VERIFIED",
+   "rule_mints_at_most_assets_deposit": "VERIFIED",
+   "rule_mints_at_most_assets_deposit_exact": "VERIFIED",
+   "rule_mints_at_most_assets_deposit_with_fee": "VERIFIED",
+   "rule_mints_at_most_assets_deposit_with_fee_exact": "VIOLATED",
+   "rule_solvent_collect_fee": "VERIFIED",
+   "rule_solvent_deposit": "VERIFIED",
+   "rule_solvent_deposit_exact": "VERIFIED",
+   "rule_solvent_deposit_with_fee": "VERIFIED",
+   "rule_solvent_deposit_with_fee_exact": "VERIFIED",
+   "rule_solvent_redeem_shares": "VERIFIED",
+   "rule_solvent_slash": "VERIFIED",
+   "rule_solvent_update_reward": "VERIFIED"
+  }
+ }
+}

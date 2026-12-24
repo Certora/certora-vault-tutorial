@@ -1,0 +1,120 @@
+[
+ {
+  "title": "slash_loss_not_escapable_by_front_running",
+  "sort": "attack_vector",
+  "description": "Compare the sequences redeem_shares(s) then slash(amount) and slash(amount) then redeem_shares(s). In the first, the remaining holders must not lose more per share than amount divided by the shares outstanding before the redemption. In other words, a redeemer who acts just before a slash must not shift the slash loss onto the remaining holders. (Involves: Rewards & Slashing, Redemption.)",
+  "handlers": [
+   "process_redeem_shares",
+   "process_slash"
+  ],
+  "source": "property_generator",
+  "rank": 5
+ },
+ {
+  "title": "update_reward_uses_actual_token_amount",
+  "sort": "safety_property",
+  "description": "update_reward uses exactly the amount field of the SPL token account at Vault.vault_assets_account, read during the same instruction, and never a constant or default. (Involves: Rewards & Slashing, spl_token_program.)",
+  "handlers": [
+   "process_update_reward"
+  ],
+  "source": "property_generator",
+  "rank": 22
+ },
+ {
+  "title": "gross_assets_backed",
+  "sort": "invariant",
+  "description": "After every successful instruction (all deposit variants, redeem_shares, update_reward, slash, collect_fee): Vault.assets + Vault.fee_amount <= the vault assets token account balance, and the sum does not overflow u64. In particular, a slash never pays out tokens owed to the fee collector. (Involves: Deposits, Fee Collection, Redemption, Rewards & Slashing.)",
+  "handlers": [
+   "process_deposit",
+   "process_redeem_shares",
+   "process_update_reward",
+   "process_slash",
+   "process_collect_fee"
+  ],
+  "source": "property_generator",
+  "rank": 28
+ },
+ {
+  "title": "slash_requires_slash_admin_signature",
+  "sort": "safety_property",
+  "description": "slash succeeds only if authority signed and its key equals Vault.slash_admin of the vault passed. No other signer, including Vault.admin, can slash. (Involves: Rewards & Slashing, slash_admin.)",
+  "handlers": [
+   "process_slash"
+  ],
+  "source": "property_generator",
+  "rank": 40
+ },
+ {
+  "title": "update_reward_assets_monotone_shares_fixed",
+  "sort": "safety_property",
+  "description": "After a successful update_reward, Vault.assets_post >= Vault.assets_pre and Vault.shares_post == Vault.shares_pre. If the balance equals the accounted amount, every Vault field is unchanged.",
+  "handlers": [
+   "process_update_reward"
+  ],
+  "source": "property_generator",
+  "rank": 52
+ },
+ {
+  "title": "update_reward_and_slash_only_touch_assets",
+  "sort": "safety_property",
+  "description": "update_reward and slash change only Vault.assets. Every other Vault field, including shares and fee_amount, is byte-for-byte unchanged.",
+  "handlers": [
+   "process_update_reward",
+   "process_slash"
+  ],
+  "source": "property_generator",
+  "rank": 53
+ },
+ {
+  "title": "update_reward_excludes_pending_fees",
+  "sort": "safety_property",
+  "description": "The reward update_reward credits equals the vault assets balance minus (Vault.assets + Vault.fee_amount). Pending fees owed through collect_fee are never credited to shareholders. (Involves: Rewards & Slashing, Fee Collection.)",
+  "handlers": [
+   "process_update_reward",
+   "process_collect_fee"
+  ],
+  "source": "property_generator",
+  "rank": 54
+ },
+ {
+  "title": "slash_moves_exact_amount",
+  "sort": "safety_property",
+  "description": "slash(amount) either fails, or decreases Vault.assets by exactly amount and moves exactly amount tokens out of the vault assets account into user_token_account. No other balance changes and Vault.shares is unchanged. Consequently, slash(amount) followed immediately by update_reward, with no other transfer in between, leaves Vault.assets == pre-slash assets \u2212 amount. A no-op transfer helper or a vault self-destination that lets the slash be re-credited is a violation. (Involves: Rewards & Slashing, spl_token_program, vault_pda_signers.)",
+  "handlers": [
+   "process_update_reward",
+   "process_slash"
+  ],
+  "source": "property_generator",
+  "rank": 55
+ },
+ {
+  "title": "slash_rejects_vault_as_destination",
+  "sort": "safety_property",
+  "description": "slash fails with SelfTransfer when user_token_account is the vault assets account.",
+  "handlers": [
+   "process_slash"
+  ],
+  "source": "property_generator",
+  "rank": 69
+ },
+ {
+  "title": "update_reward_live_when_consistent",
+  "sort": "safety_property",
+  "description": "Whenever the vault assets balance >= Vault.assets + Vault.fee_amount, update_reward succeeds for any caller, including when the reward is zero.",
+  "handlers": [
+   "process_update_reward"
+  ],
+  "source": "property_generator",
+  "rank": 70
+ },
+ {
+  "title": "slash_live_within_solvency_bound",
+  "sort": "safety_property",
+  "description": "slash(amount) succeeds whenever all of the following hold: authority is a signer equal to Vault.slash_admin; amount <= Vault.assets \u2212 Vault.shares; the vault assets account holds at least amount + Vault.fee_amount; and user_token_account is an unfrozen token account of Vault.assets_mint. (Involves: Rewards & Slashing, slash_admin, spl_token_program.)",
+  "handlers": [
+   "process_slash"
+  ],
+  "source": "property_generator",
+  "rank": 71
+ }
+]

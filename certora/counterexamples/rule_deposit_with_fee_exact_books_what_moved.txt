@@ -1,0 +1,39 @@
+== rule_deposit_with_fee_exact_books_what_moved
+<counterexample><assert>assertion failed</assert>rule_deposit_with_fee_exact_books_what_moved()
+CVT_nondet_u64: '0'
+certora_vault::processor::deposit_with_fee_exact::process_deposit_with_fee_exact(...)
+certora_vault::loaders::vault_with_fee_loaders::DepositWithFeeContext::load(...)
+certora_vault::loaders::vault_with_fee_loaders::DepositWithFeeContext::validate(...)
+certora_vault::operations::vault_exact_deposit_operations::vault_deposit_assets_with_fee_exact(...)
+certora_vault::certora::specs::invariants::model::spl_transfer_assets_from_user(...)
+certora_vault::certora::specs::invariants::model::spl_transfer_assets_from_user(...)
+x: '0'
+pre
+shares: '1'
+assets: '2'
+fee_amount: '2^64 - 1'
+fee_bps: '0'
+post
+shares: '1'
+assets: '2'
+fee_amount: '2^64 - 1'
+fee_bps: '0'
+vault_pre: '0xfffffffffffff7ec'
+vault_post: '0xfffffffffffff7ec'
+supply_pre: '2^64 - 4104'
+supply_post: '2^64 - 4104'
+assert
+int(post.assets) + int(vault_pre) == int(vault_post) + int(pre.assets)
+int(post.assets) + int(vault_pre): '0xfffffffffffff7ee'
+int(vault_post) + int(pre.assets): '0xfffffffffffff7ee'
+assert OK
+assert
+int(post.shares) + int(supply_pre) == int(supply_post) + int(pre.shares)
+int(post.shares) + int(supply_pre): '2^64 - 4103'
+int(supply_post) + int(pre.shares): '2^64 - 4103'
+assert OK
+assert
+post.shares > pre.shares
+post.shares: '1'
+pre.shares: '1'
+assert FAIL</counterexample>

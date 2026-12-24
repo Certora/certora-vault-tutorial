@@ -1,0 +1,54 @@
+== rule_zero_fee_equivalent_exact
+<counterexample><assert>assertion failed</assert>rule_zero_fee_equivalent_exact()
+CVT_nondet_u8: '9'
+CVT_nondet_u64: '15'
+CVT_nondet_u64: '191'
+CVT_nondet_u8: '3'
+CVT_nondet_u64: '0'
+CVT_nondet_u64: '6'
+CVT_nondet_u64: '14'
+certora_vault::operations::vault_exact_deposit_operations::vault_deposit_assets_exact(...)
+certora_vault::operations::vault_exact_deposit_operations::vault_deposit_assets_with_fee_exact(...)
+amount: '14'
+ea
+shares_to_user: '1'
+shares_to_burn: '0'
+assets_to_vault: '12'
+assets_to_user: '0'
+assets_to_fee: '0'
+va
+shares: '16'
+assets: '203'
+fee_amount: '6'
+fee_bps: '0'
+eb
+shares_to_user: '1'
+shares_to_burn: '0'
+assets_to_vault: '12'
+assets_to_user: '0'
+assets_to_fee: '0'
+vb
+shares: '15'
+assets: '191'
+fee_amount: '6'
+fee_bps: '0'
+assert
+ea.shares_to_user == eb.shares_to_user
+ea.shares_to_user: '1'
+eb.shares_to_user: '1'
+assert OK
+assert
+ea.assets_to_vault == eb.assets_to_vault
+ea.assets_to_vault: '12'
+eb.assets_to_vault: '12'
+assert OK
+assert
+ea.assets_to_fee == eb.assets_to_fee
+ea.assets_to_fee: '0'
+eb.assets_to_fee: '0'
+assert OK
+assert
+va.num_shares() == vb.num_shares()
+va.num_shares(): '16'
+vb.num_shares(): '15'
+assert FAIL</counterexample>

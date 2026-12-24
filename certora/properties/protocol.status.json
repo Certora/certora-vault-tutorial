@@ -1,0 +1,259 @@
+{
+ "property_rules": {
+  "redeem_only_burns_authorised_shares": [
+   "rule_accounts_tied_redeem_shares"
+  ],
+  "update_reward_live_when_balance_below_assets": [
+   "rule_assets_backed_deposit",
+   "rule_assets_backed_deposit_exact",
+   "rule_assets_backed_deposit_with_fee",
+   "rule_assets_backed_deposit_with_fee_exact",
+   "rule_assets_backed_redeem_shares",
+   "rule_backed_update_reward",
+   "rule_backed_slash"
+  ],
+  "vault_token_accounts_pinned": {
+   "skipped": "The program never reads the mint, owner, authority, delegate or freeze fields of any token account, and has no creation instruction that could pin them. Nothing to drive; the report lists it as an assumption on whoever creates the vault."
+  },
+  "token_movements_only_in_assets_mint": [
+   "rule_accounts_tied_deposit",
+   "rule_accounts_tied_deposit_exact",
+   "rule_accounts_tied_deposit_with_fee",
+   "rule_accounts_tied_deposit_with_fee_exact",
+   "rule_accounts_tied_redeem_shares",
+   "rule_slash_uses_vault_asset_mint"
+  ],
+  "pda_signer_seeds_scoped": {
+   "skipped": "There are no signer seeds in the code: the token helpers are empty stubs. The one part that exists, that the token program passed is the SPL Token program, is proved by rule_accounts_tied_* under token_movements_only_in_assets_mint."
+  },
+  "redeem_does_not_pass_vault_info_to_cpis": {
+   "skipped": "The program's token helpers are empty stubs with no CPI, signer seeds or bump arguments, so there is no code to check. Reported as an observation."
+  },
+  "vault_counters_backed_by_token_state": [
+   "rule_backed_deposit",
+   "rule_backed_deposit_exact",
+   "rule_backed_deposit_with_fee",
+   "rule_backed_deposit_with_fee_exact",
+   "rule_backed_redeem_shares",
+   "rule_backed_update_reward",
+   "rule_backed_slash"
+  ],
+  "share_price_never_decreases_except_by_slash": [
+   "rule_share_price_deposit",
+   "rule_share_price_deposit_exact",
+   "rule_share_price_deposit_with_fee",
+   "rule_share_price_deposit_with_fee_exact",
+   "rule_share_price_redeem_shares",
+   "rule_share_price_update_reward"
+  ],
+  "stored_bumps_canonical_and_signer_seeds_bound": {
+   "skipped": "There is no instruction that sets the bumps, no signer seeds in the code, and the prover does not model PDA derivation. That the stored fields never change is covered by vault_configuration_fields_immutable."
+  },
+  "vault_configuration_fields_immutable": [
+   "rule_config_fixed_deposit",
+   "rule_config_fixed_deposit_exact",
+   "rule_config_fixed_deposit_with_fee",
+   "rule_config_fixed_deposit_with_fee_exact",
+   "rule_config_fixed_redeem_shares",
+   "rule_config_fixed_update_reward",
+   "rule_config_fixed_slash"
+  ],
+  "vault_info_owned_typed_and_sized": [
+   "rule_vault_owner_checked_deposit",
+   "rule_vault_owner_checked_deposit_exact",
+   "rule_vault_owner_checked_deposit_with_fee",
+   "rule_vault_owner_checked_deposit_with_fee_exact",
+   "rule_vault_owner_checked_redeem_shares",
+   "rule_vault_owner_checked_update_reward",
+   "rule_vault_owner_checked_slash"
+  ],
+  "deposit_variants_enforce_same_account_checks": [
+   "rule_accounts_tied_deposit",
+   "rule_accounts_tied_deposit_exact",
+   "rule_accounts_tied_deposit_with_fee",
+   "rule_accounts_tied_deposit_with_fee_exact"
+  ],
+  "deposit_pulls_only_from_signer": [
+   "rule_accounts_tied_deposit",
+   "rule_accounts_tied_deposit_exact",
+   "rule_accounts_tied_deposit_with_fee",
+   "rule_accounts_tied_deposit_with_fee_exact"
+  ],
+  "redeem_vault_info_writable_and_persisted": {
+   "skipped": "Enforced by the Solana runtime, which rejects a transaction that changes a read-only account. The program has no check of its own to verify."
+  },
+  "vault_assets_account_validated_identically_everywhere": [
+   "rule_accounts_tied_deposit",
+   "rule_accounts_tied_deposit_exact",
+   "rule_accounts_tied_deposit_with_fee",
+   "rule_accounts_tied_deposit_with_fee_exact",
+   "rule_accounts_tied_redeem_shares",
+   "rule_accounts_tied_update_reward",
+   "rule_slash_uses_vault_asset_mint"
+  ],
+  "shares_mint_validated_identically_everywhere": [
+   "rule_accounts_tied_deposit",
+   "rule_accounts_tied_deposit_exact",
+   "rule_accounts_tied_deposit_with_fee",
+   "rule_accounts_tied_deposit_with_fee_exact",
+   "rule_accounts_tied_redeem_shares"
+  ],
+  "vault_creation_establishes_consistent_baseline": {
+   "skipped": "The crate has no instruction that creates a Vault."
+  },
+  "deposit_changes_only_counters": [
+   "rule_config_fixed_deposit",
+   "rule_config_fixed_deposit_exact",
+   "rule_config_fixed_deposit_with_fee",
+   "rule_config_fixed_deposit_with_fee_exact"
+  ],
+  "deposit_rejects_uninitialised_vault": [
+   "rule_accounts_tied_deposit",
+   "rule_accounts_tied_deposit_exact",
+   "rule_accounts_tied_deposit_with_fee",
+   "rule_accounts_tied_deposit_with_fee_exact"
+  ],
+  "all_handlers_reachable_via_dispatch": {
+   "skipped": "The crate has no entrypoint and no dispatcher, and processor/collect_fee.rs is not compiled. Read off the source; nothing to drive."
+  },
+  "redeem_changes_only_shares_and_assets_fields": [
+   "rule_config_fixed_redeem_shares"
+  ]
+ },
+ "partial": {
+  "redeem_only_burns_authorised_shares": "That the authority signed. That it owns the share account is enforced by the token program, not this code.",
+  "update_reward_live_when_balance_below_assets": "Shows the bad state is not reached by these handlers. collect_fee is not compiled.",
+  "token_movements_only_in_assets_mint": "The keys of the mint and token program accounts. The transfers themselves are stubs.",
+  "vault_counters_backed_by_token_state": "The asset half holds for every handler (for deposit_with_fee_exact see rule_assets_backed_deposit_with_fee_exact). The share half fails for deposit_with_fee_exact (F1), so shares = supply is not a program-wide invariant. Checked against a model of the token program. In the code as written the helpers move nothing, which violates the last sentence of the property.",
+  "share_price_never_decreases_except_by_slash": "Over the vault's own counters. The rule for deposit_with_fee_exact passes only because that handler leaves the counters unwritten (F1). collect_fee is covered in fee_collection.",
+  "vault_configuration_fields_immutable": "collect_fee is covered by rule_collect_fee_changes_only_fee_amount in fee_collection.",
+  "vault_info_owned_typed_and_sized": "The ownership part. Vault has no type tag to check, and the size check is `len >= size_of`.",
+  "deposit_variants_enforce_same_account_checks": "The property does not hold. process_deposit alone lacks the self-transfer check (rule_deposit_rejects_vault_as_source in deposits is violated, the other three variants pass). By reading, the two fee variants skip the PDA checks the other two make; the prover does not model PDA derivation.",
+  "deposit_pulls_only_from_signer": "That the authority signed. That the token program refuses a non-owner is an assumption of the model.",
+  "vault_assets_account_validated_identically_everywhere": "The stored-key half. The PDA half is not modelled. By reading: redeem, update_reward and the fee deposits skip the PDA check, and slash checks only the PDA.",
+  "shares_mint_validated_identically_everywhere": "The stored-key half. By reading, the PDA half does not hold: redeem and both fee deposits never check the shares mint against its PDA.",
+  "deposit_changes_only_counters": "The Vault fields; that no other token account changes is not stated.",
+  "deposit_rejects_uninitialised_vault": "An all-zero vault is refused because assets_mint must differ from shares_mint. Single default keys are not refused by any check.",
+  "redeem_changes_only_shares_and_assets_fields": "The Vault fields."
+ },
+ "expected_failures": {
+  "rule_backed_deposit_with_fee_exact": {
+   "kind": "genuine issue",
+   "reason": "vault_deposit_assets_with_fee_exact computes the shares and assets but never calls mint_shares or add_token. The user pays and receives share tokens, while Vault.shares and Vault.assets stay unchanged. The next update_reward, which needs no signer, books the deposit as reward for the recorded shares. The recorded holders can then redeem it, after which the depositor's redemption fails. A first depositor cannot redeem at all.",
+   "pre_state": "shares 0, supply 0: the deposit mints 833 shares, the supply becomes 833 and Vault.shares stays 0.",
+   "actors": "Depositor and earlier holder, both ordinary users; update_reward has no signer.",
+   "finding": "F1"
+  },
+  "rule_share_price_deposit_exact": {
+   "kind": "genuine issue",
+   "reason": "The assets charged for the shares are rounded down, so each deposit can underpay by up to one atom. The holders pay for it, and it adds up over repeated deposits. It matters mainly for low-decimal tokens or very small vaults; elsewhere transaction fees exceed the gain.",
+   "pre_state": "shares 10, assets 12: the deposit gets 4 shares for 4 atoms, leaving 14 and 16; the price falls from 1.2 to 1.14.",
+   "actors": "Any depositor.",
+   "finding": "F7"
+  },
+  "rule_slash_uses_vault_asset_mint": {
+   "kind": "genuine issue",
+   "reason": "Every other handler that takes the mint compares it with the one stored in the vault. A checked token transfer would refuse a mint that does not match the accounts, so no loss is shown.",
+   "pre_state": "Prover: process_slash succeeds with another mint.",
+   "actors": "Slash admin.",
+   "finding": "F14"
+  },
+  "rule_vault_owner_checked_deposit": {
+   "kind": "genuine issue",
+   "reason": "VaultInfo's comment says the owner is checked, but the code does not. A caller can pass a look-alike vault with counters, mints and admins of their choosing. No loss is demonstrated: the runtime rejects a write to an account the program does not own, which stops most handlers, but deposit_with_fee_exact never writes the vault. The severity depends on the signer seeds of the token CPIs, which are not written yet; without a check there it could be critical.",
+   "pre_state": "The handler succeeds with a vault account whose owner is not the program.",
+   "actors": "Any caller chooses the accounts.",
+   "finding": "F10"
+  },
+  "rule_vault_owner_checked_deposit_exact": {
+   "kind": "genuine issue",
+   "reason": "VaultInfo's comment says the owner is checked, but the code does not. A caller can pass a look-alike vault with counters, mints and admins of their choosing. No loss is demonstrated: the runtime rejects a write to an account the program does not own, which stops most handlers, but deposit_with_fee_exact never writes the vault. The severity depends on the signer seeds of the token CPIs, which are not written yet; without a check there it could be critical.",
+   "pre_state": "The handler succeeds with a vault account whose owner is not the program.",
+   "actors": "Any caller chooses the accounts.",
+   "finding": "F10"
+  },
+  "rule_vault_owner_checked_deposit_with_fee": {
+   "kind": "genuine issue",
+   "reason": "VaultInfo's comment says the owner is checked, but the code does not. A caller can pass a look-alike vault with counters, mints and admins of their choosing. No loss is demonstrated: the runtime rejects a write to an account the program does not own, which stops most handlers, but deposit_with_fee_exact never writes the vault. The severity depends on the signer seeds of the token CPIs, which are not written yet; without a check there it could be critical.",
+   "pre_state": "The handler succeeds with a vault account whose owner is not the program.",
+   "actors": "Any caller chooses the accounts.",
+   "finding": "F10"
+  },
+  "rule_vault_owner_checked_deposit_with_fee_exact": {
+   "kind": "genuine issue",
+   "reason": "VaultInfo's comment says the owner is checked, but the code does not. A caller can pass a look-alike vault with counters, mints and admins of their choosing. No loss is demonstrated: the runtime rejects a write to an account the program does not own, which stops most handlers, but deposit_with_fee_exact never writes the vault. The severity depends on the signer seeds of the token CPIs, which are not written yet; without a check there it could be critical.",
+   "pre_state": "The handler succeeds with a vault account whose owner is not the program.",
+   "actors": "Any caller chooses the accounts.",
+   "finding": "F10"
+  },
+  "rule_vault_owner_checked_redeem_shares": {
+   "kind": "genuine issue",
+   "reason": "VaultInfo's comment says the owner is checked, but the code does not. A caller can pass a look-alike vault with counters, mints and admins of their choosing. No loss is demonstrated: the runtime rejects a write to an account the program does not own, which stops most handlers, but deposit_with_fee_exact never writes the vault. The severity depends on the signer seeds of the token CPIs, which are not written yet; without a check there it could be critical.",
+   "pre_state": "The handler succeeds with a vault account whose owner is not the program.",
+   "actors": "Any caller chooses the accounts.",
+   "finding": "F10"
+  },
+  "rule_vault_owner_checked_slash": {
+   "kind": "genuine issue",
+   "reason": "VaultInfo's comment says the owner is checked, but the code does not. A caller can pass a look-alike vault with counters, mints and admins of their choosing. No loss is demonstrated: the runtime rejects a write to an account the program does not own, which stops most handlers, but deposit_with_fee_exact never writes the vault. The severity depends on the signer seeds of the token CPIs, which are not written yet; without a check there it could be critical.",
+   "pre_state": "The handler succeeds with a vault account whose owner is not the program.",
+   "actors": "Any caller chooses the accounts.",
+   "finding": "F10"
+  },
+  "rule_vault_owner_checked_update_reward": {
+   "kind": "genuine issue",
+   "reason": "VaultInfo's comment says the owner is checked, but the code does not. A caller can pass a look-alike vault with counters, mints and admins of their choosing. No loss is demonstrated: the runtime rejects a write to an account the program does not own, which stops most handlers, but deposit_with_fee_exact never writes the vault. The severity depends on the signer seeds of the token CPIs, which are not written yet; without a check there it could be critical.",
+   "pre_state": "The handler succeeds with a vault account whose owner is not the program.",
+   "actors": "Any caller chooses the accounts.",
+   "finding": "F10"
+  }
+ },
+ "settings": {
+  "loop_iter": 2,
+  "optimistic_loop": null
+ },
+ "last_full_job": {
+  "link": "https://prover.certora.com/output/60724/e986947b7aff48568b47eedc5b5055ba",
+  "verdicts": {
+   "rule_accounts_tied_deposit": "VERIFIED",
+   "rule_accounts_tied_deposit_exact": "VERIFIED",
+   "rule_accounts_tied_deposit_with_fee": "VERIFIED",
+   "rule_accounts_tied_deposit_with_fee_exact": "VERIFIED",
+   "rule_accounts_tied_redeem_shares": "VERIFIED",
+   "rule_accounts_tied_update_reward": "VERIFIED",
+   "rule_assets_backed_deposit": "VERIFIED",
+   "rule_assets_backed_deposit_exact": "VERIFIED",
+   "rule_assets_backed_deposit_with_fee": "VERIFIED",
+   "rule_assets_backed_deposit_with_fee_exact": "VERIFIED",
+   "rule_assets_backed_redeem_shares": "VERIFIED",
+   "rule_backed_deposit": "VERIFIED",
+   "rule_backed_deposit_exact": "VERIFIED",
+   "rule_backed_deposit_with_fee": "VERIFIED",
+   "rule_backed_deposit_with_fee_exact": "VIOLATED",
+   "rule_backed_redeem_shares": "VERIFIED",
+   "rule_backed_slash": "VERIFIED",
+   "rule_backed_update_reward": "VERIFIED",
+   "rule_config_fixed_deposit": "VERIFIED",
+   "rule_config_fixed_deposit_exact": "VERIFIED",
+   "rule_config_fixed_deposit_with_fee": "VERIFIED",
+   "rule_config_fixed_deposit_with_fee_exact": "VERIFIED",
+   "rule_config_fixed_redeem_shares": "VERIFIED",
+   "rule_config_fixed_slash": "VERIFIED",
+   "rule_config_fixed_update_reward": "VERIFIED",
+   "rule_share_price_deposit": "VERIFIED",
+   "rule_share_price_deposit_exact": "VIOLATED",
+   "rule_share_price_deposit_with_fee": "VERIFIED",
+   "rule_share_price_deposit_with_fee_exact": "VERIFIED",
+   "rule_share_price_redeem_shares": "VERIFIED",
+   "rule_share_price_update_reward": "VERIFIED",
+   "rule_slash_uses_vault_asset_mint": "VIOLATED",
+   "rule_vault_owner_checked_deposit": "VIOLATED",
+   "rule_vault_owner_checked_deposit_exact": "VIOLATED",
+   "rule_vault_owner_checked_deposit_with_fee": "VIOLATED",
+   "rule_vault_owner_checked_deposit_with_fee_exact": "VIOLATED",
+   "rule_vault_owner_checked_redeem_shares": "VIOLATED",
+   "rule_vault_owner_checked_slash": "VIOLATED",
+   "rule_vault_owner_checked_update_reward": "VIOLATED"
+  }
+ }
+}

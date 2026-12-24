@@ -1,0 +1,33 @@
+== rule_backed_deposit_with_fee_exact
+<counterexample><assert>assertion failed</assert>rule_backed_deposit_with_fee_exact()
+CVT_nondet_u64: '833'
+certora_vault::processor::deposit_with_fee_exact::process_deposit_with_fee_exact(...)
+certora_vault::loaders::vault_with_fee_loaders::DepositWithFeeContext::load(...)
+certora_vault::loaders::vault_with_fee_loaders::DepositWithFeeContext::validate(...)
+certora_vault::operations::vault_exact_deposit_operations::vault_deposit_assets_with_fee_exact(...)
+certora_vault::certora::specs::invariants::model::spl_transfer_assets_from_user(...)
+certora_vault::certora::specs::invariants::model::spl_transfer_assets_from_user(...)
+pre
+shares: '0'
+assets: '0'
+fee_amount: '2^64 - 1'
+fee_bps: '0'
+post
+shares: '0'
+assets: '0'
+fee_amount: '2^64 - 1'
+fee_bps: '0'
+balance_pre: '0xfffffffffffff61d'
+balance_post: '0xfffffffffffff95e'
+supply_pre: '0'
+supply_post: '833'
+assert
+post.assets <= balance_post
+post.assets: '0'
+balance_post: '0xfffffffffffff95e'
+assert OK
+assert
+post.shares == supply_post
+post.shares: '0'
+supply_post: '833'
+assert FAIL</counterexample>

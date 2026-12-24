@@ -1,0 +1,12 @@
+== rule_accepted_fee_leaves_net
+<counterexample><assert>assertion failed</assert>rule_accepted_fee_leaves_net()
+CVT_nondet_u64: '10000'
+CVT_nondet_u64: '8'
+bps: '10000'
+amount: '8'
+net: '0'
+assert
+net > 0u64
+net: '0'
+0u64: '0'
+assert FAIL</counterexample>

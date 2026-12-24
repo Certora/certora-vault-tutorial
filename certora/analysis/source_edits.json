@@ -1,0 +1,29 @@
+[
+ {
+  "file": "programs/vault/src/processor/spl_token_utils.rs",
+  "kind": "mock",
+  "change": "the five existing mock_fn attributes point at specs/invariants/model.rs instead of mocks/processor.rs",
+  "reason": "setup rebuilds the harness layout; the stand-ins keep only executions the SPL Token program accepts (owner signs, mints match)",
+  "reaches": "every rule that drives a handler"
+ },
+ {
+  "file": "programs/vault/src/state.rs",
+  "kind": "mock",
+  "change": "mock_fn on create_vault_assets_account_address and create_vault_shares_mint_address: arbitrary address or an error",
+  "reason": "the Prover does not model PDA derivation",
+  "reaches": "deposit, deposit_exact and slash handlers; no rule states a PDA match"
+ },
+ {
+  "file": "programs/vault/src/utils/math.rs",
+  "kind": "certora-only code",
+  "change": "math_certora::mul_div_floor returns Err on a zero divisor",
+  "reason": "matches checked_div in the deployed math_native; previously the result was arbitrary",
+  "reaches": "every rule that converts shares and assets"
+ },
+ {
+  "file": "programs/vault/src/lib.rs",
+  "kind": "cfg",
+  "change": "mod certora is gated on the certora feature",
+  "reason": "the new harness does not compile without its dependencies; no effect on the program"
+ }
+]

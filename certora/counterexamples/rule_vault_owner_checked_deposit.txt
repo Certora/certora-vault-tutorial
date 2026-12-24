@@ -1,0 +1,12 @@
+== rule_vault_owner_checked_deposit
+<counterexample><assert>assertion failed</assert>rule_vault_owner_checked_deposit()
+CVT_nondet_u64: '12'
+certora_vault::processor::deposit::process_deposit(...)
+certora_vault::loaders::vault_loaders::DepositContext::load(...)
+certora_vault::loaders::vault_loaders::DepositContext::validate(...)
+CVT_nondet_u64: '188'
+CVT_nondet_u64: '140'
+certora_vault::operations::vault_operations::vault_deposit_assets(...)
+certora_vault::certora::specs::invariants::model::spl_transfer_assets_from_user(...)
+owned_by_program: '0'
+assert FAIL</counterexample>

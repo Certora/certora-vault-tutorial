@@ -1,0 +1,29 @@
+== rule_shares_bought_with_fee_exact_redeemable
+<counterexample><assert>assertion failed</assert>rule_shares_bought_with_fee_exact_redeemable()
+CVT_nondet_u8: '2'
+CVT_nondet_u64: '8'
+CVT_nondet_u64: '13'
+CVT_nondet_u8: '11'
+CVT_nondet_u64: '4'
+CVT_nondet_u64: '6'
+CVT_nondet_u64: '15'
+vault
+shares: '8'
+assets: '13'
+fee_amount: '6'
+fee_bps: '4'
+amount: '15'
+certora_vault::operations::vault_exact_deposit_operations::vault_deposit_assets_with_fee_exact(...)
+d
+shares_to_user: '9'
+shares_to_burn: '0'
+assets_to_vault: '14'
+assets_to_user: '0'
+assets_to_fee: '0'
+vault
+shares: '8'
+assets: '13'
+fee_amount: '6'
+fee_bps: '4'
+ok: '0'
+assert FAIL</counterexample>

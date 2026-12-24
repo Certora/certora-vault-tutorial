@@ -1,0 +1,20 @@
+== rule_plain_deposit_refused_when_fee_configured
+<counterexample><assert>assertion failed</assert>rule_plain_deposit_refused_when_fee_configured()
+CVT_nondet_u64: '5'
+certora_vault::processor::deposit::process_deposit(...)
+certora_vault::loaders::vault_loaders::DepositContext::load(...)
+certora_vault::loaders::vault_loaders::DepositContext::validate(...)
+CVT_nondet_u64: '1'
+CVT_nondet_u64: '1'
+certora_vault::operations::vault_operations::vault_deposit_assets(...)
+certora_vault::certora::specs::invariants::model::spl_transfer_assets_from_user(...)
+pre
+shares: '1'
+assets: '2'
+fee_amount: '0'
+fee_bps: '1'
+assert
+pre.fee_bps == 0u64
+pre.fee_bps: '1'
+0u64: '0'
+assert FAIL</counterexample>

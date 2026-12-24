@@ -1,0 +1,21 @@
+== rule_deposit_earns_shares_when_no_shares_exist
+<counterexample><assert>assertion failed</assert>rule_deposit_earns_shares_when_no_shares_exist()
+CVT_nondet_u8: '255'
+CVT_nondet_u64: '0'
+CVT_nondet_u64: '2^64 - 1'
+CVT_nondet_u8: '255'
+CVT_nondet_u64: '2^64 - 1'
+CVT_nondet_u64: '2^64 - 1'
+CVT_nondet_u64: '2^64 - 1'
+vault
+shares: '0'
+assets: '2^64 - 1'
+fee_amount: '2^64 - 1'
+fee_bps: '2^64 - 1'
+amount: '2^64 - 1'
+shares: '0'
+assert
+shares > 0u64
+shares: '0'
+0u64: '0'
+assert FAIL</counterexample>

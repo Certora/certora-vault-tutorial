@@ -1,0 +1,9 @@
+== rule_vault_owner_checked_slash
+<counterexample><assert>assertion failed</assert>rule_vault_owner_checked_slash()
+CVT_nondet_u64: '806'
+certora_vault::processor::slash::process_slash(...)
+certora_vault::loaders::vault_loaders::SlashContext::load(...)
+certora_vault::loaders::vault_loaders::SlashContext::validate(...)
+CVT_nondet_u64: '2^64 - 1'
+owned_by_program: '0'
+assert FAIL</counterexample>

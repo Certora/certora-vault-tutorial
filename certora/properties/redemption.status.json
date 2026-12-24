@@ -1,0 +1,80 @@
+{
+ "property_rules": {
+  "deposit_then_redeem_round_trip_no_profit": [
+   "rule_round_trip_deposit",
+   "rule_round_trip_deposit_exact",
+   "rule_round_trip_deposit_with_fee",
+   "rule_round_trip_redeem_then_deposit",
+   "rule_full_exit_then_deposit_no_asset_gain"
+  ],
+  "every_holder_can_redeem_all_shares": [
+   "rule_every_holding_redeemable",
+   "rule_probe_redeem_can_err",
+   "rule_probe_redeem_handler_succeeds",
+   "rule_full_exit_empties_vault"
+  ],
+  "split_redemption_not_more_profitable": [
+   "rule_split_redemption_no_gain"
+  ],
+  "redeem_burns_exactly_amount_shares": [
+   "rule_redeem_burns_exactly_and_pays_pro_rata"
+  ],
+  "redeem_payout_rounded_down_and_conserved": [
+   "rule_redeem_burns_exactly_and_pays_pro_rata"
+  ],
+  "redeem_amount_bounded_by_vault_shares": [
+   "rule_redeem_bounded_by_vault_and_holder"
+  ],
+  "redeem_rejects_aliased_account_roles": [
+   "rule_redeem_rejects_vault_as_destination"
+  ],
+  "redeem_rejects_vault_assets_as_user_destination": [
+   "rule_redeem_rejects_vault_as_destination"
+  ],
+  "no_panic_in_vault_helpers_and_degenerate_states": [
+   "rule_redeem_from_empty_vault_refused"
+  ],
+  "redeem_payout_at_least_amount_when_solvent": [
+   "rule_payout_between_amount_and_assets"
+  ],
+  "convert_shares_to_assets_branches_agree": [
+   "rule_shares_to_assets_is_floor",
+   "rule_redeem_from_empty_vault_refused"
+  ]
+ },
+ "partial": {
+  "deposit_then_redeem_round_trip_no_profit": "deposit_with_fee_exact is excluded: its shares cannot be redeemed (F1). Redeeming and depositing the proceeds does not always give at most the shares burnt: after a full exit the price restarts at 1:1 (4 shares worth 6 come back as 6 shares), with no gain in assets, which rule_full_exit_then_deposit_no_asset_gain shows. The effect on other holders is in rule_share_price_* (protocol).",
+  "every_holder_can_redeem_all_shares": "Holds only while Vault.shares equals the mint supply, which deposit_with_fee_exact breaks. Accounting only: account checks and the token transfer are not covered.",
+  "split_redemption_not_more_profitable": "The split. That more assets never lower a payout is not stated.",
+  "redeem_burns_exactly_amount_shares": "That no other share account changes is not stated.",
+  "redeem_amount_bounded_by_vault_shares": "The holder's own balance check is the token program's, taken from the model.",
+  "redeem_rejects_aliased_account_roles": "The destination pair. shares_mint against assets_mint is in rule_accounts_tied_redeem_shares (protocol). The other pairs rely on the token program refusing mismatched mints.",
+  "no_panic_in_vault_helpers_and_degenerate_states": "Only the empty-vault redemption is checked. Panics are outside what the rules see. By reading, VaultInfo panics on account data shorter than a Vault; the transaction then fails and changes nothing."
+ },
+ "expected_failures": {},
+ "settings": {
+  "loop_iter": 2,
+  "optimistic_loop": null
+ },
+ "last_full_job": {
+  "link": "https://prover.certora.com/output/60724/40628949a22f47fc9a9dd7eb52c5d3a2",
+  "verdicts": {
+   "rule_every_holding_redeemable": "VERIFIED",
+   "rule_full_exit_empties_vault": "VERIFIED",
+   "rule_full_exit_then_deposit_no_asset_gain": "VERIFIED",
+   "rule_payout_between_amount_and_assets": "VERIFIED",
+   "rule_probe_redeem_can_err": "VERIFIED",
+   "rule_probe_redeem_handler_succeeds": "VERIFIED",
+   "rule_redeem_bounded_by_vault_and_holder": "VERIFIED",
+   "rule_redeem_burns_exactly_and_pays_pro_rata": "VERIFIED",
+   "rule_redeem_from_empty_vault_refused": "VERIFIED",
+   "rule_redeem_rejects_vault_as_destination": "VERIFIED",
+   "rule_round_trip_deposit": "VERIFIED",
+   "rule_round_trip_deposit_exact": "VERIFIED",
+   "rule_round_trip_deposit_with_fee": "VERIFIED",
+   "rule_round_trip_redeem_then_deposit": "VERIFIED",
+   "rule_shares_to_assets_is_floor": "VERIFIED",
+   "rule_split_redemption_no_gain": "VERIFIED"
+  }
+ }
+}

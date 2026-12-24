@@ -1,0 +1,22 @@
+== rule_update_reward_excludes_pending_fees
+<counterexample><assert>assertion failed</assert>rule_update_reward_excludes_pending_fees()
+certora_vault::processor::update_reward::process_update_reward(...)
+certora_vault::loaders::vault_loaders::UpdateRewardContext::load(...)
+certora_vault::loaders::vault_loaders::VaultInfo::validate(...)
+certora_vault::loaders::vault_loaders::UpdateRewardContext::validate(...)
+pre
+shares: '0'
+assets: '0'
+fee_amount: '1'
+fee_bps: '0'
+post
+shares: '0'
+assets: '3'
+fee_amount: '1'
+fee_bps: '0'
+balance: '3'
+assert
+int(post.assets) + int(pre.fee_amount) <= int(balance)
+int(post.assets) + int(pre.fee_amount): '4'
+int(balance): '3'
+assert FAIL</counterexample>

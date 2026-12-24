@@ -1,0 +1,9 @@
+== rule_slash_uses_vault_asset_mint
+<counterexample><assert>assertion failed</assert>rule_slash_uses_vault_asset_mint()
+CVT_nondet_u64: '2888'
+certora_vault::processor::slash::process_slash(...)
+certora_vault::loaders::vault_loaders::SlashContext::load(...)
+certora_vault::loaders::vault_loaders::SlashContext::validate(...)
+CVT_nondet_u64: '2^64 - 1'
+mint_matches: '0'
+assert FAIL</counterexample>

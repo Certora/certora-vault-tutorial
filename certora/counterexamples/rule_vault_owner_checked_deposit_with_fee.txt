@@ -1,0 +1,11 @@
+== rule_vault_owner_checked_deposit_with_fee
+<counterexample><assert>assertion failed</assert>rule_vault_owner_checked_deposit_with_fee()
+CVT_nondet_u64: '2'
+certora_vault::processor::deposit_with_fee::process_deposit_with_fee(...)
+certora_vault::loaders::vault_with_fee_loaders::DepositWithFeeContext::load(...)
+certora_vault::loaders::vault_with_fee_loaders::DepositWithFeeContext::validate(...)
+certora_vault::operations::vault_fee_operations::vault_deposit_assets_with_fee(...)
+certora_vault::certora::specs::invariants::model::spl_transfer_assets_from_user(...)
+certora_vault::certora::specs::invariants::model::spl_transfer_assets_from_user(...)
+owned_by_program: '0'
+assert FAIL</counterexample>

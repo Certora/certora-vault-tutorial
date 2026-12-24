@@ -1,0 +1,32 @@
+== rule_mints_at_most_assets_deposit_with_fee_exact
+<counterexample><assert>assertion failed</assert>rule_mints_at_most_assets_deposit_with_fee_exact()
+CVT_nondet_u8: '0'
+CVT_nondet_u64: '0'
+CVT_nondet_u64: '0'
+CVT_nondet_u8: '0'
+CVT_nondet_u64: '0'
+CVT_nondet_u64: '0'
+CVT_nondet_u64: '1797'
+vault
+shares: '0'
+assets: '0'
+fee_amount: '0'
+fee_bps: '0'
+amount: '1797'
+certora_vault::operations::vault_exact_deposit_operations::vault_deposit_assets_with_fee_exact(...)
+e
+shares_to_user: '1797'
+shares_to_burn: '0'
+assets_to_vault: '1797'
+assets_to_user: '0'
+assets_to_fee: '0'
+vault
+shares: '0'
+assets: '0'
+fee_amount: '0'
+fee_bps: '0'
+assert
+int(pre) + int(e.shares_to_user) <= int(vault.num_assets())
+int(pre) + int(e.shares_to_user): '1797'
+int(vault.num_assets()): '0'
+assert FAIL</counterexample>

@@ -1,0 +1,93 @@
+{
+ "property_rules": {
+  "slash_loss_not_escapable_by_front_running": [
+   "rule_slash_not_escapable_by_redeeming_first"
+  ],
+  "update_reward_uses_actual_token_amount": [
+   "rule_update_reward_books_the_real_balance"
+  ],
+  "gross_assets_backed": [
+   "rule_update_reward_excludes_pending_fees"
+  ],
+  "slash_requires_slash_admin_signature": [
+   "rule_slash_only_by_slash_admin"
+  ],
+  "update_reward_assets_monotone_shares_fixed": [
+   "rule_update_reward_books_the_real_balance"
+  ],
+  "update_reward_and_slash_only_touch_assets": [
+   "rule_update_reward_books_the_real_balance",
+   "rule_slash_moves_exact_amount"
+  ],
+  "update_reward_excludes_pending_fees": [
+   "rule_update_reward_excludes_pending_fees"
+  ],
+  "slash_moves_exact_amount": [
+   "rule_slash_moves_exact_amount",
+   "rule_slash_rejects_vault_as_destination",
+   "rule_slash_survives_update_reward"
+  ],
+  "slash_rejects_vault_as_destination": [
+   "rule_slash_rejects_vault_as_destination"
+  ],
+  "update_reward_live_when_consistent": [
+   "rule_update_reward_live",
+   "rule_probe_update_reward_can_err"
+  ],
+  "slash_live_within_solvency_bound": [
+   "rule_slash_live_within_solvency",
+   "rule_probe_slash_can_err"
+  ]
+ },
+ "partial": {
+  "update_reward_uses_actual_token_amount": "Against the model. The deployed spl_token_account_amount is a stub that returns 0.",
+  "gross_assets_backed": "The mapped rule is the one that fails (F13). fee_amount never grows (config rules), so with a vault created at fee_amount = 0 this is the asset half of vault_counters_backed_by_token_state.",
+  "update_reward_and_slash_only_touch_assets": "Configuration fields are covered by rule_config_fixed_update_reward and rule_config_fixed_slash in protocol.",
+  "slash_moves_exact_amount": "The last sentence is checked for a vault whose assets equal its balance before the slash, and a destination other than the vault account.",
+  "update_reward_live_when_consistent": "Accounting only: account checks and the token transfer are not covered.",
+  "slash_live_within_solvency_bound": "Accounting only: account checks and the token transfer are not covered."
+ },
+ "expected_failures": {
+  "rule_slash_not_escapable_by_redeeming_first": {
+   "kind": "genuine issue",
+   "reason": "Redemption is immediate, so a holder who sees a slash coming can leave at the old price. The slash is then spread over fewer shares.",
+   "pre_state": "Prover: shares 9, assets 12; one holder redeems 8 shares, then 1 atom is slashed: the last share is worth 1 instead of 11/9.",
+   "actors": "Any holder; the slash admin behaves honestly.",
+   "finding": "F5"
+  },
+  "rule_slash_rejects_vault_as_destination": {
+   "kind": "genuine issue",
+   "reason": "A slash to the vault's own account lowers Vault.assets while the tokens stay, and update_reward then returns them. The deposit check against a self-transfer is commented out in process_deposit; the token program still requires the account's owner or delegate to sign, and a PDA owner cannot.",
+   "pre_state": "The slash succeeds with the vault token account as destination.",
+   "actors": "Slash admin for slash; owner of the vault token account for deposit.",
+   "finding": "F11"
+  },
+  "rule_update_reward_excludes_pending_fees": {
+   "kind": "genuine issue",
+   "reason": "update_reward books the whole token balance and ignores fee_amount. No instruction raises fee_amount today, so this is latent.",
+   "pre_state": "Prover: shares 0, assets 0, fee_amount 1, balance 3: update_reward books 3. A non-zero fee_amount can only come from vault creation or a later program version.",
+   "actors": "No signer on update_reward.",
+   "finding": "F13"
+  }
+ },
+ "settings": {
+  "loop_iter": 2,
+  "optimistic_loop": null
+ },
+ "last_full_job": {
+  "link": "https://prover.certora.com/output/60724/da675ad7c7f444f98b8563c4fb246373",
+  "verdicts": {
+   "rule_probe_slash_can_err": "VERIFIED",
+   "rule_probe_update_reward_can_err": "VERIFIED",
+   "rule_slash_live_within_solvency": "VERIFIED",
+   "rule_slash_moves_exact_amount": "VERIFIED",
+   "rule_slash_not_escapable_by_redeeming_first": "VIOLATED",
+   "rule_slash_only_by_slash_admin": "VERIFIED",
+   "rule_slash_rejects_vault_as_destination": "VIOLATED",
+   "rule_slash_survives_update_reward": "VERIFIED",
+   "rule_update_reward_books_the_real_balance": "VERIFIED",
+   "rule_update_reward_excludes_pending_fees": "VIOLATED",
+   "rule_update_reward_live": "VERIFIED"
+  }
+ }
+}

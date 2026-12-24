@@ -1,0 +1,42 @@
+== rule_inflation_no_profit_deposit
+<counterexample><assert>assertion failed</assert>rule_inflation_no_profit_deposit()
+CVT_nondet_u8: '9'
+CVT_nondet_u64: '0'
+CVT_nondet_u64: '0'
+CVT_nondet_u8: '6'
+CVT_nondet_u64: '4'
+CVT_nondet_u64: '5'
+CVT_nondet_u64: '2'
+CVT_nondet_u64: '10'
+CVT_nondet_u64: '8'
+seed: '2'
+donation: '10'
+victim_amount: '8'
+vault
+shares: '2'
+assets: '12'
+fee_amount: '5'
+fee_bps: '4'
+victim
+shares_to_user: '1'
+shares_to_burn: '0'
+assets_to_vault: '8'
+assets_to_user: '0'
+assets_to_fee: '0'
+after_victim
+shares: '3'
+assets: '20'
+fee_amount: '5'
+fee_bps: '4'
+spent: '12'
+out
+shares_to_user: '0'
+shares_to_burn: '2'
+assets_to_vault: '0'
+assets_to_user: '13'
+assets_to_fee: '0'
+assert
+received <= spent
+received: '13'
+spent: '12'
+assert FAIL</counterexample>

@@ -1,0 +1,34 @@
+== rule_fee_exact_deposit_not_claimable_by_others
+<counterexample><assert>assertion failed</assert>rule_fee_exact_deposit_not_claimable_by_others()
+CVT_nondet_u8: '9'
+CVT_nondet_u64: '4'
+CVT_nondet_u64: '6'
+CVT_nondet_u8: '7'
+CVT_nondet_u64: '8'
+CVT_nondet_u64: '2'
+CVT_nondet_u64: '5'
+vault
+shares: '4'
+assets: '6'
+fee_amount: '2'
+fee_bps: '8'
+amount: '5'
+certora_vault::operations::vault_exact_deposit_operations::vault_deposit_assets_with_fee_exact(...)
+d
+shares_to_user: '3'
+shares_to_burn: '0'
+assets_to_vault: '4'
+assets_to_user: '0'
+assets_to_fee: '0'
+balance: '10'
+r
+shares_to_user: '0'
+shares_to_burn: '4'
+assets_to_vault: '0'
+assets_to_user: '10'
+assets_to_fee: '0'
+assert
+r.assets_to_user <= owed
+r.assets_to_user: '10'
+owed: '6'
+assert FAIL</counterexample>

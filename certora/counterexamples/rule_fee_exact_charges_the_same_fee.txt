@@ -1,0 +1,30 @@
+== rule_fee_exact_charges_the_same_fee
+<counterexample><assert>assertion failed</assert>rule_fee_exact_charges_the_same_fee()
+CVT_nondet_u8: '6'
+CVT_nondet_u64: '8'
+CVT_nondet_u64: '12'
+CVT_nondet_u8: '14'
+CVT_nondet_u64: '4750'
+CVT_nondet_u64: '10'
+CVT_nondet_u64: '4'
+certora_vault::operations::vault_exact_deposit_operations::vault_deposit_assets_with_fee_exact(...)
+CVT_nondet_u64: '5'
+vault
+shares: '8'
+assets: '12'
+fee_amount: '10'
+fee_bps: '4750'
+amount: '4'
+e
+shares_to_user: '2'
+shares_to_burn: '0'
+assets_to_vault: '3'
+assets_to_user: '0'
+assets_to_fee: '1'
+gross_amount: '5'
+gross.fee: '2'
+assert
+e.assets_to_fee >= gross.fee
+e.assets_to_fee: '1'
+gross.fee: '2'
+assert FAIL</counterexample>

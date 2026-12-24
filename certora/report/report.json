@@ -1,0 +1,2651 @@
+{
+ "program": "programs/vault",
+ "totals": {
+  "rules": {
+   "BAD": 30,
+   "GOOD": 95
+  },
+  "properties": {
+   "BAD": 26,
+   "GOOD_PARTIAL": 31,
+   "GOOD": 6,
+   "SKIPPED": 10
+  }
+ },
+ "sections": [
+  {
+   "title": "Deposits and fees",
+   "description": "Deposits book what they take, price shares fairly and charge the configured fee.",
+   "properties": [
+    "deposit_with_fee_exact_updates_counters",
+    "donation_inflation_first_deposit",
+    "jit_deposit_cannot_capture_unsynced_rewards",
+    "user_stated_bounds_on_deposit_and_redeem",
+    "exact_deposit_bounds",
+    "deposit_shares_monotone_no_split_gain",
+    "deposit_rejects_vault_assets_account_as_source",
+    "deposit_live_when_shares_zero_assets_positive",
+    "fee_account_distinct_and_of_assets_mint",
+    "fee_bypass_via_plain_deposit",
+    "deposit_moves_exact_tokens",
+    "zero_shares_or_assets_rejected",
+    "deposit_with_fee_split_conserves_amount",
+    "deposit_arithmetic_overflow_errors",
+    "accepted_fee_bps_keeps_fee_deposits_live",
+    "deposit_monotone_counters",
+    "configured_fee_never_zero",
+    "fee_bps_bound_and_fee_computation_total",
+    "zero_fee_equivalence",
+    "fee_exact_fee_base_consistent",
+    "exact_variants_mint_same_shares"
+   ]
+  },
+  {
+   "title": "Redemptions",
+   "description": "A holder can redeem every share, for a fair amount and no more.",
+   "properties": [
+    "deposit_then_redeem_round_trip_no_profit",
+    "every_holder_can_redeem_all_shares",
+    "split_redemption_not_more_profitable",
+    "redeem_burns_exactly_amount_shares",
+    "redeem_payout_rounded_down_and_conserved",
+    "redeem_amount_bounded_by_vault_shares",
+    "redeem_rejects_aliased_account_roles",
+    "redeem_rejects_vault_assets_as_user_destination",
+    "no_panic_in_vault_helpers_and_degenerate_states",
+    "redeem_payout_at_least_amount_when_solvent",
+    "convert_shares_to_assets_branches_agree"
+   ]
+  },
+  {
+   "title": "Rewards and slashing",
+   "description": "Rewards are booked from the real balance, and only the slash admin can slash.",
+   "properties": [
+    "slash_loss_not_escapable_by_front_running",
+    "update_reward_uses_actual_token_amount",
+    "gross_assets_backed",
+    "slash_requires_slash_admin_signature",
+    "update_reward_assets_monotone_shares_fixed",
+    "update_reward_and_slash_only_touch_assets",
+    "update_reward_excludes_pending_fees",
+    "slash_moves_exact_amount",
+    "slash_rejects_vault_as_destination",
+    "update_reward_live_when_consistent",
+    "slash_live_within_solvency_bound"
+   ]
+  },
+  {
+   "title": "Fee collection",
+   "description": "Only the admin can collect, once, exactly what is pending. The handler itself is not part of the program.",
+   "properties": [
+    "collect_fee_idempotent_second_call_zero",
+    "fee_amount_matches_fee_flows",
+    "collect_fee_only_vault_admin",
+    "collect_fee_vault_info_writable",
+    "collect_fee_transfers_exact_pending_and_clears",
+    "collect_fee_vault_accounting_unchanged",
+    "collect_fee_liveness",
+    "collect_fee_no_lamport_or_owner_change"
+   ]
+  },
+  {
+   "title": "Protocol-wide",
+   "description": "Accounts are the right ones, settings do not change, and the books match the tokens.",
+   "properties": [
+    "redeem_only_burns_authorised_shares",
+    "update_reward_live_when_balance_below_assets",
+    "vault_token_accounts_pinned",
+    "token_movements_only_in_assets_mint",
+    "pda_signer_seeds_scoped",
+    "redeem_does_not_pass_vault_info_to_cpis",
+    "vault_counters_backed_by_token_state",
+    "share_price_never_decreases_except_by_slash",
+    "stored_bumps_canonical_and_signer_seeds_bound",
+    "vault_configuration_fields_immutable",
+    "vault_info_owned_typed_and_sized",
+    "deposit_variants_enforce_same_account_checks",
+    "deposit_pulls_only_from_signer",
+    "redeem_vault_info_writable_and_persisted",
+    "vault_assets_account_validated_identically_everywhere",
+    "shares_mint_validated_identically_everywhere",
+    "vault_creation_establishes_consistent_baseline",
+    "deposit_changes_only_counters",
+    "deposit_rejects_uninitialised_vault",
+    "all_handlers_reachable_via_dispatch",
+    "redeem_changes_only_shares_and_assets_fields"
+   ]
+  },
+  {
+   "title": "Solvency invariant",
+   "description": "The vault never records more shares than assets. Other rules rely on it.",
+   "properties": [
+    "vault_solvency_shares_le_assets"
+   ]
+  }
+ ],
+ "findings": [
+  {
+   "id": "F1",
+   "title": "Shares bought with deposit_with_fee_exact are never recorded, and the deposit goes to other holders",
+   "severity": "high",
+   "trust_class": "unprivileged",
+   "availability": false,
+   "rules": [
+    "rule_deposit_with_fee_exact_books_what_moved",
+    "rule_shares_bought_with_fee_exact_redeemable",
+    "rule_fee_exact_deposit_not_claimable_by_others",
+    "rule_zero_fee_equivalent_exact",
+    "rule_backed_deposit_with_fee_exact",
+    "rule_mints_at_most_assets_deposit_with_fee_exact"
+   ],
+   "description": "vault_deposit_assets_with_fee_exact computes the shares and assets but never calls mint_shares or add_token. The user pays and receives share tokens, while Vault.shares and Vault.assets stay unchanged. The next update_reward, which needs no signer, books the deposit as reward for the recorded shares. The recorded holders can then redeem it, after which the depositor's redemption fails. A first depositor cannot redeem at all.",
+   "pre_state": "Prover: shares 4, assets 6; deposit_with_fee_exact(5) takes 4 atoms; update_reward; the holder of the 4 recorded shares redeems 10 instead of 6. Native replay: 1000/1000, a 500 deposit, the earlier holders leave with 1500, the depositor's redemption errors.",
+   "actors": "Depositor and earlier holder, both ordinary users; update_reward has no signer.",
+   "recommendation": "Call vault.mint_shares(shares_to_user) and vault.add_token(assets_to_vault), as vault_deposit_assets_exact does."
+  },
+  {
+   "id": "F2",
+   "title": "First-depositor inflation attack on plain deposits",
+   "severity": "high",
+   "trust_class": "unprivileged",
+   "availability": false,
+   "rules": [
+    "rule_inflation_no_profit_deposit"
+   ],
+   "description": "An attacker deposits a little into an empty vault, donates tokens to the vault account and calls update_reward. The next plain deposit takes the victim's full amount but rounds their shares down, and the attacker redeems part of it. There is no minimum-shares argument with which the victim could refuse.",
+   "pre_state": "Prover: empty vault, seed 2, donation 10, victim deposits 8 and gets 1 share worth 6; the attacker spends 12 and redeems 13. Native replay: the attacker spends 1,000,001 and gets 1,500,000 from a victim deposit of 2,000,000.",
+   "actors": "Attacker and victim, both ordinary users.",
+   "recommendation": "Add a min_shares argument to every deposit, and virtual shares/assets or a locked minimum deposit at creation. The exact variants passed the same attack rule."
+  },
+  {
+   "id": "F3",
+   "title": "A donation to a vault with no shares blocks all booked deposits",
+   "severity": "medium",
+   "trust_class": "unprivileged",
+   "availability": true,
+   "rules": [
+    "rule_deposit_earns_shares_when_no_shares_exist",
+    "rule_probe_deposit_succeeds_when_no_shares_exist"
+   ],
+   "description": "With shares = 0 and assets > 0 the share price is computed as 0 shares per asset, so every deposit computes 0 shares and is refused. Anyone reaches the state by sending 1 atom to an unused or fully exited vault and calling update_reward. Only the slash admin can undo it, by slashing the donated assets.",
+   "pre_state": "Prover: with shares 0 and assets > 0 no plain deposit succeeds (unreachable probe; its control and the path into the state are both reachable). Native replay: deposit, deposit_exact and deposit_with_fee all fail after a 1-atom donation; a slash of 1 atom restores the vault.",
+   "actors": "Any token holder; update_reward has no signer.",
+   "recommendation": "Price deposits 1:1 whenever shares = 0, or use virtual shares."
+  },
+  {
+   "id": "F4",
+   "title": "A just-in-time deposit takes rewards earned by others",
+   "severity": "medium",
+   "trust_class": "unprivileged",
+   "availability": false,
+   "rules": [
+    "rule_no_profit_from_unsynced_rewards"
+   ],
+   "description": "Deposits are priced from Vault.assets, which excludes tokens that arrived since the last update_reward. A user can deposit, call update_reward and redeem at once, and collect a share of rewards that accrued before they joined.",
+   "pre_state": "Prover: shares 9, assets 12, 13 unbooked; a deposit of 8 redeems 13. Native replay: with 1000 staked and 1000 of reward waiting, a 9000 deposit leaves with 9900.",
+   "actors": "Any depositor; update_reward has no signer.",
+   "recommendation": "Book the vault token balance at the start of every deposit and redemption, or release rewards over time."
+  },
+  {
+   "id": "F5",
+   "title": "A holder can redeem ahead of a slash and leave the loss to the others",
+   "severity": "medium",
+   "trust_class": "unprivileged",
+   "availability": false,
+   "rules": [
+    "rule_slash_not_escapable_by_redeeming_first"
+   ],
+   "description": "Redemption is immediate, so a holder who sees a slash coming can leave at the old price. The slash is then spread over fewer shares.",
+   "pre_state": "Prover: shares 9, assets 12; one holder redeems 8 shares, then 1 atom is slashed: the last share is worth 1 instead of 11/9.",
+   "actors": "Any holder; the slash admin behaves honestly.",
+   "recommendation": "Add a redemption delay, or a way to pause redemptions while a slash is pending."
+  },
+  {
+   "id": "F6",
+   "title": "Plain deposits skip the configured fee",
+   "severity": "medium",
+   "trust_class": "unprivileged",
+   "availability": false,
+   "rules": [
+    "rule_plain_deposit_refused_when_fee_configured"
+   ],
+   "description": "deposit and deposit_exact are open on a vault with a deposit fee and charge nothing, so the fee is optional. The loss falls on the fee recipient.",
+   "pre_state": "Prover: fee_bps 1, process_deposit succeeds.",
+   "actors": "Any depositor.",
+   "recommendation": "Refuse the fee-free variants when fee_bps > 0, unless a fee-free path is intended."
+  },
+  {
+   "id": "F7",
+   "title": "deposit_exact rounds the price down, against existing holders",
+   "severity": "low",
+   "trust_class": "unprivileged",
+   "availability": false,
+   "rules": [
+    "rule_share_price_deposit_exact",
+    "rule_repeated_exact_deposits_no_profit"
+   ],
+   "description": "The assets charged for the shares are rounded down, so each deposit can underpay by up to one atom. The holders pay for it, and it adds up over repeated deposits. It matters mainly for low-decimal tokens or very small vaults; elsewhere transaction fees exceed the gain.",
+   "pre_state": "Prover: two deposits and one exit gain 1 atom. Native replay: on a 200-share, 300-asset vault, 200 deposits cost 200 atoms and redeem for 250.",
+   "actors": "Any depositor.",
+   "recommendation": "Round the charged assets up with the existing, unused ceil helper."
+  },
+  {
+   "id": "F8",
+   "title": "A configured fee can round to zero, and deposit_with_fee_exact charges less than deposit_with_fee",
+   "severity": "low",
+   "trust_class": "unprivileged",
+   "availability": false,
+   "rules": [
+    "rule_configured_fee_never_zero",
+    "rule_fee_exact_charges_the_same_fee"
+   ],
+   "description": "The fee is rounded down, so a small deposit pays none and a large one can be split. The exact variant charges the rate on the net amount rather than the gross. The loss falls on the fee recipient.",
+   "pre_state": "Prover: fee_bps 6, a deposit of 4 pays 0. With fee_bps 4750, the exact variant charges 1 on 3 net where deposit_with_fee charges 2. By arithmetic, at 10% and a 1:1 price an amount of 1000 pays 90 instead of 100.",
+   "actors": "Any depositor.",
+   "recommendation": "Round the fee up, and use one fee base for both variants."
+  },
+  {
+   "id": "F9",
+   "title": "deposit_with_fee_exact accepts deposits that buy nothing",
+   "severity": "informational",
+   "trust_class": "self_harm",
+   "availability": false,
+   "rules": [
+    "rule_nonzero_deposit_with_fee_exact"
+   ],
+   "description": "The other variants refuse a deposit that yields 0 shares. This one reports success with 0 shares, 0 assets and 0 fee, so nothing is lost but a caller may believe they deposited.",
+   "pre_state": "Prover: shares 1, assets 2, amount 1.",
+   "actors": "The depositor.",
+   "recommendation": "Fixed by F1's fix, because mint_shares refuses 0."
+  },
+  {
+   "id": "F10",
+   "title": "No handler checks that the vault account belongs to the program",
+   "severity": "informational",
+   "trust_class": "unprivileged",
+   "availability": false,
+   "rules": [
+    "rule_vault_owner_checked_deposit",
+    "rule_vault_owner_checked_deposit_exact",
+    "rule_vault_owner_checked_deposit_with_fee",
+    "rule_vault_owner_checked_deposit_with_fee_exact",
+    "rule_vault_owner_checked_redeem_shares",
+    "rule_vault_owner_checked_update_reward",
+    "rule_vault_owner_checked_slash"
+   ],
+   "description": "VaultInfo's comment says the owner is checked, but the code does not. A caller can pass a look-alike vault with counters, mints and admins of their choosing. No loss is demonstrated: the runtime rejects a write to an account the program does not own, which stops most handlers, but deposit_with_fee_exact never writes the vault. The severity depends on the signer seeds of the token CPIs, which are not written yet; without a check there it could be critical.",
+   "pre_state": "Prover: every handler succeeds with a vault account of another owner.",
+   "actors": "Any caller chooses the accounts.",
+   "recommendation": "Require vault_info.owner == program id, and add an account discriminator."
+  },
+  {
+   "id": "F11",
+   "title": "Slash and deposit accept the vault's own token account on the other side",
+   "severity": "informational",
+   "trust_class": "trusted_party",
+   "trusted_precondition": "slash admin or owner/delegate of the vault token account: must pass the vault account as destination, or sign as the source's authority",
+   "availability": false,
+   "rules": [
+    "rule_slash_rejects_vault_as_destination",
+    "rule_deposit_rejects_vault_as_source"
+   ],
+   "description": "A slash to the vault's own account lowers Vault.assets while the tokens stay, and update_reward then returns them. The deposit check against a self-transfer is commented out in process_deposit; the token program still requires the account's owner or delegate to sign, and a PDA owner cannot.",
+   "pre_state": "Prover: both handlers succeed with the two accounts equal.",
+   "actors": "Slash admin for slash; owner of the vault token account for deposit.",
+   "recommendation": "Require different keys in SlashContext, and restore the commented-out check."
+  },
+  {
+   "id": "F12",
+   "title": "Vault settings are not validated: a 100% fee blocks fee deposits, and the fee account may be the vault account",
+   "severity": "informational",
+   "trust_class": "trusted_party",
+   "trusted_precondition": "whoever creates the vault: must set fee_bps to 10000, or the fee account to the vault token account",
+   "availability": false,
+   "rules": [
+    "rule_accepted_fee_leaves_net",
+    "rule_fee_account_is_not_the_vault_account"
+   ],
+   "description": "FeeBps accepts 10000, which leaves nothing to deposit. If the fee account is the vault's token account, fees become rewards for holders.",
+   "pre_state": "Prover: bps 10000, amount 8, net 0; and deposit_with_fee succeeds with the two accounts equal.",
+   "actors": "Vault creator.",
+   "recommendation": "Cap the fee below 100% and check the fee account at creation."
+  },
+  {
+   "id": "F13",
+   "title": "Latent: update_reward would count pending fees as rewards",
+   "severity": "informational",
+   "trust_class": "trusted_party",
+   "trusted_precondition": "whoever creates the vault, or a later version of the program: must make fee_amount non-zero",
+   "availability": false,
+   "rules": [
+    "rule_update_reward_excludes_pending_fees"
+   ],
+   "description": "update_reward books the whole token balance and ignores fee_amount. No instruction raises fee_amount today, so this is latent.",
+   "pre_state": "Prover: shares 0, assets 0, fee_amount 1, balance 3: update_reward books 3. A non-zero fee_amount can only come from vault creation or a later program version.",
+   "actors": "No signer on update_reward.",
+   "recommendation": "Subtract fee_amount from the balance, or remove the unused field."
+  },
+  {
+   "id": "F14",
+   "title": "Slash does not check that the mint passed is the vault's asset mint",
+   "severity": "informational",
+   "trust_class": "trusted_party",
+   "trusted_precondition": "slash admin: must pass the wrong mint",
+   "availability": false,
+   "rules": [
+    "rule_slash_uses_vault_asset_mint"
+   ],
+   "description": "Every other handler that takes the mint compares it with the one stored in the vault. A checked token transfer would refuse a mint that does not match the accounts, so no loss is shown.",
+   "pre_state": "Prover: process_slash succeeds with another mint.",
+   "actors": "Slash admin.",
+   "recommendation": "Compare assets_mint with vault.assets_mint in SlashContext."
+  }
+ ],
+ "observations": [
+  "The token helpers in spl_token_utils.rs are empty: they move no tokens, and the balance reader returns 0. In the build as written, update_reward fails on any vault with assets. All token results below are about a model of the token program.",
+  "The crate has no entrypoint, no instruction that creates a vault, and process_collect_fee is not compiled (it is missing from processor/mod.rs). None of this could be verified.",
+  "No deposit takes a minimum number of shares and redeem takes no minimum payout. The exact deposits do bound what the user pays.",
+  "The PDA checks on the vault accounts are made by some handlers and skipped by others: redeem, update_reward and both fee deposits skip them, and slash checks only the PDA and not the stored key.",
+  "Nothing in the program checks the mint, owner, delegate or freeze authority of the vault token account and the shares mint. Whoever creates the vault has to get them right."
+ ],
+ "properties": [
+  {
+   "title": "deposit_with_fee_exact_updates_counters",
+   "sort": "attack_vector",
+   "description": "A successful deposit_with_fee_exact must increase Vault.shares by exactly the shares it mints to user_shares_account, and Vault.assets by exactly the net assets it transfers into the vault assets account. Observable violation: after deposit_with_fee_exact, the shares mint supply exceeds Vault.shares, or the vault token balance grew while Vault.assets is unchanged. Consequences of a violation: later redemptions underflow, the next update_reward hands the depositor's assets to all holders, and later deposits are mispriced. (Involves: Deposits, Redemption, Rewards & Slashing, spl_token_program.)",
+   "handlers": [
+    "process_deposit",
+    "process_deposit_with_fee",
+    "process_deposit_with_fee_exact",
+    "process_update_reward"
+   ],
+   "source": "property_generator",
+   "rank": 1,
+   "component": "deposits",
+   "rules": [
+    {
+     "name": "rule_deposit_with_fee_exact_books_what_moved",
+     "outcome": "BAD",
+     "finding": "F1"
+    },
+    {
+     "name": "rule_shares_bought_with_fee_exact_redeemable",
+     "outcome": "BAD",
+     "finding": "F1"
+    },
+    {
+     "name": "rule_fee_exact_deposit_not_claimable_by_others",
+     "outcome": "BAD",
+     "finding": "F1"
+    }
+   ],
+   "outcome": "BAD",
+   "partial": null,
+   "skipped": null,
+   "job": "https://prover.certora.com/output/60724/ed523d1731a341daa2cb1e847c6ed8f7"
+  },
+  {
+   "title": "donation_inflation_first_deposit",
+   "sort": "attack_vector",
+   "description": "Attack: while Vault.shares == Vault.assets == 0, the attacker deposits 1 atom, transfers a large amount directly to the vault assets account, and calls update_reward. A victim then deposits through any deposit variant, and the attacker redeems. Violation: the attacker's final asset balance exceeds their initial one. For deposit_exact, the victim's loss must be at most 1 atom and the attacker's gain at most 0. (Involves: Deposits, Rewards & Slashing, Redemption, spl_token_program.)",
+   "handlers": [
+    "process_deposit",
+    "process_deposit_exact",
+    "process_update_reward"
+   ],
+   "source": "property_generator",
+   "rank": 2,
+   "component": "deposits",
+   "rules": [
+    {
+     "name": "rule_inflation_no_profit_deposit",
+     "outcome": "BAD",
+     "finding": "F2"
+    },
+    {
+     "name": "rule_inflation_no_profit_deposit_exact",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_exact_deposit_loss_at_most_one",
+     "outcome": "GOOD",
+     "finding": null
+    }
+   ],
+   "outcome": "BAD",
+   "partial": "The attack is run against deposit and deposit_exact victims. The fee variants price shares with the same functions but are not run in the sequence.",
+   "skipped": null,
+   "job": "https://prover.certora.com/output/60724/ed523d1731a341daa2cb1e847c6ed8f7"
+  },
+  {
+   "title": "jit_deposit_cannot_capture_unsynced_rewards",
+   "sort": "attack_vector",
+   "description": "The shares a deposit mints must not depend on whether rewards already sitting in the vault assets account were synced by update_reward before or after the deposit. Violation: a sequence deposit, update_reward, redeem_shares leaves the attacker with more assets than before, while existing holders' assets per share end lower than if update_reward had run first. (Involves: Deposits, Rewards & Slashing, Redemption, spl_token_program.)",
+   "handlers": [
+    "process_deposit",
+    "process_redeem_shares",
+    "process_update_reward"
+   ],
+   "source": "property_generator",
+   "rank": 3,
+   "component": "deposits",
+   "rules": [
+    {
+     "name": "rule_no_profit_from_unsynced_rewards",
+     "outcome": "BAD",
+     "finding": "F4"
+    }
+   ],
+   "outcome": "BAD",
+   "partial": "Checked for the plain deposit.",
+   "skipped": null,
+   "job": "https://prover.certora.com/output/60724/ed523d1731a341daa2cb1e847c6ed8f7"
+  },
+  {
+   "title": "user_stated_bounds_on_deposit_and_redeem",
+   "sort": "attack_vector",
+   "description": "Every deposit variant must accept a caller-stated minimum of shares out, and fail unless shares_to_user >= that bound. The exact variants must also keep the assets taken <= a caller-stated maximum. redeem_shares must accept a caller-stated minimum of assets out and fail rather than pay less. Violation: a transaction ordered before the user's (a donation plus update_reward, a slash, another deposit or redeem) worsens the user's outcome beyond any bound the user can state. (Involves: Deposits, Redemption, Rewards & Slashing, vault_user.)",
+   "handlers": [
+    "process_deposit",
+    "process_redeem_shares",
+    "process_update_reward",
+    "process_slash"
+   ],
+   "source": "property_generator",
+   "rank": 4,
+   "component": "deposits",
+   "rules": [
+    {
+     "name": "rule_exact_deposit_takes_at_most_amount",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_fee_exact_deposit_takes_at_most_amount",
+     "outcome": "GOOD",
+     "finding": null
+    }
+   ],
+   "outcome": "GOOD",
+   "partial": "Only the maximum-in bound of the two exact variants. No deposit takes a minimum number of shares and redeem takes no minimum payout, so those bounds do not exist to be checked.",
+   "skipped": null,
+   "job": "https://prover.certora.com/output/60724/ed523d1731a341daa2cb1e847c6ed8f7"
+  },
+  {
+   "title": "exact_deposit_bounds",
+   "sort": "safety_property",
+   "description": "deposit_exact(amount) and deposit_with_fee_exact(amount) never take more than amount in total from user_assets_account (assets_to_vault + fee <= amount). The depositor's rounding loss, measured as assets taken minus the value of the shares received at the post-deposit rate, is at most 1 atom. An attacker who inflates the share price by a donation plus update_reward before a victim's exact deposit cannot end with more assets than they put in. (Involves: Deposits, Rewards & Slashing, Redemption.)",
+   "handlers": [
+    "process_deposit",
+    "process_deposit_exact",
+    "process_deposit_with_fee",
+    "process_deposit_with_fee_exact",
+    "process_update_reward"
+   ],
+   "source": "property_generator",
+   "rank": 6,
+   "component": "deposits",
+   "rules": [
+    {
+     "name": "rule_exact_deposit_takes_at_most_amount",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_fee_exact_deposit_takes_at_most_amount",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_exact_deposit_loss_at_most_one",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_inflation_no_profit_deposit_exact",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_repeated_exact_deposits_no_profit",
+     "outcome": "BAD",
+     "finding": "F7"
+    }
+   ],
+   "outcome": "BAD",
+   "partial": "The 1-atom bound is not checked for deposit_with_fee_exact, whose post-deposit rate does not include the deposit.",
+   "skipped": null,
+   "job": "https://prover.certora.com/output/60724/ed523d1731a341daa2cb1e847c6ed8f7"
+  },
+  {
+   "title": "deposit_shares_monotone_no_split_gain",
+   "sort": "safety_property",
+   "description": "For each deposit variant and a fixed Vault state: (a) a larger amount never yields fewer shares; (b) depositing a and then b never gives the user more total shares than one deposit of a+b; (c) convert_shares_to_assets(convert_assets_to_shares(x)) <= x for every x, including the 1:1 branch.",
+   "handlers": [
+    "process_deposit"
+   ],
+   "source": "property_generator",
+   "rank": 8,
+   "component": "deposits",
+   "rules": [
+    {
+     "name": "rule_deposit_shares_monotone",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_deposit_split_no_gain",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_conversion_round_trip_no_gain",
+     "outcome": "GOOD",
+     "finding": null
+    }
+   ],
+   "outcome": "GOOD",
+   "partial": "Monotonicity is proved on the conversion, not on the fee variants. The split is checked for the plain deposit.",
+   "skipped": null,
+   "job": "https://prover.certora.com/output/60724/ed523d1731a341daa2cb1e847c6ed8f7"
+  },
+  {
+   "title": "deposit_rejects_vault_assets_account_as_source",
+   "sort": "attack_vector",
+   "description": "deposit (and deposit_exact) must fail with SelfTransfer when user_assets_account == Vault.vault_assets_account, as the other deposit variants do. Otherwise Vault.assets and Vault.shares grow and shares are minted while the vault token balance does not change. (Involves: Deposits, spl_token_program.)",
+   "handlers": [
+    "process_deposit",
+    "process_deposit_exact"
+   ],
+   "source": "property_generator",
+   "rank": 12,
+   "component": "deposits",
+   "rules": [
+    {
+     "name": "rule_deposit_rejects_vault_as_source",
+     "outcome": "BAD",
+     "finding": "F11"
+    },
+    {
+     "name": "rule_deposit_exact_rejects_vault_as_source",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_deposit_with_fee_rejects_vault_as_source",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_deposit_with_fee_exact_rejects_vault_as_source",
+     "outcome": "GOOD",
+     "finding": null
+    }
+   ],
+   "outcome": "BAD",
+   "partial": null,
+   "skipped": null,
+   "job": "https://prover.certora.com/output/60724/ed523d1731a341daa2cb1e847c6ed8f7"
+  },
+  {
+   "title": "deposit_live_when_shares_zero_assets_positive",
+   "sort": "safety_property",
+   "description": "A deposit of a positive amount must succeed and mint a positive number of shares in every reachable Vault state. This includes Vault.shares == 0 with Vault.assets > 0, for example after a donation to an empty vault is synced by update_reward, or after residual dust remains. (Involves: Deposits, Redemption, Rewards & Slashing.)",
+   "handlers": [
+    "process_deposit",
+    "process_update_reward"
+   ],
+   "source": "property_generator",
+   "rank": 14,
+   "component": "deposits",
+   "rules": [
+    {
+     "name": "rule_deposit_earns_shares_when_no_shares_exist",
+     "outcome": "BAD",
+     "finding": "F3"
+    },
+    {
+     "name": "rule_probe_donation_reaches_no_shares_state",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_probe_deposit_succeeds_when_no_shares_exist",
+     "outcome": "BAD",
+     "finding": "F3"
+    },
+    {
+     "name": "rule_probe_control_when_no_shares_exist",
+     "outcome": "GOOD",
+     "finding": null
+    }
+   ],
+   "outcome": "BAD",
+   "partial": "Only the state named in the property is checked, for the plain deposit's accounting.",
+   "skipped": null,
+   "job": "https://prover.certora.com/output/60724/ed523d1731a341daa2cb1e847c6ed8f7"
+  },
+  {
+   "title": "fee_account_distinct_and_of_assets_mint",
+   "sort": "attack_vector",
+   "description": "The fee transfers in deposit_with_fee and deposit_with_fee_exact must reach an account that is a token account of Vault.assets_mint and distinct from Vault.vault_assets_account. Otherwise the fee must be tracked in Vault.fee_amount. A fee that lands untracked in the vault assets account and is credited to shareholders by the next update_reward is a violation. (Involves: Deposits, Fee Collection, Rewards & Slashing, spl_token_program.)",
+   "handlers": [
+    "process_deposit",
+    "process_deposit_with_fee",
+    "process_deposit_with_fee_exact",
+    "process_update_reward"
+   ],
+   "source": "property_generator",
+   "rank": 16,
+   "component": "deposits",
+   "rules": [
+    {
+     "name": "rule_fee_account_is_not_the_vault_account",
+     "outcome": "BAD",
+     "finding": "F12"
+    }
+   ],
+   "outcome": "BAD",
+   "partial": "Checked for deposit_with_fee. The mint of the fee account is never read by the program and is not checked.",
+   "skipped": null,
+   "job": "https://prover.certora.com/output/60724/ed523d1731a341daa2cb1e847c6ed8f7"
+  },
+  {
+   "title": "fee_bypass_via_plain_deposit",
+   "sort": "attack_vector",
+   "description": "On a vault with fee_bps > 0, every successful deposit path either charges fee_bps of the amount to Vault.fee_token_account, or is rejected. Violation: deposit or deposit_exact succeeds on such a vault and nothing reaches the fee account. (Involves: Deposits, Fee Collection, vault_user.)",
+   "handlers": [
+    "process_deposit",
+    "process_deposit_exact"
+   ],
+   "source": "property_generator",
+   "rank": 17,
+   "component": "deposits",
+   "rules": [
+    {
+     "name": "rule_plain_deposit_refused_when_fee_configured",
+     "outcome": "BAD",
+     "finding": "F6"
+    }
+   ],
+   "outcome": "BAD",
+   "partial": "Checked for deposit; deposit_exact has no fee check either.",
+   "skipped": null,
+   "job": "https://prover.certora.com/output/60724/ed523d1731a341daa2cb1e847c6ed8f7"
+  },
+  {
+   "title": "deposit_moves_exact_tokens",
+   "sort": "safety_property",
+   "description": "A successful deposit(amount) moves exactly amount tokens of Vault.assets_mint from user_assets_account to the account at Vault.vault_assets_account, under the signer's authority. It mints exactly shares_to_user = convert_assets_to_shares(amount) shares of Vault.shares_mint to user_shares_account, and changes no other token balance. These transfers must be real SPL Token CPIs, not no-op stubs. (Involves: Deposits, spl_token_program.)",
+   "handlers": [
+    "process_deposit"
+   ],
+   "source": "property_generator",
+   "rank": 30,
+   "component": "deposits",
+   "rules": [
+    {
+     "name": "rule_deposit_books_what_moved",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_deposit_exact_books_what_moved",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_probe_deposit_handler_succeeds",
+     "outcome": "GOOD",
+     "finding": null
+    }
+   ],
+   "outcome": "GOOD",
+   "partial": "Against the token model; the deployed helpers are no-op stubs. That no other account changes is not stated.",
+   "skipped": null,
+   "job": "https://prover.certora.com/output/60724/ed523d1731a341daa2cb1e847c6ed8f7"
+  },
+  {
+   "title": "zero_shares_or_assets_rejected",
+   "sort": "safety_property",
+   "description": "Every deposit variant, including deposit_with_fee_exact, fails when the shares to mint are 0 or the assets added to the vault are 0. No successful deposit transfers user assets while minting 0 shares, or mints shares for 0 assets.",
+   "handlers": [
+    "process_deposit",
+    "process_deposit_with_fee",
+    "process_deposit_with_fee_exact"
+   ],
+   "source": "property_generator",
+   "rank": 31,
+   "component": "deposits",
+   "rules": [
+    {
+     "name": "rule_nonzero_deposit",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_nonzero_deposit_exact",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_nonzero_deposit_with_fee",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_nonzero_deposit_with_fee_exact",
+     "outcome": "BAD",
+     "finding": "F9"
+    }
+   ],
+   "outcome": "BAD",
+   "partial": null,
+   "skipped": null,
+   "job": "https://prover.certora.com/output/60724/ed523d1731a341daa2cb1e847c6ed8f7"
+  },
+  {
+   "title": "deposit_with_fee_split_conserves_amount",
+   "sort": "safety_property",
+   "description": "A successful deposit_with_fee(amount) transfers net to Vault.vault_assets_account and fee to Vault.fee_token_account, with net + fee == amount. Vault.assets grows by exactly net, Vault.fee_amount is unchanged, and the shares minted equal convert_assets_to_shares(net) at the pre-deposit rate. The fee is never credited to shareholders through Vault.assets. (Involves: Deposits, Fee Collection, spl_token_program.)",
+   "handlers": [
+    "process_deposit",
+    "process_deposit_with_fee"
+   ],
+   "source": "property_generator",
+   "rank": 46,
+   "component": "deposits",
+   "rules": [
+    {
+     "name": "rule_fee_split_conserves_amount",
+     "outcome": "GOOD",
+     "finding": null
+    }
+   ],
+   "outcome": "GOOD",
+   "partial": "The vault, fee and user accounts are assumed to be three different accounts. The fee account equal to the vault account is F12; the fee account equal to the user account is not checked.",
+   "skipped": null,
+   "job": "https://prover.certora.com/output/60724/ed523d1731a341daa2cb1e847c6ed8f7"
+  },
+  {
+   "title": "deposit_arithmetic_overflow_errors",
+   "sort": "safety_property",
+   "description": "In every deposit variant, an overflow of Vault.shares or Vault.assets, or a mul-div result that does not fit u64, makes the instruction fail with MathOverflow. No wrapping or panic occurs, and Vault state is unchanged on failure.",
+   "handlers": [
+    "process_deposit"
+   ],
+   "source": "property_generator",
+   "rank": 48,
+   "component": "deposits",
+   "rules": [
+    {
+     "name": "rule_deposit_books_what_moved",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_deposit_exact_books_what_moved",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_deposit_with_fee_books_what_moved",
+     "outcome": "GOOD",
+     "finding": null
+    }
+   ],
+   "outcome": "GOOD",
+   "partial": "No wrap on success, for three variants. deposit_with_fee_exact updates no counter, so it has no overflow check (F1). That the failure is an error and not a panic, and that a failed call changes nothing, is not checked.",
+   "skipped": null,
+   "job": "https://prover.certora.com/output/60724/ed523d1731a341daa2cb1e847c6ed8f7"
+  },
+  {
+   "title": "accepted_fee_bps_keeps_fee_deposits_live",
+   "sort": "safety_property",
+   "description": "No stored fee_bps makes deposit_with_fee and deposit_with_fee_exact always fail (for example fee_bps == 10000, which leaves a net of 0, or fee_bps > 10000) while the fee-free paths keep working. Either such values are unreachable, or every deposit path treats them consistently. (Involves: Deposits, Fee Collection, vault_admin.)",
+   "handlers": [
+    "process_deposit",
+    "process_deposit_with_fee",
+    "process_deposit_with_fee_exact"
+   ],
+   "source": "property_generator",
+   "rank": 58,
+   "component": "deposits",
+   "rules": [
+    {
+     "name": "rule_accepted_fee_leaves_net",
+     "outcome": "BAD",
+     "finding": "F12"
+    }
+   ],
+   "outcome": "BAD",
+   "partial": null,
+   "skipped": null,
+   "job": "https://prover.certora.com/output/60724/ed523d1731a341daa2cb1e847c6ed8f7"
+  },
+  {
+   "title": "deposit_monotone_counters",
+   "sort": "safety_property",
+   "description": "Every successful deposit, deposit_exact, deposit_with_fee and deposit_with_fee_exact leaves Vault.shares_post > Vault.shares_pre and Vault.assets_post > Vault.assets_pre.",
+   "handlers": [
+    "process_deposit",
+    "process_deposit_exact",
+    "process_deposit_with_fee",
+    "process_deposit_with_fee_exact"
+   ],
+   "source": "property_generator",
+   "rank": 59,
+   "component": "deposits",
+   "rules": [
+    {
+     "name": "rule_deposit_books_what_moved",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_deposit_exact_books_what_moved",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_deposit_with_fee_books_what_moved",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_deposit_with_fee_exact_books_what_moved",
+     "outcome": "BAD",
+     "finding": "F1"
+    }
+   ],
+   "outcome": "BAD",
+   "partial": null,
+   "skipped": null,
+   "job": "https://prover.certora.com/output/60724/ed523d1731a341daa2cb1e847c6ed8f7"
+  },
+  {
+   "title": "configured_fee_never_zero",
+   "sort": "safety_property",
+   "description": "In deposit_with_fee and deposit_with_fee_exact, if Vault.fee_bps > 0 and the deposit succeeds, the fee charged is > 0. The fee must round against the depositor, so splitting a deposit into dust deposits cannot avoid it.",
+   "handlers": [
+    "process_deposit",
+    "process_deposit_with_fee",
+    "process_deposit_with_fee_exact"
+   ],
+   "source": "property_generator",
+   "rank": 60,
+   "component": "deposits",
+   "rules": [
+    {
+     "name": "rule_configured_fee_never_zero",
+     "outcome": "BAD",
+     "finding": "F8"
+    }
+   ],
+   "outcome": "BAD",
+   "partial": "Checked for deposit_with_fee; the exact variant uses the same floor.",
+   "skipped": null,
+   "job": "https://prover.certora.com/output/60724/ed523d1731a341daa2cb1e847c6ed8f7"
+  },
+  {
+   "title": "fee_bps_bound_and_fee_computation_total",
+   "sort": "safety_property",
+   "description": "deposit_with_fee and deposit_with_fee_exact fail with an error, never a panic, when Vault.fee_bps > 10000. For fee_bps <= 10000, the fee computation never fails for any u64 amount and yields fee <= amount.",
+   "handlers": [
+    "process_deposit",
+    "process_deposit_with_fee",
+    "process_deposit_with_fee_exact"
+   ],
+   "source": "property_generator",
+   "rank": 61,
+   "component": "deposits",
+   "rules": [
+    {
+     "name": "rule_fee_total_and_bounded",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_fee_rate_bounded_deposit_with_fee",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_fee_rate_bounded_deposit_with_fee_exact",
+     "outcome": "GOOD",
+     "finding": null
+    }
+   ],
+   "outcome": "GOOD",
+   "partial": "That a bad rate gives an error and not a panic is not checked.",
+   "skipped": null,
+   "job": "https://prover.certora.com/output/60724/ed523d1731a341daa2cb1e847c6ed8f7"
+  },
+  {
+   "title": "zero_fee_equivalence",
+   "sort": "safety_property",
+   "description": "When Vault.fee_bps == 0, deposit_with_fee(amount) and deposit(amount) accept and reject the same inputs and produce identical Vault state, shares minted and assets moved (with a zero fee transfer). Likewise deposit_with_fee_exact(amount) and deposit_exact(amount) are equivalent, including the updates to Vault.shares and Vault.assets.",
+   "handlers": [
+    "process_deposit",
+    "process_deposit_exact",
+    "process_deposit_with_fee",
+    "process_deposit_with_fee_exact"
+   ],
+   "source": "property_generator",
+   "rank": 62,
+   "component": "deposits",
+   "rules": [
+    {
+     "name": "rule_zero_fee_equivalent",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_zero_fee_equivalent_exact",
+     "outcome": "BAD",
+     "finding": "F1"
+    }
+   ],
+   "outcome": "BAD",
+   "partial": "Compared where both succeed.",
+   "skipped": null,
+   "job": "https://prover.certora.com/output/60724/ed523d1731a341daa2cb1e847c6ed8f7"
+  },
+  {
+   "title": "fee_exact_fee_base_consistent",
+   "sort": "safety_property",
+   "description": "For equal net assets added to the vault, the fee paid in deposit_with_fee_exact must not be lower than the fee deposit_with_fee charges. The fee is defined on the gross amount the user pays (net + fee == gross), not on the already-net assets_to_vault.",
+   "handlers": [
+    "process_deposit",
+    "process_deposit_with_fee",
+    "process_deposit_with_fee_exact"
+   ],
+   "source": "property_generator",
+   "rank": 63,
+   "component": "deposits",
+   "rules": [
+    {
+     "name": "rule_fee_exact_charges_the_same_fee",
+     "outcome": "BAD",
+     "finding": "F8"
+    }
+   ],
+   "outcome": "BAD",
+   "partial": null,
+   "skipped": null,
+   "job": "https://prover.certora.com/output/60724/ed523d1731a341daa2cb1e847c6ed8f7"
+  },
+  {
+   "title": "exact_variants_mint_same_shares",
+   "sort": "safety_property",
+   "description": "For the same Vault state and amount: deposit_exact mints exactly the shares deposit would mint, with assets_to_vault <= amount. deposit_with_fee_exact mints exactly the shares deposit_with_fee would mint, with assets_to_vault + fee <= amount. An exact variant never accepts an amount the non-exact variant rejects, or the reverse, apart from the shared zero guards.",
+   "handlers": [
+    "process_deposit",
+    "process_deposit_exact",
+    "process_deposit_with_fee",
+    "process_deposit_with_fee_exact"
+   ],
+   "source": "property_generator",
+   "rank": 64,
+   "component": "deposits",
+   "rules": [
+    {
+     "name": "rule_exact_mints_same_shares",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_fee_exact_mints_same_shares",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_exact_deposit_takes_at_most_amount",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_fee_exact_deposit_takes_at_most_amount",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_nonzero_deposit_with_fee_exact",
+     "outcome": "BAD",
+     "finding": "F9"
+    }
+   ],
+   "outcome": "BAD",
+   "partial": "Shares are compared where both succeed. deposit_with_fee_exact also accepts amounts that deposit_with_fee refuses (F9).",
+   "skipped": null,
+   "job": "https://prover.certora.com/output/60724/ed523d1731a341daa2cb1e847c6ed8f7"
+  },
+  {
+   "title": "deposit_then_redeem_round_trip_no_profit",
+   "sort": "safety_property",
+   "description": "From any consistent state, depositing x assets with any variant, receiving s shares and immediately calling redeem_shares(s) returns at most x, and does not lower the other holders' assets per share. Redeeming s shares and immediately depositing the proceeds yields at most s shares. (Involves: Redemption, Deposits.)",
+   "handlers": [
+    "process_deposit",
+    "process_redeem_shares"
+   ],
+   "source": "property_generator",
+   "rank": 7,
+   "component": "redemption",
+   "rules": [
+    {
+     "name": "rule_round_trip_deposit",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_round_trip_deposit_exact",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_round_trip_deposit_with_fee",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_round_trip_redeem_then_deposit",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_full_exit_then_deposit_no_asset_gain",
+     "outcome": "GOOD",
+     "finding": null
+    }
+   ],
+   "outcome": "GOOD",
+   "partial": "deposit_with_fee_exact is excluded: its shares cannot be redeemed (F1). Redeeming and depositing the proceeds does not always give at most the shares burnt: after a full exit the price restarts at 1:1 (4 shares worth 6 come back as 6 shares), with no gain in assets, which rule_full_exit_then_deposit_no_asset_gain shows. The effect on other holders is in rule_share_price_* (protocol).",
+   "skipped": null,
+   "job": "https://prover.certora.com/output/60724/40628949a22f47fc9a9dd7eb52c5d3a2"
+  },
+  {
+   "title": "every_holder_can_redeem_all_shares",
+   "sort": "safety_property",
+   "description": "Across any sequence of deposits (all variants), update_reward, slash, collect_fee and redemptions, while the vault is consistent (shares == mint supply, assets + fee_amount <= balance, shares <= assets), each holder of n <= balance shares can successfully redeem_shares(n), including a full exit with n == Vault.shares. The sum of the holders' payouts never exceeds Vault.assets or the vault assets balance. Vault.shares is never smaller than the circulating supply. The mul-div never overflows, and no rounding-induced solvency failure blocks the redemption. In particular, collect_fee never leaves the vault unable to pay full redemptions. (Involves: Redemption, Deposits, Rewards & Slashing, Fee Collection.)",
+   "handlers": [
+    "process_deposit",
+    "process_redeem_shares",
+    "process_update_reward",
+    "process_slash",
+    "process_collect_fee"
+   ],
+   "source": "property_generator",
+   "rank": 9,
+   "component": "redemption",
+   "rules": [
+    {
+     "name": "rule_every_holding_redeemable",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_probe_redeem_can_err",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_probe_redeem_handler_succeeds",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_full_exit_empties_vault",
+     "outcome": "GOOD",
+     "finding": null
+    }
+   ],
+   "outcome": "GOOD",
+   "partial": "Holds only while Vault.shares equals the mint supply, which deposit_with_fee_exact breaks. Accounting only: account checks and the token transfer are not covered.",
+   "skipped": null,
+   "job": "https://prover.certora.com/output/60724/40628949a22f47fc9a9dd7eb52c5d3a2"
+  },
+  {
+   "title": "split_redemption_not_more_profitable",
+   "sort": "safety_property",
+   "description": "redeem_shares(a) followed by redeem_shares(b) pays in total at most what redeem_shares(a+b) pays from the original state. The payout is monotone in amount, and monotone in Vault.assets for fixed Vault.shares.",
+   "handlers": [
+    "process_redeem_shares"
+   ],
+   "source": "property_generator",
+   "rank": 10,
+   "component": "redemption",
+   "rules": [
+    {
+     "name": "rule_split_redemption_no_gain",
+     "outcome": "GOOD",
+     "finding": null
+    }
+   ],
+   "outcome": "GOOD",
+   "partial": "The split. That more assets never lower a payout is not stated.",
+   "skipped": null,
+   "job": "https://prover.certora.com/output/60724/40628949a22f47fc9a9dd7eb52c5d3a2"
+  },
+  {
+   "title": "redeem_burns_exactly_amount_shares",
+   "sort": "safety_property",
+   "description": "A successful redeem_shares(amount) decreases Vault.shares, the shares mint supply and the balance of user_shares_account (a token account of Vault.shares_mint) each by exactly amount. No other share account changes. (Involves: Redemption, spl_token_program, vault_pda_signers.)",
+   "handlers": [
+    "process_redeem_shares"
+   ],
+   "source": "property_generator",
+   "rank": 35,
+   "component": "redemption",
+   "rules": [
+    {
+     "name": "rule_redeem_burns_exactly_and_pays_pro_rata",
+     "outcome": "GOOD",
+     "finding": null
+    }
+   ],
+   "outcome": "GOOD",
+   "partial": "That no other share account changes is not stated.",
+   "skipped": null,
+   "job": "https://prover.certora.com/output/60724/40628949a22f47fc9a9dd7eb52c5d3a2"
+  },
+  {
+   "title": "redeem_payout_rounded_down_and_conserved",
+   "sort": "safety_property",
+   "description": "A successful redeem_shares(amount), with S and A the Vault.shares and Vault.assets at execution, pays assets_to_user <= floor(amount*A/S). Vault.assets and the vault assets token balance each decrease by exactly assets_to_user, and user_assets_account increases by exactly that amount. This holds whatever donations or update_reward calls precede the redemption: a redeemer never receives more than their shares' pro-rata part of the Vault.assets in force at execution. (Involves: Redemption, Rewards & Slashing, spl_token_program, vault_pda_signers.)",
+   "handlers": [
+    "process_redeem_shares",
+    "process_update_reward"
+   ],
+   "source": "property_generator",
+   "rank": 36,
+   "component": "redemption",
+   "rules": [
+    {
+     "name": "rule_redeem_burns_exactly_and_pays_pro_rata",
+     "outcome": "GOOD",
+     "finding": null
+    }
+   ],
+   "outcome": "GOOD",
+   "partial": null,
+   "skipped": null,
+   "job": "https://prover.certora.com/output/60724/40628949a22f47fc9a9dd7eb52c5d3a2"
+  },
+  {
+   "title": "redeem_amount_bounded_by_vault_shares",
+   "sort": "safety_property",
+   "description": "redeem_shares(amount) with amount > Vault.shares, or amount greater than the user_shares_account balance, fails with an error and changes no state. Vault.shares and Vault.assets never underflow or wrap.",
+   "handlers": [
+    "process_redeem_shares"
+   ],
+   "source": "property_generator",
+   "rank": 37,
+   "component": "redemption",
+   "rules": [
+    {
+     "name": "rule_redeem_bounded_by_vault_and_holder",
+     "outcome": "GOOD",
+     "finding": null
+    }
+   ],
+   "outcome": "GOOD",
+   "partial": "The holder's own balance check is the token program's, taken from the model.",
+   "skipped": null,
+   "job": "https://prover.certora.com/output/60724/40628949a22f47fc9a9dd7eb52c5d3a2"
+  },
+  {
+   "title": "redeem_rejects_aliased_account_roles",
+   "sort": "safety_property",
+   "description": "redeem_shares fails, with no state change, when one account fills two roles: vault_info equal to the vault assets account, shares mint, user_shares_account or user_assets_account; user_shares_account equal to the vault assets account or user_assets_account; or shares_mint equal to assets_mint. A counter change never has its token-side effect absorbed or redirected.",
+   "handlers": [
+    "process_redeem_shares"
+   ],
+   "source": "property_generator",
+   "rank": 39,
+   "component": "redemption",
+   "rules": [
+    {
+     "name": "rule_redeem_rejects_vault_as_destination",
+     "outcome": "GOOD",
+     "finding": null
+    }
+   ],
+   "outcome": "GOOD",
+   "partial": "The destination pair. shares_mint against assets_mint is in rule_accounts_tied_redeem_shares (protocol). The other pairs rely on the token program refusing mismatched mints.",
+   "skipped": null,
+   "job": "https://prover.certora.com/output/60724/40628949a22f47fc9a9dd7eb52c5d3a2"
+  },
+  {
+   "title": "redeem_rejects_vault_assets_as_user_destination",
+   "sort": "safety_property",
+   "description": "redeem_shares fails with SelfTransfer when user_assets_account == vault_assets_account, and changes no Vault field.",
+   "handlers": [
+    "process_redeem_shares"
+   ],
+   "source": "property_generator",
+   "rank": 65,
+   "component": "redemption",
+   "rules": [
+    {
+     "name": "rule_redeem_rejects_vault_as_destination",
+     "outcome": "GOOD",
+     "finding": null
+    }
+   ],
+   "outcome": "GOOD",
+   "partial": null,
+   "skipped": null,
+   "job": "https://prover.certora.com/output/60724/40628949a22f47fc9a9dd7eb52c5d3a2"
+  },
+  {
+   "title": "no_panic_in_vault_helpers_and_degenerate_states",
+   "sort": "safety_property",
+   "description": "Every instruction returns an error rather than panicking for every input. This includes: redeem_shares with amount > 0 when Vault.shares == 0 (division by zero); gross_assets overflow; VaultInfo get/get_mut slicing or misaligned bytemuck casts; conversions with shares or assets equal to 0 or u64::MAX; and fewer accounts than required (for example in collect_fee). redeem_shares(0) leaves all state unchanged. (Involves: Redemption, Fee Collection, Deposits, Rewards & Slashing.)",
+   "handlers": [
+    "process_redeem_shares",
+    "process_collect_fee"
+   ],
+   "source": "property_generator",
+   "rank": 66,
+   "component": "redemption",
+   "rules": [
+    {
+     "name": "rule_redeem_from_empty_vault_refused",
+     "outcome": "GOOD",
+     "finding": null
+    }
+   ],
+   "outcome": "GOOD",
+   "partial": "Only the empty-vault redemption is checked. Panics are outside what the rules see. By reading, VaultInfo panics on account data shorter than a Vault; the transaction then fails and changes nothing.",
+   "skipped": null,
+   "job": "https://prover.certora.com/output/60724/40628949a22f47fc9a9dd7eb52c5d3a2"
+  },
+  {
+   "title": "redeem_payout_at_least_amount_when_solvent",
+   "sort": "safety_property",
+   "description": "If Vault.shares > 0 and Vault.shares <= Vault.assets before the instruction, a successful redeem_shares(amount) with amount > 0 pays at least amount and at most Vault.assets.",
+   "handlers": [
+    "process_redeem_shares"
+   ],
+   "source": "property_generator",
+   "rank": 67,
+   "component": "redemption",
+   "rules": [
+    {
+     "name": "rule_payout_between_amount_and_assets",
+     "outcome": "GOOD",
+     "finding": null
+    }
+   ],
+   "outcome": "GOOD",
+   "partial": null,
+   "skipped": null,
+   "job": "https://prover.certora.com/output/60724/40628949a22f47fc9a9dd7eb52c5d3a2"
+  },
+  {
+   "title": "convert_shares_to_assets_branches_agree",
+   "sort": "safety_property",
+   "description": "For every state with Vault.shares > 0, convert_shares_to_assets(amount) returns floor(amount*assets/shares), and the shortcut branch for shares == assets agrees with the general branch. With shares == 0 and amount > 0, the redemption fails with an error.",
+   "handlers": [
+    "process_redeem_shares"
+   ],
+   "source": "property_generator",
+   "rank": 68,
+   "component": "redemption",
+   "rules": [
+    {
+     "name": "rule_shares_to_assets_is_floor",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_redeem_from_empty_vault_refused",
+     "outcome": "GOOD",
+     "finding": null
+    }
+   ],
+   "outcome": "GOOD",
+   "partial": null,
+   "skipped": null,
+   "job": "https://prover.certora.com/output/60724/40628949a22f47fc9a9dd7eb52c5d3a2"
+  },
+  {
+   "title": "slash_loss_not_escapable_by_front_running",
+   "sort": "attack_vector",
+   "description": "Compare the sequences redeem_shares(s) then slash(amount) and slash(amount) then redeem_shares(s). In the first, the remaining holders must not lose more per share than amount divided by the shares outstanding before the redemption. In other words, a redeemer who acts just before a slash must not shift the slash loss onto the remaining holders. (Involves: Rewards & Slashing, Redemption.)",
+   "handlers": [
+    "process_redeem_shares",
+    "process_slash"
+   ],
+   "source": "property_generator",
+   "rank": 5,
+   "component": "rewards_slashing",
+   "rules": [
+    {
+     "name": "rule_slash_not_escapable_by_redeeming_first",
+     "outcome": "BAD",
+     "finding": "F5"
+    }
+   ],
+   "outcome": "BAD",
+   "partial": null,
+   "skipped": null,
+   "job": "https://prover.certora.com/output/60724/da675ad7c7f444f98b8563c4fb246373"
+  },
+  {
+   "title": "update_reward_uses_actual_token_amount",
+   "sort": "safety_property",
+   "description": "update_reward uses exactly the amount field of the SPL token account at Vault.vault_assets_account, read during the same instruction, and never a constant or default. (Involves: Rewards & Slashing, spl_token_program.)",
+   "handlers": [
+    "process_update_reward"
+   ],
+   "source": "property_generator",
+   "rank": 22,
+   "component": "rewards_slashing",
+   "rules": [
+    {
+     "name": "rule_update_reward_books_the_real_balance",
+     "outcome": "GOOD",
+     "finding": null
+    }
+   ],
+   "outcome": "GOOD",
+   "partial": "Against the model. The deployed spl_token_account_amount is a stub that returns 0.",
+   "skipped": null,
+   "job": "https://prover.certora.com/output/60724/da675ad7c7f444f98b8563c4fb246373"
+  },
+  {
+   "title": "gross_assets_backed",
+   "sort": "invariant",
+   "description": "After every successful instruction (all deposit variants, redeem_shares, update_reward, slash, collect_fee): Vault.assets + Vault.fee_amount <= the vault assets token account balance, and the sum does not overflow u64. In particular, a slash never pays out tokens owed to the fee collector. (Involves: Deposits, Fee Collection, Redemption, Rewards & Slashing.)",
+   "handlers": [
+    "process_deposit",
+    "process_redeem_shares",
+    "process_update_reward",
+    "process_slash",
+    "process_collect_fee"
+   ],
+   "source": "property_generator",
+   "rank": 28,
+   "component": "rewards_slashing",
+   "rules": [
+    {
+     "name": "rule_update_reward_excludes_pending_fees",
+     "outcome": "BAD",
+     "finding": "F13"
+    }
+   ],
+   "outcome": "BAD",
+   "partial": "The mapped rule is the one that fails (F13). fee_amount never grows (config rules), so with a vault created at fee_amount = 0 this is the asset half of vault_counters_backed_by_token_state.",
+   "skipped": null,
+   "job": "https://prover.certora.com/output/60724/da675ad7c7f444f98b8563c4fb246373"
+  },
+  {
+   "title": "slash_requires_slash_admin_signature",
+   "sort": "safety_property",
+   "description": "slash succeeds only if authority signed and its key equals Vault.slash_admin of the vault passed. No other signer, including Vault.admin, can slash. (Involves: Rewards & Slashing, slash_admin.)",
+   "handlers": [
+    "process_slash"
+   ],
+   "source": "property_generator",
+   "rank": 40,
+   "component": "rewards_slashing",
+   "rules": [
+    {
+     "name": "rule_slash_only_by_slash_admin",
+     "outcome": "GOOD",
+     "finding": null
+    }
+   ],
+   "outcome": "GOOD",
+   "partial": null,
+   "skipped": null,
+   "job": "https://prover.certora.com/output/60724/da675ad7c7f444f98b8563c4fb246373"
+  },
+  {
+   "title": "update_reward_assets_monotone_shares_fixed",
+   "sort": "safety_property",
+   "description": "After a successful update_reward, Vault.assets_post >= Vault.assets_pre and Vault.shares_post == Vault.shares_pre. If the balance equals the accounted amount, every Vault field is unchanged.",
+   "handlers": [
+    "process_update_reward"
+   ],
+   "source": "property_generator",
+   "rank": 52,
+   "component": "rewards_slashing",
+   "rules": [
+    {
+     "name": "rule_update_reward_books_the_real_balance",
+     "outcome": "GOOD",
+     "finding": null
+    }
+   ],
+   "outcome": "GOOD",
+   "partial": null,
+   "skipped": null,
+   "job": "https://prover.certora.com/output/60724/da675ad7c7f444f98b8563c4fb246373"
+  },
+  {
+   "title": "update_reward_and_slash_only_touch_assets",
+   "sort": "safety_property",
+   "description": "update_reward and slash change only Vault.assets. Every other Vault field, including shares and fee_amount, is byte-for-byte unchanged.",
+   "handlers": [
+    "process_update_reward",
+    "process_slash"
+   ],
+   "source": "property_generator",
+   "rank": 53,
+   "component": "rewards_slashing",
+   "rules": [
+    {
+     "name": "rule_update_reward_books_the_real_balance",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_slash_moves_exact_amount",
+     "outcome": "GOOD",
+     "finding": null
+    }
+   ],
+   "outcome": "GOOD",
+   "partial": "Configuration fields are covered by rule_config_fixed_update_reward and rule_config_fixed_slash in protocol.",
+   "skipped": null,
+   "job": "https://prover.certora.com/output/60724/da675ad7c7f444f98b8563c4fb246373"
+  },
+  {
+   "title": "update_reward_excludes_pending_fees",
+   "sort": "safety_property",
+   "description": "The reward update_reward credits equals the vault assets balance minus (Vault.assets + Vault.fee_amount). Pending fees owed through collect_fee are never credited to shareholders. (Involves: Rewards & Slashing, Fee Collection.)",
+   "handlers": [
+    "process_update_reward",
+    "process_collect_fee"
+   ],
+   "source": "property_generator",
+   "rank": 54,
+   "component": "rewards_slashing",
+   "rules": [
+    {
+     "name": "rule_update_reward_excludes_pending_fees",
+     "outcome": "BAD",
+     "finding": "F13"
+    }
+   ],
+   "outcome": "BAD",
+   "partial": null,
+   "skipped": null,
+   "job": "https://prover.certora.com/output/60724/da675ad7c7f444f98b8563c4fb246373"
+  },
+  {
+   "title": "slash_moves_exact_amount",
+   "sort": "safety_property",
+   "description": "slash(amount) either fails, or decreases Vault.assets by exactly amount and moves exactly amount tokens out of the vault assets account into user_token_account. No other balance changes and Vault.shares is unchanged. Consequently, slash(amount) followed immediately by update_reward, with no other transfer in between, leaves Vault.assets == pre-slash assets \u2212 amount. A no-op transfer helper or a vault self-destination that lets the slash be re-credited is a violation. (Involves: Rewards & Slashing, spl_token_program, vault_pda_signers.)",
+   "handlers": [
+    "process_update_reward",
+    "process_slash"
+   ],
+   "source": "property_generator",
+   "rank": 55,
+   "component": "rewards_slashing",
+   "rules": [
+    {
+     "name": "rule_slash_moves_exact_amount",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_slash_rejects_vault_as_destination",
+     "outcome": "BAD",
+     "finding": "F11"
+    },
+    {
+     "name": "rule_slash_survives_update_reward",
+     "outcome": "GOOD",
+     "finding": null
+    }
+   ],
+   "outcome": "BAD",
+   "partial": "The last sentence is checked for a vault whose assets equal its balance before the slash, and a destination other than the vault account.",
+   "skipped": null,
+   "job": "https://prover.certora.com/output/60724/da675ad7c7f444f98b8563c4fb246373"
+  },
+  {
+   "title": "slash_rejects_vault_as_destination",
+   "sort": "safety_property",
+   "description": "slash fails with SelfTransfer when user_token_account is the vault assets account.",
+   "handlers": [
+    "process_slash"
+   ],
+   "source": "property_generator",
+   "rank": 69,
+   "component": "rewards_slashing",
+   "rules": [
+    {
+     "name": "rule_slash_rejects_vault_as_destination",
+     "outcome": "BAD",
+     "finding": "F11"
+    }
+   ],
+   "outcome": "BAD",
+   "partial": null,
+   "skipped": null,
+   "job": "https://prover.certora.com/output/60724/da675ad7c7f444f98b8563c4fb246373"
+  },
+  {
+   "title": "update_reward_live_when_consistent",
+   "sort": "safety_property",
+   "description": "Whenever the vault assets balance >= Vault.assets + Vault.fee_amount, update_reward succeeds for any caller, including when the reward is zero.",
+   "handlers": [
+    "process_update_reward"
+   ],
+   "source": "property_generator",
+   "rank": 70,
+   "component": "rewards_slashing",
+   "rules": [
+    {
+     "name": "rule_update_reward_live",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_probe_update_reward_can_err",
+     "outcome": "GOOD",
+     "finding": null
+    }
+   ],
+   "outcome": "GOOD",
+   "partial": "Accounting only: account checks and the token transfer are not covered.",
+   "skipped": null,
+   "job": "https://prover.certora.com/output/60724/da675ad7c7f444f98b8563c4fb246373"
+  },
+  {
+   "title": "slash_live_within_solvency_bound",
+   "sort": "safety_property",
+   "description": "slash(amount) succeeds whenever all of the following hold: authority is a signer equal to Vault.slash_admin; amount <= Vault.assets \u2212 Vault.shares; the vault assets account holds at least amount + Vault.fee_amount; and user_token_account is an unfrozen token account of Vault.assets_mint. (Involves: Rewards & Slashing, slash_admin, spl_token_program.)",
+   "handlers": [
+    "process_slash"
+   ],
+   "source": "property_generator",
+   "rank": 71,
+   "component": "rewards_slashing",
+   "rules": [
+    {
+     "name": "rule_slash_live_within_solvency",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_probe_slash_can_err",
+     "outcome": "GOOD",
+     "finding": null
+    }
+   ],
+   "outcome": "GOOD",
+   "partial": "Accounting only: account checks and the token transfer are not covered.",
+   "skipped": null,
+   "job": "https://prover.certora.com/output/60724/da675ad7c7f444f98b8563c4fb246373"
+  },
+  {
+   "title": "collect_fee_idempotent_second_call_zero",
+   "sort": "safety_property",
+   "description": "Two consecutive collect_fee calls on the same vault: the second transfers 0 and changes nothing, or fails without changing state.",
+   "handlers": [
+    "process_collect_fee"
+   ],
+   "source": "property_generator",
+   "rank": 11,
+   "component": "fee_collection",
+   "rules": [
+    {
+     "name": "rule_collect_fee_twice_pays_once",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_collect_fee_pays_pending_and_clears",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_collect_fee_changes_only_fee_amount",
+     "outcome": "GOOD",
+     "finding": null
+    }
+   ],
+   "outcome": "GOOD",
+   "partial": "The state transition. The handler and its transfer are not compiled.",
+   "skipped": null,
+   "job": "https://prover.certora.com/output/60724/d3183197788e440e89482106c67652b7"
+  },
+  {
+   "title": "fee_amount_matches_fee_flows",
+   "sort": "invariant",
+   "description": "Vault.fee_amount increases only when a fee deposit (deposit_with_fee, deposit_with_fee_exact) keeps the fee in the vault assets account, and then by exactly that fee. It decreases only through collect_fee, which sets it to 0. No other instruction changes it. Equivalently, collect_fee never transfers from the vault assets account more than the fees actually accrued there, and fees sent to Vault.fee_token_account are never also counted in fee_amount. (Involves: Fee Collection, Deposits, Rewards & Slashing, Redemption, vault_admin, spl_token_program.)",
+   "handlers": [
+    "process_deposit",
+    "process_deposit_with_fee",
+    "process_deposit_with_fee_exact",
+    "process_collect_fee"
+   ],
+   "source": "property_generator",
+   "rank": 29,
+   "component": "fee_collection",
+   "rules": [
+    {
+     "name": "rule_collect_fee_pays_pending_and_clears",
+     "outcome": "GOOD",
+     "finding": null
+    }
+   ],
+   "outcome": "GOOD",
+   "partial": "The other instructions never change fee_amount: rule_config_fixed_* in protocol.",
+   "skipped": null,
+   "job": "https://prover.certora.com/output/60724/d3183197788e440e89482106c67652b7"
+  },
+  {
+   "title": "collect_fee_only_vault_admin",
+   "sort": "safety_property",
+   "description": "collect_fee succeeds only if authority signed and its key equals Vault.admin. Any other signer makes it fail, with fee_amount and balances unchanged. (Involves: Fee Collection, vault_admin.)",
+   "handlers": [
+    "process_collect_fee"
+   ],
+   "source": "property_generator",
+   "rank": 43,
+   "component": "fee_collection",
+   "rules": [
+    {
+     "name": "rule_collect_fee_only_admin_and_vault_accounts",
+     "outcome": "GOOD",
+     "finding": null
+    }
+   ],
+   "outcome": "GOOD",
+   "partial": "The account loader; the handler that calls it is not compiled.",
+   "skipped": null,
+   "job": "https://prover.certora.com/output/60724/d3183197788e440e89482106c67652b7"
+  },
+  {
+   "title": "collect_fee_vault_info_writable",
+   "sort": "safety_property",
+   "description": "collect_fee fails unless vault_info is writable, so the clearing of fee_amount always persists together with the transfer.",
+   "handlers": [
+    "process_collect_fee"
+   ],
+   "source": "property_generator",
+   "rank": 44,
+   "component": "fee_collection",
+   "rules": [],
+   "outcome": "SKIPPED",
+   "partial": null,
+   "skipped": "Enforced by the Solana runtime, which rejects a transaction that changes a read-only account. The program has no check of its own to verify.",
+   "job": "https://prover.certora.com/output/60724/d3183197788e440e89482106c67652b7"
+  },
+  {
+   "title": "collect_fee_transfers_exact_pending_and_clears",
+   "sort": "safety_property",
+   "description": "After a successful collect_fee, Vault.fee_amount == 0. The vault assets balance has dropped by exactly the pre-instruction fee_amount, and fee_collect_account has gained exactly that amount when the two accounts differ. Clearing the fee without moving tokens (for example through a no-op deployed transfer helper, which a later update_reward would credit to holders), or paying more or less, is a violation. (Involves: Fee Collection, spl_token_program, vault_pda_signers.)",
+   "handlers": [
+    "process_update_reward",
+    "process_collect_fee"
+   ],
+   "source": "property_generator",
+   "rank": 56,
+   "component": "fee_collection",
+   "rules": [
+    {
+     "name": "rule_collect_fee_pays_pending_and_clears",
+     "outcome": "GOOD",
+     "finding": null
+    }
+   ],
+   "outcome": "GOOD",
+   "partial": "The amount computed and the clearing. The transfer is in a handler that is not compiled.",
+   "skipped": null,
+   "job": "https://prover.certora.com/output/60724/d3183197788e440e89482106c67652b7"
+  },
+  {
+   "title": "collect_fee_vault_accounting_unchanged",
+   "sort": "safety_property",
+   "description": "collect_fee writes only Vault.fee_amount. Every other Vault field, including assets and shares, the shares mint supply and all share accounts, is unchanged. So convert_shares_to_assets and convert_assets_to_shares return identical values for every input before and after the instruction.",
+   "handlers": [
+    "process_collect_fee"
+   ],
+   "source": "property_generator",
+   "rank": 57,
+   "component": "fee_collection",
+   "rules": [
+    {
+     "name": "rule_collect_fee_changes_only_fee_amount",
+     "outcome": "GOOD",
+     "finding": null
+    }
+   ],
+   "outcome": "GOOD",
+   "partial": "The Vault fields. The mint supply and share accounts are not covered, and the handler is not compiled.",
+   "skipped": null,
+   "job": "https://prover.certora.com/output/60724/d3183197788e440e89482106c67652b7"
+  },
+  {
+   "title": "collect_fee_liveness",
+   "sort": "safety_property",
+   "description": "collect_fee succeeds and pays the full pending fee, including when fee_amount == 0, whenever all of the following hold: the signer is Vault.admin; the vault assets account is the vault's PDA token account; its balance is at least Vault.assets + Vault.fee_amount; and the destination is an unfrozen token account of the assets mint. (Involves: Fee Collection, vault_admin.)",
+   "handlers": [
+    "process_collect_fee"
+   ],
+   "source": "property_generator",
+   "rank": 72,
+   "component": "fee_collection",
+   "rules": [],
+   "outcome": "SKIPPED",
+   "partial": null,
+   "skipped": "process_collect_fee is not compiled into the program, so the admin has no way to call it. Reported as an observation.",
+   "job": "https://prover.certora.com/output/60724/d3183197788e440e89482106c67652b7"
+  },
+  {
+   "title": "collect_fee_no_lamport_or_owner_change",
+   "sort": "safety_property",
+   "description": "collect_fee never changes the lamports, owner or data length of vault_info or of the authority. Its only token changes are the two balances moved by the fee transfer.",
+   "handlers": [
+    "process_collect_fee"
+   ],
+   "source": "property_generator",
+   "rank": 73,
+   "component": "fee_collection",
+   "rules": [],
+   "outcome": "SKIPPED",
+   "partial": null,
+   "skipped": "Dropped: no code in the program writes lamports, owners or data lengths, so the statement has no failure to look for.",
+   "job": "https://prover.certora.com/output/60724/d3183197788e440e89482106c67652b7"
+  },
+  {
+   "title": "redeem_only_burns_authorised_shares",
+   "sort": "attack_vector",
+   "description": "redeem_shares succeeds only if authority is the owner or an approved delegate of user_shares_account, enforced through the burn with authority as burn authority. It never succeeds with a vault PDA or other program signer as burn authority. Violation: a share account whose owner neither signed nor delegated loses balance. (Involves: Redemption, vault_user, spl_token_program.)",
+   "handlers": [
+    "process_redeem_shares"
+   ],
+   "source": "property_generator",
+   "rank": 13,
+   "component": "protocol",
+   "rules": [
+    {
+     "name": "rule_accounts_tied_redeem_shares",
+     "outcome": "GOOD",
+     "finding": null
+    }
+   ],
+   "outcome": "GOOD",
+   "partial": "That the authority signed. That it owns the share account is enforced by the token program, not this code.",
+   "skipped": null,
+   "job": "https://prover.certora.com/output/60724/e986947b7aff48568b47eedc5b5055ba"
+  },
+  {
+   "title": "update_reward_live_when_balance_below_assets",
+   "sort": "safety_property",
+   "description": "Either the state where the vault assets balance is below Vault.assets is unreachable through any program instruction (including collect_fee drawing from the shared account), or update_reward handles that state without failing permanently. (Involves: Rewards & Slashing, Fee Collection, spl_token_program.)",
+   "handlers": [
+    "process_update_reward",
+    "process_collect_fee"
+   ],
+   "source": "property_generator",
+   "rank": 15,
+   "component": "protocol",
+   "rules": [
+    {
+     "name": "rule_assets_backed_deposit",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_assets_backed_deposit_exact",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_assets_backed_deposit_with_fee",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_assets_backed_deposit_with_fee_exact",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_assets_backed_redeem_shares",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_backed_update_reward",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_backed_slash",
+     "outcome": "GOOD",
+     "finding": null
+    }
+   ],
+   "outcome": "GOOD",
+   "partial": "Shows the bad state is not reached by these handlers. collect_fee is not compiled.",
+   "skipped": null,
+   "job": "https://prover.certora.com/output/60724/e986947b7aff48568b47eedc5b5055ba"
+  },
+  {
+   "title": "vault_token_accounts_pinned",
+   "sort": "safety_property",
+   "description": "Before minting, crediting, reading or debiting, the program ensures the following. The shares mint is a legacy SPL Token mint whose only mint authority is the ('shares_mint', vault) PDA. The vault assets account is a legacy SPL token account of Vault.assets_mint, owned by the ('assets', vault) PDA, with no delegate and no close authority, and not freezable by a third party. Vault.fee_token_account is a token account of Vault.assets_mint. update_reward reads only such a genuine vault assets account. Token-2022 mints or accounts with transfer fees, hooks, permanent delegates or rebasing are never accepted. Otherwise, a third party able to mint shares, move, freeze or close vault tokens, or a non-token account at the recorded key, must make the instruction fail. (Involves: Deposits, Redemption, Rewards & Slashing, Fee Collection, spl_token_program, assets_mint, vault_pda_signers.)",
+   "handlers": [
+    "process_update_reward"
+   ],
+   "source": "property_generator",
+   "rank": 18,
+   "component": "protocol",
+   "rules": [],
+   "outcome": "SKIPPED",
+   "partial": null,
+   "skipped": "The program never reads the mint, owner, authority, delegate or freeze fields of any token account, and has no creation instruction that could pin them. Nothing to drive; the report lists it as an assumption on whoever creates the vault.",
+   "job": "https://prover.certora.com/output/60724/e986947b7aff48568b47eedc5b5055ba"
+  },
+  {
+   "title": "token_movements_only_in_assets_mint",
+   "sort": "safety_property",
+   "description": "In every deposit variant, redeem_shares and collect_fee, the tokens debited or credited for assets are tokens of Vault.assets_mint, and shares are of Vault.shares_mint. The transfer is constrained by the assets_mint passed, which equals Vault.assets_mint (for example through a checked transfer). A user, destination or fee-collect account of another mint makes the instruction fail rather than change Vault.assets. (Involves: Deposits, Redemption, Fee Collection, spl_token_program, assets_mint.)",
+   "handlers": [
+    "process_deposit",
+    "process_redeem_shares",
+    "process_collect_fee"
+   ],
+   "source": "property_generator",
+   "rank": 19,
+   "component": "protocol",
+   "rules": [
+    {
+     "name": "rule_accounts_tied_deposit",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_accounts_tied_deposit_exact",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_accounts_tied_deposit_with_fee",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_accounts_tied_deposit_with_fee_exact",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_accounts_tied_redeem_shares",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_slash_uses_vault_asset_mint",
+     "outcome": "BAD",
+     "finding": "F14"
+    }
+   ],
+   "outcome": "BAD",
+   "partial": "The keys of the mint and token program accounts. The transfers themselves are stubs.",
+   "skipped": null,
+   "job": "https://prover.certora.com/output/60724/e986947b7aff48568b47eedc5b5055ba"
+  },
+  {
+   "title": "pda_signer_seeds_scoped",
+   "sort": "safety_property",
+   "description": "PDA signatures are scoped as follows. The vault assets PDA signs only SPL Token transfers out of that same vault's assets account: in redeem_shares for exactly convert_shares_to_assets of the shares burned to user_assets_account; in slash for exactly the amount deducted from Vault.assets; in collect_fee for exactly the pre-instruction Vault.fee_amount to fee_collect_account. The shares-mint PDA signs only mint_to of exactly the shares added to Vault.shares, to user_shares_account. Neither PDA signs in a deposit's user-to-vault transfers, and the shares-mint PDA does not sign in redeem. In redeem_shares the user authority is used only for the burn of amount shares. Every CPI targets the SPL Token program id checked by address. (Involves: Deposits, Redemption, Rewards & Slashing, Fee Collection, vault_pda_signers, spl_token_program.)",
+   "handlers": [
+    "process_deposit",
+    "process_redeem_shares",
+    "process_slash",
+    "process_collect_fee"
+   ],
+   "source": "property_generator",
+   "rank": 20,
+   "component": "protocol",
+   "rules": [],
+   "outcome": "SKIPPED",
+   "partial": null,
+   "skipped": "There are no signer seeds in the code: the token helpers are empty stubs. The one part that exists, that the token program passed is the SPL Token program, is proved by rule_accounts_tied_* under token_movements_only_in_assets_mint.",
+   "job": "https://prover.certora.com/output/60724/e986947b7aff48568b47eedc5b5055ba"
+  },
+  {
+   "title": "redeem_does_not_pass_vault_info_to_cpis",
+   "sort": "safety_property",
+   "description": "Neither CPI in redeem_shares receives vault_info. After the instruction, vault_info equals the in-program update: shares and assets decremented, every other byte and its lamports unchanged. (Involves: Redemption, spl_token_program.)",
+   "handlers": [
+    "process_redeem_shares"
+   ],
+   "source": "property_generator",
+   "rank": 21,
+   "component": "protocol",
+   "rules": [],
+   "outcome": "SKIPPED",
+   "partial": null,
+   "skipped": "The program's token helpers are empty stubs with no CPI, signer seeds or bump arguments, so there is no code to check. Reported as an observation.",
+   "job": "https://prover.certora.com/output/60724/e986947b7aff48568b47eedc5b5055ba"
+  },
+  {
+   "title": "vault_counters_backed_by_token_state",
+   "sort": "invariant",
+   "description": "For every Vault account, after every successful instruction that writes it (deposit, deposit_exact, deposit_with_fee, deposit_with_fee_exact, redeem_shares, update_reward, slash, collect_fee): Vault.assets <= the token amount of the account at Vault.vault_assets_account, and Vault.shares == the supply of the mint at Vault.shares_mint. Every change an instruction books in Vault.shares is matched by an equal mint or burn on the shares mint. Every change it books in Vault.assets is matched by a token movement of at least that size into the vault assets account, or exactly that size out of it (exactly X in when no fee is retained). The deployed transfer, mint, burn and balance-read helpers must really perform these token operations. A helper that returns success without invoking the SPL Token program, so that the counters move while no tokens move, violates this. (Involves: Deposits, Redemption, Rewards & Slashing, Fee Collection, spl_token_program, vault_pda_signers.)",
+   "handlers": [
+    "process_deposit",
+    "process_deposit_exact",
+    "process_deposit_with_fee",
+    "process_deposit_with_fee_exact",
+    "process_redeem_shares",
+    "process_update_reward",
+    "process_slash",
+    "process_collect_fee"
+   ],
+   "source": "property_generator",
+   "rank": 23,
+   "component": "protocol",
+   "rules": [
+    {
+     "name": "rule_backed_deposit",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_backed_deposit_exact",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_backed_deposit_with_fee",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_backed_deposit_with_fee_exact",
+     "outcome": "BAD",
+     "finding": "F1"
+    },
+    {
+     "name": "rule_backed_redeem_shares",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_backed_update_reward",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_backed_slash",
+     "outcome": "GOOD",
+     "finding": null
+    }
+   ],
+   "outcome": "BAD",
+   "partial": "The asset half holds for every handler (for deposit_with_fee_exact see rule_assets_backed_deposit_with_fee_exact). The share half fails for deposit_with_fee_exact (F1), so shares = supply is not a program-wide invariant. Checked against a model of the token program. In the code as written the helpers move nothing, which violates the last sentence of the property.",
+   "skipped": null,
+   "job": "https://prover.certora.com/output/60724/e986947b7aff48568b47eedc5b5055ba"
+  },
+  {
+   "title": "share_price_never_decreases_except_by_slash",
+   "sort": "safety_property",
+   "description": "For every successful instruction other than slash (deposit, deposit_exact, deposit_with_fee, deposit_with_fee_exact, redeem_shares, update_reward, collect_fee) with pre-state shares > 0: assets_pre * shares_post <= assets_post * shares_pre. The assets-per-share ratio of the remaining holders never falls. Rounding must favour the vault. In the exact deposit variants, the assets taken for shares_to_user must be at least their exact value (rounded up against the depositor). Rounding that amount down, so the vault receives less than the shares are worth, is a violation even by 1 atom per deposit. (Involves: Deposits, Redemption, Rewards & Slashing, Fee Collection.)",
+   "handlers": [
+    "process_deposit",
+    "process_deposit_exact",
+    "process_deposit_with_fee",
+    "process_deposit_with_fee_exact",
+    "process_redeem_shares",
+    "process_update_reward",
+    "process_slash",
+    "process_collect_fee"
+   ],
+   "source": "property_generator",
+   "rank": 24,
+   "component": "protocol",
+   "rules": [
+    {
+     "name": "rule_share_price_deposit",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_share_price_deposit_exact",
+     "outcome": "BAD",
+     "finding": "F7"
+    },
+    {
+     "name": "rule_share_price_deposit_with_fee",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_share_price_deposit_with_fee_exact",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_share_price_redeem_shares",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_share_price_update_reward",
+     "outcome": "GOOD",
+     "finding": null
+    }
+   ],
+   "outcome": "BAD",
+   "partial": "Over the vault's own counters. The rule for deposit_with_fee_exact passes only because that handler leaves the counters unwritten (F1). collect_fee is covered in fee_collection.",
+   "skipped": null,
+   "job": "https://prover.certora.com/output/60724/e986947b7aff48568b47eedc5b5055ba"
+  },
+  {
+   "title": "stored_bumps_canonical_and_signer_seeds_bound",
+   "sort": "invariant",
+   "description": "For every Vault, vault_assets_account_bump and vault_shares_mint_bump are the canonical bumps for ('assets', vault key) and ('shares_mint', vault key) under certora_vault. vault_assets_account and shares_mint equal those canonical PDAs, and neither field ever changes. Every PDA signature (in redeem_shares, slash, collect_fee and mint_to) uses seeds that include that vault's own key and the canonical bump, never a caller-chosen bump. So one vault's PDA can never sign for another vault's accounts. (Involves: Deposits, Redemption, Rewards & Slashing, Fee Collection, vault_pda_signers, spl_token_program.)",
+   "handlers": [
+    "process_redeem_shares",
+    "process_slash",
+    "process_collect_fee"
+   ],
+   "source": "property_generator",
+   "rank": 25,
+   "component": "protocol",
+   "rules": [],
+   "outcome": "SKIPPED",
+   "partial": null,
+   "skipped": "There is no instruction that sets the bumps, no signer seeds in the code, and the prover does not model PDA derivation. That the stored fields never change is covered by vault_configuration_fields_immutable.",
+   "job": "https://prover.certora.com/output/60724/e986947b7aff48568b47eedc5b5055ba"
+  },
+  {
+   "title": "vault_configuration_fields_immutable",
+   "sort": "invariant",
+   "description": "No instruction (any deposit variant, redeem_shares, update_reward, slash, collect_fee) changes Vault.admin, slash_admin, shares_mint, vault_shares_mint_bump, assets_mint, fee_bps, fee_token_account, vault_assets_account or vault_assets_account_bump. No depositor, redeemer, update_reward caller or slash admin can take over fee collection or redirect vault accounts. (Involves: Deposits, Redemption, Rewards & Slashing, Fee Collection, vault_admin.)",
+   "handlers": [
+    "process_deposit",
+    "process_redeem_shares",
+    "process_update_reward",
+    "process_slash",
+    "process_collect_fee"
+   ],
+   "source": "property_generator",
+   "rank": 26,
+   "component": "protocol",
+   "rules": [
+    {
+     "name": "rule_config_fixed_deposit",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_config_fixed_deposit_exact",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_config_fixed_deposit_with_fee",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_config_fixed_deposit_with_fee_exact",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_config_fixed_redeem_shares",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_config_fixed_update_reward",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_config_fixed_slash",
+     "outcome": "GOOD",
+     "finding": null
+    }
+   ],
+   "outcome": "GOOD",
+   "partial": "collect_fee is covered by rule_collect_fee_changes_only_fee_amount in fee_collection.",
+   "skipped": null,
+   "job": "https://prover.certora.com/output/60724/e986947b7aff48568b47eedc5b5055ba"
+  },
+  {
+   "title": "vault_info_owned_typed_and_sized",
+   "sort": "safety_property",
+   "description": "Every instruction that loads vault_info (all deposit variants, redeem_shares, update_reward, slash, collect_fee) fails with an error, never a panic, unless vault_info is owned by certora_vault, carries the Vault type, and has data of exactly size_of::<Vault>() bytes, properly aligned. This check runs before any field is read. Attacks it must defeat include a forged Vault-shaped account owned by another program or by the attacker that copies a real vault's shares_mint, assets_mint and vault_assets_account but sets attacker-chosen shares, assets, admin, slash_admin, fee_amount, fee account or bumps. With such an account, the attacker could redeem real shares at an inflated rate, collect the real vault's balance as a fee, slash it, get real shares minted while depositing to their own account (notably through deposit_with_fee_exact, which never writes vault_info), or make update_reward read an unrelated balance. (Involves: Deposits, Redemption, Rewards & Slashing, Fee Collection, vault_pda_signers, spl_token_program.) Design question: the code documents this behaviour as intended (programs/vault/src/loaders/vault_loaders.rs:35 \"// owned by vault program\"). A violation confirms the documented design; whether that design is acceptable is a question for the team.",
+   "handlers": [
+    "process_deposit",
+    "process_deposit_with_fee",
+    "process_deposit_with_fee_exact",
+    "process_redeem_shares",
+    "process_update_reward",
+    "process_slash",
+    "process_collect_fee"
+   ],
+   "source": "property_generator",
+   "rank": 32,
+   "component": "protocol",
+   "rules": [
+    {
+     "name": "rule_vault_owner_checked_deposit",
+     "outcome": "BAD",
+     "finding": "F10"
+    },
+    {
+     "name": "rule_vault_owner_checked_deposit_exact",
+     "outcome": "BAD",
+     "finding": "F10"
+    },
+    {
+     "name": "rule_vault_owner_checked_deposit_with_fee",
+     "outcome": "BAD",
+     "finding": "F10"
+    },
+    {
+     "name": "rule_vault_owner_checked_deposit_with_fee_exact",
+     "outcome": "BAD",
+     "finding": "F10"
+    },
+    {
+     "name": "rule_vault_owner_checked_redeem_shares",
+     "outcome": "BAD",
+     "finding": "F10"
+    },
+    {
+     "name": "rule_vault_owner_checked_update_reward",
+     "outcome": "BAD",
+     "finding": "F10"
+    },
+    {
+     "name": "rule_vault_owner_checked_slash",
+     "outcome": "BAD",
+     "finding": "F10"
+    }
+   ],
+   "outcome": "BAD",
+   "partial": "The ownership part. Vault has no type tag to check, and the size check is `len >= size_of`.",
+   "skipped": null,
+   "job": "https://prover.certora.com/output/60724/e986947b7aff48568b47eedc5b5055ba"
+  },
+  {
+   "title": "deposit_variants_enforce_same_account_checks",
+   "sort": "safety_property",
+   "description": "deposit, deposit_exact, deposit_with_fee and deposit_with_fee_exact apply the same account checks. These are: vault_assets_account equals Vault.vault_assets_account and the ('assets', vault key) PDA; shares_mint equals Vault.shares_mint and the ('shares_mint', vault key) PDA; assets_mint equals Vault.assets_mint; spl_token_program is the SPL Token id; authority is a signer; and user_assets_account differs from the vault assets account. No account set accepted by one variant is rejected by another.",
+   "handlers": [
+    "process_deposit",
+    "process_deposit_exact",
+    "process_deposit_with_fee",
+    "process_deposit_with_fee_exact"
+   ],
+   "source": "property_generator",
+   "rank": 33,
+   "component": "protocol",
+   "rules": [
+    {
+     "name": "rule_accounts_tied_deposit",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_accounts_tied_deposit_exact",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_accounts_tied_deposit_with_fee",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_accounts_tied_deposit_with_fee_exact",
+     "outcome": "GOOD",
+     "finding": null
+    }
+   ],
+   "outcome": "GOOD",
+   "partial": "The property does not hold. process_deposit alone lacks the self-transfer check (rule_deposit_rejects_vault_as_source in deposits is violated, the other three variants pass). By reading, the two fee variants skip the PDA checks the other two make; the prover does not model PDA derivation.",
+   "skipped": null,
+   "job": "https://prover.certora.com/output/60724/e986947b7aff48568b47eedc5b5055ba"
+  },
+  {
+   "title": "deposit_pulls_only_from_signer",
+   "sort": "safety_property",
+   "description": "Every deposit variant debits user_assets_account only under the authority of the transaction signer passed as authority, and the transfer CPI carries no vault PDA signer seeds. A deposit never debits another user's account, or the vault assets or fee account, without that account owner's signature. (Involves: Deposits, spl_token_program.)",
+   "handlers": [
+    "process_deposit"
+   ],
+   "source": "property_generator",
+   "rank": 34,
+   "component": "protocol",
+   "rules": [
+    {
+     "name": "rule_accounts_tied_deposit",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_accounts_tied_deposit_exact",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_accounts_tied_deposit_with_fee",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_accounts_tied_deposit_with_fee_exact",
+     "outcome": "GOOD",
+     "finding": null
+    }
+   ],
+   "outcome": "GOOD",
+   "partial": "That the authority signed. That the token program refuses a non-owner is an assumption of the model.",
+   "skipped": null,
+   "job": "https://prover.certora.com/output/60724/e986947b7aff48568b47eedc5b5055ba"
+  },
+  {
+   "title": "redeem_vault_info_writable_and_persisted",
+   "sort": "safety_property",
+   "description": "redeem_shares fails unless vault_info is writable, so the decrements to Vault.shares and Vault.assets persist together with the burn and payout. A successful redeem never changes the token side while leaving the counters unchanged.",
+   "handlers": [
+    "process_redeem_shares"
+   ],
+   "source": "property_generator",
+   "rank": 38,
+   "component": "protocol",
+   "rules": [],
+   "outcome": "SKIPPED",
+   "partial": null,
+   "skipped": "Enforced by the Solana runtime, which rejects a transaction that changes a read-only account. The program has no check of its own to verify.",
+   "job": "https://prover.certora.com/output/60724/e986947b7aff48568b47eedc5b5055ba"
+  },
+  {
+   "title": "vault_assets_account_validated_identically_everywhere",
+   "sort": "safety_property",
+   "description": "Every instruction that uses the vault assets account (all deposit variants, redeem_shares, update_reward, slash, collect_fee) accepts it only if it equals both Vault.vault_assets_account and the canonical PDA ('assets', vault_info key). Every outbound path (redeem_shares, slash, collect_fee) also requires assets_mint == Vault.assets_mint. A Vault whose stored vault_assets_account points to another vault's account, or to any non-PDA account, is rejected. So update_reward never credits another vault's balance, payouts never move another vault's tokens, and slash never debits an account not counted in Vault.assets. (Involves: Deposits, Redemption, Rewards & Slashing, Fee Collection, vault_pda_signers, assets_mint.)",
+   "handlers": [
+    "process_deposit",
+    "process_redeem_shares",
+    "process_update_reward",
+    "process_slash",
+    "process_collect_fee"
+   ],
+   "source": "property_generator",
+   "rank": 41,
+   "component": "protocol",
+   "rules": [
+    {
+     "name": "rule_accounts_tied_deposit",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_accounts_tied_deposit_exact",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_accounts_tied_deposit_with_fee",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_accounts_tied_deposit_with_fee_exact",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_accounts_tied_redeem_shares",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_accounts_tied_update_reward",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_slash_uses_vault_asset_mint",
+     "outcome": "BAD",
+     "finding": "F14"
+    }
+   ],
+   "outcome": "BAD",
+   "partial": "The stored-key half. The PDA half is not modelled. By reading: redeem, update_reward and the fee deposits skip the PDA check, and slash checks only the PDA.",
+   "skipped": null,
+   "job": "https://prover.certora.com/output/60724/e986947b7aff48568b47eedc5b5055ba"
+  },
+  {
+   "title": "shares_mint_validated_identically_everywhere",
+   "sort": "safety_property",
+   "description": "Every instruction that mints or burns shares (all deposit variants and redeem_shares) accepts the shares mint only if it equals both Vault.shares_mint and the canonical PDA ('shares_mint', vault_info key). redeem_shares accepts exactly the shares mint and vault assets accounts that deposit accepts. (Involves: Deposits, Redemption, vault_pda_signers.)",
+   "handlers": [
+    "process_deposit",
+    "process_redeem_shares"
+   ],
+   "source": "property_generator",
+   "rank": 42,
+   "component": "protocol",
+   "rules": [
+    {
+     "name": "rule_accounts_tied_deposit",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_accounts_tied_deposit_exact",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_accounts_tied_deposit_with_fee",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_accounts_tied_deposit_with_fee_exact",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_accounts_tied_redeem_shares",
+     "outcome": "GOOD",
+     "finding": null
+    }
+   ],
+   "outcome": "GOOD",
+   "partial": "The stored-key half. By reading, the PDA half does not hold: redeem and both fee deposits never check the shares mint against its PDA.",
+   "skipped": null,
+   "job": "https://prover.certora.com/output/60724/e986947b7aff48568b47eedc5b5055ba"
+  },
+  {
+   "title": "vault_creation_establishes_consistent_baseline",
+   "sort": "safety_property",
+   "description": "Vault creation must succeed once per vault account. It must leave shares == assets == fee_amount == 0. It must leave a shares mint at the ('shares_mint', vault) PDA with supply 0 and that PDA as its mint authority, and a vault assets account at the ('assets', vault) PDA, of assets_mint, owned by that PDA. It must set fee_bps <= 10000 and canonical bumps. No instruction runs on a Vault not created this way, and a shares mint with existing supply is never adopted. (Involves: Deposits, Redemption, Rewards & Slashing, Fee Collection, vault_pda_signers, assets_mint.)",
+   "handlers": [
+    "process_deposit",
+    "process_deposit_exact",
+    "process_deposit_with_fee",
+    "process_deposit_with_fee_exact",
+    "process_redeem_shares",
+    "process_update_reward",
+    "process_slash",
+    "process_collect_fee"
+   ],
+   "source": "property_generator",
+   "rank": 45,
+   "component": "protocol",
+   "rules": [],
+   "outcome": "SKIPPED",
+   "partial": null,
+   "skipped": "The crate has no instruction that creates a Vault.",
+   "job": "https://prover.certora.com/output/60724/e986947b7aff48568b47eedc5b5055ba"
+  },
+  {
+   "title": "deposit_changes_only_counters",
+   "sort": "safety_property",
+   "description": "No deposit variant modifies Vault.admin, slash_admin, shares_mint, vault_shares_mint_bump, assets_mint, fee_bps, fee_token_account, vault_assets_account or vault_assets_account_bump. Vault.fee_amount changes only by exactly the fee retained in the vault assets account. Deposits leave every token account other than user_assets_account, the vault assets account, the fee account, user_shares_account and the shares mint unchanged.",
+   "handlers": [
+    "process_deposit",
+    "process_slash"
+   ],
+   "source": "property_generator",
+   "rank": 47,
+   "component": "protocol",
+   "rules": [
+    {
+     "name": "rule_config_fixed_deposit",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_config_fixed_deposit_exact",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_config_fixed_deposit_with_fee",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_config_fixed_deposit_with_fee_exact",
+     "outcome": "GOOD",
+     "finding": null
+    }
+   ],
+   "outcome": "GOOD",
+   "partial": "The Vault fields; that no other token account changes is not stated.",
+   "skipped": null,
+   "job": "https://prover.certora.com/output/60724/e986947b7aff48568b47eedc5b5055ba"
+  },
+  {
+   "title": "deposit_rejects_uninitialised_vault",
+   "sort": "safety_property",
+   "description": "Every deposit variant fails when vault_info holds no initialised Vault. This covers all-zero data, data that is too short, and any of shares_mint, assets_mint, vault_assets_account or fee_token_account equal to the default key. No shares are minted and no user assets move.",
+   "handlers": [
+    "process_deposit"
+   ],
+   "source": "property_generator",
+   "rank": 49,
+   "component": "protocol",
+   "rules": [
+    {
+     "name": "rule_accounts_tied_deposit",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_accounts_tied_deposit_exact",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_accounts_tied_deposit_with_fee",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_accounts_tied_deposit_with_fee_exact",
+     "outcome": "GOOD",
+     "finding": null
+    }
+   ],
+   "outcome": "GOOD",
+   "partial": "An all-zero vault is refused because assets_mint must differ from shares_mint. Single default keys are not refused by any check.",
+   "skipped": null,
+   "job": "https://prover.certora.com/output/60724/e986947b7aff48568b47eedc5b5055ba"
+  },
+  {
+   "title": "all_handlers_reachable_via_dispatch",
+   "sort": "safety_property",
+   "description": "The deployed program has an entrypoint whose instruction decoding routes each of deposit, deposit_exact, deposit_with_fee, deposit_with_fee_exact, redeem_shares, update_reward, slash and collect_fee to its own processor, with arguments decoded as u64. No tag routes to a different variant (for example, a fee-free path when a fee path was requested). Unknown tags and malformed data fail with an error. In particular, a shares holder can always submit redeem_shares and the admin can always submit collect_fee. (Involves: Deposits, Redemption, Rewards & Slashing, Fee Collection, vault_user, vault_admin.)",
+   "handlers": [
+    "process_deposit",
+    "process_deposit_exact",
+    "process_deposit_with_fee",
+    "process_deposit_with_fee_exact",
+    "process_redeem_shares",
+    "process_update_reward",
+    "process_slash",
+    "process_collect_fee"
+   ],
+   "source": "property_generator",
+   "rank": 50,
+   "component": "protocol",
+   "rules": [],
+   "outcome": "SKIPPED",
+   "partial": null,
+   "skipped": "The crate has no entrypoint and no dispatcher, and processor/collect_fee.rs is not compiled. Read off the source; nothing to drive.",
+   "job": "https://prover.certora.com/output/60724/e986947b7aff48568b47eedc5b5055ba"
+  },
+  {
+   "title": "redeem_changes_only_shares_and_assets_fields",
+   "sort": "safety_property",
+   "description": "redeem_shares changes only Vault.shares and Vault.assets. Every other Vault field is unchanged. The only token-side changes are to user_shares_account, the shares mint supply, the vault assets account and user_assets_account.",
+   "handlers": [
+    "process_redeem_shares"
+   ],
+   "source": "property_generator",
+   "rank": 51,
+   "component": "protocol",
+   "rules": [
+    {
+     "name": "rule_config_fixed_redeem_shares",
+     "outcome": "GOOD",
+     "finding": null
+    }
+   ],
+   "outcome": "GOOD",
+   "partial": "The Vault fields.",
+   "skipped": null,
+   "job": "https://prover.certora.com/output/60724/e986947b7aff48568b47eedc5b5055ba"
+  },
+  {
+   "title": "vault_solvency_shares_le_assets",
+   "sort": "invariant",
+   "description": "For every Vault account, if Vault.shares <= Vault.assets holds before an instruction, it holds after every successful deposit variant, redeem_shares, update_reward, slash and collect_fee. No deposit variant mints more shares than the assets it adds to Vault.assets. (Involves: Deposits, Redemption, Rewards & Slashing, Fee Collection.)",
+   "handlers": [
+    "process_deposit",
+    "process_redeem_shares",
+    "process_update_reward",
+    "process_slash",
+    "process_collect_fee"
+   ],
+   "source": "property_generator",
+   "rank": 27,
+   "component": "invariant_rules",
+   "rules": [
+    {
+     "name": "rule_base_empty_vault",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_solvent_deposit",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_solvent_deposit_exact",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_solvent_deposit_with_fee",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_solvent_deposit_with_fee_exact",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_solvent_redeem_shares",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_solvent_update_reward",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_solvent_slash",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_solvent_collect_fee",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_mints_at_most_assets_deposit",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_mints_at_most_assets_deposit_exact",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_mints_at_most_assets_deposit_with_fee",
+     "outcome": "GOOD",
+     "finding": null
+    },
+    {
+     "name": "rule_mints_at_most_assets_deposit_with_fee_exact",
+     "outcome": "BAD",
+     "finding": "F1"
+    }
+   ],
+   "outcome": "BAD",
+   "partial": "The solvency half holds for every writer; the half on minted shares fails for deposit_with_fee_exact (F1). collect_fee is driven at its state transition.",
+   "skipped": null,
+   "job": "https://prover.certora.com/output/60724/cd8a60ee95ee44cc966680c23adeb9d5"
+  }
+ ],
+ "source_edits": [
+  {
+   "file": "programs/vault/src/processor/spl_token_utils.rs",
+   "kind": "mock",
+   "change": "the five existing mock_fn attributes point at specs/invariants/model.rs instead of mocks/processor.rs",
+   "reason": "setup rebuilds the harness layout; the stand-ins keep only executions the SPL Token program accepts (owner signs, mints match)",
+   "reaches": "every rule that drives a handler"
+  },
+  {
+   "file": "programs/vault/src/state.rs",
+   "kind": "mock",
+   "change": "mock_fn on create_vault_assets_account_address and create_vault_shares_mint_address: arbitrary address or an error",
+   "reason": "the Prover does not model PDA derivation",
+   "reaches": "deposit, deposit_exact and slash handlers; no rule states a PDA match"
+  },
+  {
+   "file": "programs/vault/src/utils/math.rs",
+   "kind": "certora-only code",
+   "change": "math_certora::mul_div_floor returns Err on a zero divisor",
+   "reason": "matches checked_div in the deployed math_native; previously the result was arbitrary",
+   "reaches": "every rule that converts shares and assets"
+  },
+  {
+   "file": "programs/vault/src/lib.rs",
+   "kind": "cfg",
+   "change": "mod certora is gated on the certora feature",
+   "reason": "the new harness does not compile without its dependencies; no effect on the program"
+  }
+ ],
+ "dependency_moves": [
+  {
+   "file": "Cargo.toml",
+   "change": "cvlr 0.4.1 -> 0.6.4",
+   "reason": "certora-cvlr setup supports only cvlr 0.6.4; optional, verification-only dependency"
+  },
+  {
+   "file": "Cargo.toml",
+   "change": "cvlr-solana 0.4.4 -> 0.4.7",
+   "reason": "certora-cvlr setup supports only cvlr-solana 0.4.7; optional, verification-only dependency"
+  }
+ ],
+ "jobs": {
+  "deposits": "https://prover.certora.com/output/60724/ed523d1731a341daa2cb1e847c6ed8f7",
+  "redemption": "https://prover.certora.com/output/60724/40628949a22f47fc9a9dd7eb52c5d3a2",
+  "rewards_slashing": "https://prover.certora.com/output/60724/da675ad7c7f444f98b8563c4fb246373",
+  "fee_collection": "https://prover.certora.com/output/60724/d3183197788e440e89482106c67652b7",
+  "protocol": "https://prover.certora.com/output/60724/e986947b7aff48568b47eedc5b5055ba",
+  "invariant_rules": "https://prover.certora.com/output/60724/cd8a60ee95ee44cc966680c23adeb9d5"
+ }
+}

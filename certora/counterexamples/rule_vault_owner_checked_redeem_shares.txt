@@ -1,0 +1,8 @@
+== rule_vault_owner_checked_redeem_shares
+<counterexample><assert>assertion failed</assert>rule_vault_owner_checked_redeem_shares()
+CVT_nondet_u64: '0'
+certora_vault::processor::redeem_shares::process_redeem_shares(...)
+certora_vault::loaders::vault_loaders::RedeemSharesContext::load(...)
+certora_vault::loaders::vault_loaders::RedeemSharesContext::validate(...)
+owned_by_program: '0'
+assert FAIL</counterexample>

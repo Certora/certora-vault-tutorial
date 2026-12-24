@@ -1,0 +1,7 @@
+== rule_vault_owner_checked_update_reward
+<counterexample><assert>assertion failed</assert>rule_vault_owner_checked_update_reward()
+certora_vault::processor::update_reward::process_update_reward(...)
+certora_vault::loaders::vault_loaders::UpdateRewardContext::load(...)
+certora_vault::loaders::vault_loaders::UpdateRewardContext::validate(...)
+owned_by_program: '0'
+assert FAIL</counterexample>

@@ -1,0 +1,32 @@
+== rule_nonzero_deposit_with_fee_exact
+<counterexample><assert>assertion failed</assert>rule_nonzero_deposit_with_fee_exact()
+CVT_nondet_u8: '255'
+CVT_nondet_u64: '1'
+CVT_nondet_u64: '2'
+CVT_nondet_u8: '255'
+CVT_nondet_u64: '0'
+CVT_nondet_u64: '2^64 - 1'
+CVT_nondet_u64: '1'
+vault
+shares: '1'
+assets: '2'
+fee_amount: '2^64 - 1'
+fee_bps: '0'
+amount: '1'
+certora_vault::operations::vault_exact_deposit_operations::vault_deposit_assets_with_fee_exact(...)
+e
+shares_to_user: '0'
+shares_to_burn: '0'
+assets_to_vault: '0'
+assets_to_user: '0'
+assets_to_fee: '0'
+vault
+shares: '1'
+assets: '2'
+fee_amount: '2^64 - 1'
+fee_bps: '0'
+assert
+e.shares_to_user > 0u64
+e.shares_to_user: '0'
+0u64: '0'
+assert FAIL</counterexample>

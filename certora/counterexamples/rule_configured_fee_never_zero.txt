@@ -1,0 +1,27 @@
+== rule_configured_fee_never_zero
+<counterexample><assert>assertion failed</assert>rule_configured_fee_never_zero()
+CVT_nondet_u8: '5'
+CVT_nondet_u64: '8'
+CVT_nondet_u64: '12'
+CVT_nondet_u8: '3'
+CVT_nondet_u64: '6'
+CVT_nondet_u64: '14'
+CVT_nondet_u64: '4'
+vault
+shares: '8'
+assets: '12'
+fee_amount: '14'
+fee_bps: '6'
+amount: '4'
+certora_vault::operations::vault_fee_operations::vault_deposit_assets_with_fee(...)
+e
+shares_to_user: '2'
+shares_to_burn: '0'
+assets_to_vault: '4'
+assets_to_user: '0'
+assets_to_fee: '0'
+assert
+e.assets_to_fee > 0u64
+e.assets_to_fee: '0'
+0u64: '0'
+assert FAIL</counterexample>

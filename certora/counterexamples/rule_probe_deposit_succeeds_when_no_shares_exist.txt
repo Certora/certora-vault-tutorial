@@ -1,0 +1,2 @@
+== rule_probe_deposit_succeeds_when_no_shares_exist
+The Prover wrote no call trace for this instance.

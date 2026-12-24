@@ -1,0 +1,283 @@
+{
+ "property_rules": {
+  "deposit_with_fee_exact_updates_counters": [
+   "rule_deposit_with_fee_exact_books_what_moved",
+   "rule_shares_bought_with_fee_exact_redeemable",
+   "rule_fee_exact_deposit_not_claimable_by_others"
+  ],
+  "donation_inflation_first_deposit": [
+   "rule_inflation_no_profit_deposit",
+   "rule_inflation_no_profit_deposit_exact",
+   "rule_exact_deposit_loss_at_most_one"
+  ],
+  "jit_deposit_cannot_capture_unsynced_rewards": [
+   "rule_no_profit_from_unsynced_rewards"
+  ],
+  "user_stated_bounds_on_deposit_and_redeem": [
+   "rule_exact_deposit_takes_at_most_amount",
+   "rule_fee_exact_deposit_takes_at_most_amount"
+  ],
+  "exact_deposit_bounds": [
+   "rule_exact_deposit_takes_at_most_amount",
+   "rule_fee_exact_deposit_takes_at_most_amount",
+   "rule_exact_deposit_loss_at_most_one",
+   "rule_inflation_no_profit_deposit_exact",
+   "rule_repeated_exact_deposits_no_profit"
+  ],
+  "deposit_shares_monotone_no_split_gain": [
+   "rule_deposit_shares_monotone",
+   "rule_deposit_split_no_gain",
+   "rule_conversion_round_trip_no_gain"
+  ],
+  "deposit_rejects_vault_assets_account_as_source": [
+   "rule_deposit_rejects_vault_as_source",
+   "rule_deposit_exact_rejects_vault_as_source",
+   "rule_deposit_with_fee_rejects_vault_as_source",
+   "rule_deposit_with_fee_exact_rejects_vault_as_source"
+  ],
+  "deposit_live_when_shares_zero_assets_positive": [
+   "rule_deposit_earns_shares_when_no_shares_exist",
+   "rule_probe_donation_reaches_no_shares_state",
+   "rule_probe_deposit_succeeds_when_no_shares_exist",
+   "rule_probe_control_when_no_shares_exist"
+  ],
+  "fee_account_distinct_and_of_assets_mint": [
+   "rule_fee_account_is_not_the_vault_account"
+  ],
+  "fee_bypass_via_plain_deposit": [
+   "rule_plain_deposit_refused_when_fee_configured"
+  ],
+  "deposit_moves_exact_tokens": [
+   "rule_deposit_books_what_moved",
+   "rule_deposit_exact_books_what_moved",
+   "rule_probe_deposit_handler_succeeds"
+  ],
+  "zero_shares_or_assets_rejected": [
+   "rule_nonzero_deposit",
+   "rule_nonzero_deposit_exact",
+   "rule_nonzero_deposit_with_fee",
+   "rule_nonzero_deposit_with_fee_exact"
+  ],
+  "deposit_with_fee_split_conserves_amount": [
+   "rule_fee_split_conserves_amount"
+  ],
+  "deposit_arithmetic_overflow_errors": [
+   "rule_deposit_books_what_moved",
+   "rule_deposit_exact_books_what_moved",
+   "rule_deposit_with_fee_books_what_moved"
+  ],
+  "accepted_fee_bps_keeps_fee_deposits_live": [
+   "rule_accepted_fee_leaves_net"
+  ],
+  "deposit_monotone_counters": [
+   "rule_deposit_books_what_moved",
+   "rule_deposit_exact_books_what_moved",
+   "rule_deposit_with_fee_books_what_moved",
+   "rule_deposit_with_fee_exact_books_what_moved"
+  ],
+  "configured_fee_never_zero": [
+   "rule_configured_fee_never_zero"
+  ],
+  "fee_bps_bound_and_fee_computation_total": [
+   "rule_fee_total_and_bounded",
+   "rule_fee_rate_bounded_deposit_with_fee",
+   "rule_fee_rate_bounded_deposit_with_fee_exact"
+  ],
+  "zero_fee_equivalence": [
+   "rule_zero_fee_equivalent",
+   "rule_zero_fee_equivalent_exact"
+  ],
+  "fee_exact_fee_base_consistent": [
+   "rule_fee_exact_charges_the_same_fee"
+  ],
+  "exact_variants_mint_same_shares": [
+   "rule_exact_mints_same_shares",
+   "rule_fee_exact_mints_same_shares",
+   "rule_exact_deposit_takes_at_most_amount",
+   "rule_fee_exact_deposit_takes_at_most_amount",
+   "rule_nonzero_deposit_with_fee_exact"
+  ]
+ },
+ "partial": {
+  "donation_inflation_first_deposit": "The attack is run against deposit and deposit_exact victims. The fee variants price shares with the same functions but are not run in the sequence.",
+  "jit_deposit_cannot_capture_unsynced_rewards": "Checked for the plain deposit.",
+  "user_stated_bounds_on_deposit_and_redeem": "Only the maximum-in bound of the two exact variants. No deposit takes a minimum number of shares and redeem takes no minimum payout, so those bounds do not exist to be checked.",
+  "exact_deposit_bounds": "The 1-atom bound is not checked for deposit_with_fee_exact, whose post-deposit rate does not include the deposit.",
+  "deposit_shares_monotone_no_split_gain": "Monotonicity is proved on the conversion, not on the fee variants. The split is checked for the plain deposit.",
+  "deposit_live_when_shares_zero_assets_positive": "Only the state named in the property is checked, for the plain deposit's accounting.",
+  "fee_account_distinct_and_of_assets_mint": "Checked for deposit_with_fee. The mint of the fee account is never read by the program and is not checked.",
+  "fee_bypass_via_plain_deposit": "Checked for deposit; deposit_exact has no fee check either.",
+  "deposit_moves_exact_tokens": "Against the token model; the deployed helpers are no-op stubs. That no other account changes is not stated.",
+  "deposit_with_fee_split_conserves_amount": "The vault, fee and user accounts are assumed to be three different accounts. The fee account equal to the vault account is F12; the fee account equal to the user account is not checked.",
+  "deposit_arithmetic_overflow_errors": "No wrap on success, for three variants. deposit_with_fee_exact updates no counter, so it has no overflow check (F1). That the failure is an error and not a panic, and that a failed call changes nothing, is not checked.",
+  "configured_fee_never_zero": "Checked for deposit_with_fee; the exact variant uses the same floor.",
+  "fee_bps_bound_and_fee_computation_total": "That a bad rate gives an error and not a panic is not checked.",
+  "zero_fee_equivalence": "Compared where both succeed.",
+  "exact_variants_mint_same_shares": "Shares are compared where both succeed. deposit_with_fee_exact also accepts amounts that deposit_with_fee refuses (F9)."
+ },
+ "expected_failures": {
+  "rule_accepted_fee_leaves_net": {
+   "kind": "genuine issue",
+   "reason": "FeeBps accepts 10000, which leaves nothing to deposit. If the fee account is the vault's token account, fees become rewards for holders.",
+   "pre_state": "fee_bps 10000, amount 8: the net amount is 0.",
+   "actors": "Vault creator.",
+   "finding": "F12"
+  },
+  "rule_configured_fee_never_zero": {
+   "kind": "genuine issue",
+   "reason": "The fee is rounded down, so a small deposit pays none and a large one can be split. The exact variant charges the rate on the net amount rather than the gross. The loss falls on the fee recipient.",
+   "pre_state": "fee_bps 6, amount 4: the fee is 0.",
+   "actors": "Any depositor.",
+   "finding": "F8"
+  },
+  "rule_deposit_earns_shares_when_no_shares_exist": {
+   "kind": "genuine issue",
+   "reason": "With shares = 0 and assets > 0 the share price is computed as 0 shares per asset, so every deposit computes 0 shares and is refused. Anyone reaches the state by sending 1 atom to an unused or fully exited vault and calling update_reward. Only the slash admin can undo it, by slashing the donated assets.",
+   "pre_state": "shares 0 and assets > 0: a positive deposit converts to 0 shares.",
+   "actors": "Any token holder; update_reward has no signer.",
+   "finding": "F3"
+  },
+  "rule_deposit_rejects_vault_as_source": {
+   "kind": "genuine issue",
+   "reason": "A slash to the vault's own account lowers Vault.assets while the tokens stay, and update_reward then returns them. The deposit check against a self-transfer is commented out in process_deposit; the token program still requires the account's owner or delegate to sign, and a PDA owner cannot.",
+   "pre_state": "process_deposit succeeds with the vault token account as source.",
+   "actors": "Slash admin for slash; owner of the vault token account for deposit.",
+   "finding": "F11"
+  },
+  "rule_deposit_with_fee_exact_books_what_moved": {
+   "kind": "genuine issue",
+   "reason": "vault_deposit_assets_with_fee_exact computes the shares and assets but never calls mint_shares or add_token. The user pays and receives share tokens, while Vault.shares and Vault.assets stay unchanged. The next update_reward, which needs no signer, books the deposit as reward for the recorded shares. The recorded holders can then redeem it, after which the depositor's redemption fails. A first depositor cannot redeem at all.",
+   "pre_state": "Last run: shares 1, assets 2, amount 0: the call succeeds and neither counter grows. An earlier run of the same rule: amount 5, the vault balance rises from 1 to 5 and the supply from 1 to 3, and both counters stay the same.",
+   "actors": "Depositor and earlier holder, both ordinary users; update_reward has no signer.",
+   "finding": "F1"
+  },
+  "rule_fee_account_is_not_the_vault_account": {
+   "kind": "genuine issue",
+   "reason": "FeeBps accepts 10000, which leaves nothing to deposit. If the fee account is the vault's token account, fees become rewards for holders.",
+   "pre_state": "deposit_with_fee succeeds with the fee account equal to the vault token account.",
+   "actors": "Vault creator.",
+   "finding": "F12"
+  },
+  "rule_fee_exact_charges_the_same_fee": {
+   "kind": "genuine issue",
+   "reason": "The fee is rounded down, so a small deposit pays none and a large one can be split. The exact variant charges the rate on the net amount rather than the gross. The loss falls on the fee recipient.",
+   "pre_state": "fee_bps 4750, 3 net atoms: the exact variant charges 1, deposit_with_fee charges 2.",
+   "actors": "Any depositor.",
+   "finding": "F8"
+  },
+  "rule_fee_exact_deposit_not_claimable_by_others": {
+   "kind": "genuine issue",
+   "reason": "vault_deposit_assets_with_fee_exact computes the shares and assets but never calls mint_shares or add_token. The user pays and receives share tokens, while Vault.shares and Vault.assets stay unchanged. The next update_reward, which needs no signer, books the deposit as reward for the recorded shares. The recorded holders can then redeem it, after which the depositor's redemption fails. A first depositor cannot redeem at all.",
+   "pre_state": "shares 4, assets 6, amount 5: after update_reward the holder of the 4 recorded shares redeems 10 instead of 6.",
+   "actors": "Depositor and earlier holder, both ordinary users; update_reward has no signer.",
+   "finding": "F1"
+  },
+  "rule_inflation_no_profit_deposit": {
+   "kind": "genuine issue",
+   "reason": "An attacker deposits a little into an empty vault, donates tokens to the vault account and calls update_reward. The next plain deposit takes the victim's full amount but rounds their shares down, and the attacker redeems part of it. There is no minimum-shares argument with which the victim could refuse.",
+   "pre_state": "Prover: empty vault, seed 2, donation 10, victim deposits 8 and gets 1 share worth 6; the attacker spends 12 and redeems 13. Native replay: the attacker spends 1,000,001 and gets 1,500,000 from a victim deposit of 2,000,000.",
+   "actors": "Attacker and victim, both ordinary users.",
+   "finding": "F2"
+  },
+  "rule_no_profit_from_unsynced_rewards": {
+   "kind": "genuine issue",
+   "reason": "Deposits are priced from Vault.assets, which excludes tokens that arrived since the last update_reward. A user can deposit, call update_reward and redeem at once, and collect a share of rewards that accrued before they joined.",
+   "pre_state": "Prover: shares 9, assets 12, 13 unbooked; a deposit of 8 redeems 13. Native replay: with 1000 staked and 1000 of reward waiting, a 9000 deposit leaves with 9900.",
+   "actors": "Any depositor; update_reward has no signer.",
+   "finding": "F4"
+  },
+  "rule_nonzero_deposit_with_fee_exact": {
+   "kind": "genuine issue",
+   "reason": "The other variants refuse a deposit that yields 0 shares. This one reports success with 0 shares, 0 assets and 0 fee, so nothing is lost but a caller may believe they deposited.",
+   "pre_state": "Prover: shares 1, assets 2, amount 1.",
+   "actors": "The depositor.",
+   "finding": "F9"
+  },
+  "rule_plain_deposit_refused_when_fee_configured": {
+   "kind": "genuine issue",
+   "reason": "deposit and deposit_exact are open on a vault with a deposit fee and charge nothing, so the fee is optional. The loss falls on the fee recipient.",
+   "pre_state": "Prover: fee_bps 1, process_deposit succeeds.",
+   "actors": "Any depositor.",
+   "finding": "F6"
+  },
+  "rule_probe_deposit_succeeds_when_no_shares_exist": {
+   "kind": "genuine issue",
+   "reason": "With shares = 0 and assets > 0 the share price is computed as 0 shares per asset, so every deposit computes 0 shares and is refused. Anyone reaches the state by sending 1 atom to an unused or fully exited vault and calling update_reward. Only the slash admin can undo it, by slashing the donated assets.",
+   "pre_state": "shares 0 and assets > 0: no plain deposit succeeds. The control and the path into the state are reachable.",
+   "actors": "Any token holder; update_reward has no signer.",
+   "finding": "F3"
+  },
+  "rule_repeated_exact_deposits_no_profit": {
+   "kind": "genuine issue",
+   "reason": "The assets charged for the shares are rounded down, so each deposit can underpay by up to one atom. The holders pay for it, and it adds up over repeated deposits. It matters mainly for low-decimal tokens or very small vaults; elsewhere transaction fees exceed the gain.",
+   "pre_state": "two deposits, each charged up to one atom too little; the exit pays 1 atom more than was paid in.",
+   "actors": "Any depositor.",
+   "finding": "F7"
+  },
+  "rule_shares_bought_with_fee_exact_redeemable": {
+   "kind": "genuine issue",
+   "reason": "vault_deposit_assets_with_fee_exact computes the shares and assets but never calls mint_shares or add_token. The user pays and receives share tokens, while Vault.shares and Vault.assets stay unchanged. The next update_reward, which needs no signer, books the deposit as reward for the recorded shares. The recorded holders can then redeem it, after which the depositor's redemption fails. A first depositor cannot redeem at all.",
+   "pre_state": "shares 8, assets 13, amount 15: 9 shares are issued for 14 atoms, and redeeming 9 fails because only 8 are recorded.",
+   "actors": "Depositor and earlier holder, both ordinary users; update_reward has no signer.",
+   "finding": "F1"
+  },
+  "rule_zero_fee_equivalent_exact": {
+   "kind": "genuine issue",
+   "reason": "vault_deposit_assets_with_fee_exact computes the shares and assets but never calls mint_shares or add_token. The user pays and receives share tokens, while Vault.shares and Vault.assets stay unchanged. The next update_reward, which needs no signer, books the deposit as reward for the recorded shares. The recorded holders can then redeem it, after which the depositor's redemption fails. A first depositor cannot redeem at all.",
+   "pre_state": "fee_bps 0, amount 14: deposit_exact records the new share, deposit_with_fee_exact does not.",
+   "actors": "Depositor and earlier holder, both ordinary users; update_reward has no signer.",
+   "finding": "F1"
+  }
+ },
+ "settings": {
+  "loop_iter": 2,
+  "optimistic_loop": null
+ },
+ "last_full_job": {
+  "link": "https://prover.certora.com/output/60724/ed523d1731a341daa2cb1e847c6ed8f7",
+  "verdicts": {
+   "rule_accepted_fee_leaves_net": "VIOLATED",
+   "rule_configured_fee_never_zero": "VIOLATED",
+   "rule_conversion_round_trip_no_gain": "VERIFIED",
+   "rule_deposit_books_what_moved": "VERIFIED",
+   "rule_deposit_earns_shares_when_no_shares_exist": "VIOLATED",
+   "rule_deposit_exact_books_what_moved": "VERIFIED",
+   "rule_deposit_exact_rejects_vault_as_source": "VERIFIED",
+   "rule_deposit_rejects_vault_as_source": "VIOLATED",
+   "rule_deposit_shares_monotone": "VERIFIED",
+   "rule_deposit_split_no_gain": "VERIFIED",
+   "rule_deposit_with_fee_books_what_moved": "VERIFIED",
+   "rule_deposit_with_fee_exact_books_what_moved": "VIOLATED",
+   "rule_deposit_with_fee_exact_rejects_vault_as_source": "VERIFIED",
+   "rule_deposit_with_fee_rejects_vault_as_source": "VERIFIED",
+   "rule_exact_deposit_loss_at_most_one": "VERIFIED",
+   "rule_exact_deposit_takes_at_most_amount": "VERIFIED",
+   "rule_exact_mints_same_shares": "VERIFIED",
+   "rule_fee_account_is_not_the_vault_account": "VIOLATED",
+   "rule_fee_exact_charges_the_same_fee": "VIOLATED",
+   "rule_fee_exact_deposit_not_claimable_by_others": "VIOLATED",
+   "rule_fee_exact_deposit_takes_at_most_amount": "VERIFIED",
+   "rule_fee_exact_mints_same_shares": "VERIFIED",
+   "rule_fee_rate_bounded_deposit_with_fee": "VERIFIED",
+   "rule_fee_rate_bounded_deposit_with_fee_exact": "VERIFIED",
+   "rule_fee_split_conserves_amount": "VERIFIED",
+   "rule_fee_total_and_bounded": "VERIFIED",
+   "rule_inflation_no_profit_deposit": "VIOLATED",
+   "rule_inflation_no_profit_deposit_exact": "VERIFIED",
+   "rule_no_profit_from_unsynced_rewards": "VIOLATED",
+   "rule_nonzero_deposit": "VERIFIED",
+   "rule_nonzero_deposit_exact": "VERIFIED",
+   "rule_nonzero_deposit_with_fee": "VERIFIED",
+   "rule_nonzero_deposit_with_fee_exact": "VIOLATED",
+   "rule_plain_deposit_refused_when_fee_configured": "VIOLATED",
+   "rule_probe_control_when_no_shares_exist": "VERIFIED",
+   "rule_probe_deposit_handler_succeeds": "VERIFIED",
+   "rule_probe_deposit_succeeds_when_no_shares_exist": "VIOLATED",
+   "rule_probe_donation_reaches_no_shares_state": "VERIFIED",
+   "rule_repeated_exact_deposits_no_profit": "VIOLATED",
+   "rule_shares_bought_with_fee_exact_redeemable": "VIOLATED",
+   "rule_zero_fee_equivalent": "VERIFIED",
+   "rule_zero_fee_equivalent_exact": "VIOLATED"
+  }
+ }
+}

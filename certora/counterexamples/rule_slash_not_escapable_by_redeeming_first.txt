@@ -1,0 +1,28 @@
+== rule_slash_not_escapable_by_redeeming_first
+<counterexample><assert>assertion failed</assert>rule_slash_not_escapable_by_redeeming_first()
+CVT_nondet_u8: '4'
+CVT_nondet_u64: '9'
+CVT_nondet_u64: '12'
+CVT_nondet_u8: '3'
+CVT_nondet_u64: '14'
+CVT_nondet_u64: '5'
+CVT_nondet_u64: '8'
+CVT_nondet_u64: '1'
+vault
+shares: '9'
+assets: '12'
+fee_amount: '5'
+fee_bps: '14'
+leaving: '8'
+slashed: '1'
+vault
+shares: '1'
+assets: '1'
+fee_amount: '5'
+fee_bps: '14'
+assert
+int(vault.num_assets()) * int(s0) >=
+(int(a0) - int(slashed)) * int(vault.num_shares())
+int(vault.num_assets()) * int(s0): '9'
+(int(a0) - int(slashed)) * int(vault.num_shares()): '11'
+assert FAIL</counterexample>

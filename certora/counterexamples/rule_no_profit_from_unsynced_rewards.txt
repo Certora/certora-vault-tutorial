@@ -1,0 +1,35 @@
+== rule_no_profit_from_unsynced_rewards
+<counterexample><assert>assertion failed</assert>rule_no_profit_from_unsynced_rewards()
+CVT_nondet_u8: '5'
+CVT_nondet_u64: '9'
+CVT_nondet_u64: '12'
+CVT_nondet_u8: '4'
+CVT_nondet_u64: '2'
+CVT_nondet_u64: '3'
+CVT_nondet_u64: '8'
+CVT_nondet_u64: '13'
+vault
+shares: '9'
+assets: '12'
+fee_amount: '3'
+fee_bps: '2'
+amount: '8'
+unsynced: '13'
+d
+shares_to_user: '6'
+shares_to_burn: '0'
+assets_to_vault: '8'
+assets_to_user: '0'
+assets_to_fee: '0'
+balance: '33'
+r
+shares_to_user: '0'
+shares_to_burn: '6'
+assets_to_vault: '0'
+assets_to_user: '13'
+assets_to_fee: '0'
+assert
+r.assets_to_user <= amount
+r.assets_to_user: '13'
+amount: '8'
+assert FAIL</counterexample>

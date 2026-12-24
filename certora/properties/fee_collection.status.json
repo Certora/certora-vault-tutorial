@@ -1,0 +1,51 @@
+{
+ "property_rules": {
+  "collect_fee_idempotent_second_call_zero": [
+   "rule_collect_fee_twice_pays_once",
+   "rule_collect_fee_pays_pending_and_clears",
+   "rule_collect_fee_changes_only_fee_amount"
+  ],
+  "fee_amount_matches_fee_flows": [
+   "rule_collect_fee_pays_pending_and_clears"
+  ],
+  "collect_fee_only_vault_admin": [
+   "rule_collect_fee_only_admin_and_vault_accounts"
+  ],
+  "collect_fee_vault_info_writable": {
+   "skipped": "Enforced by the Solana runtime, which rejects a transaction that changes a read-only account. The program has no check of its own to verify."
+  },
+  "collect_fee_transfers_exact_pending_and_clears": [
+   "rule_collect_fee_pays_pending_and_clears"
+  ],
+  "collect_fee_vault_accounting_unchanged": [
+   "rule_collect_fee_changes_only_fee_amount"
+  ],
+  "collect_fee_liveness": {
+   "skipped": "process_collect_fee is not compiled into the program, so the admin has no way to call it. Reported as an observation."
+  },
+  "collect_fee_no_lamport_or_owner_change": {
+   "skipped": "Dropped: no code in the program writes lamports, owners or data lengths, so the statement has no failure to look for."
+  }
+ },
+ "partial": {
+  "collect_fee_idempotent_second_call_zero": "The state transition. The handler and its transfer are not compiled.",
+  "fee_amount_matches_fee_flows": "The other instructions never change fee_amount: rule_config_fixed_* in protocol.",
+  "collect_fee_only_vault_admin": "The account loader; the handler that calls it is not compiled.",
+  "collect_fee_transfers_exact_pending_and_clears": "The amount computed and the clearing. The transfer is in a handler that is not compiled.",
+  "collect_fee_vault_accounting_unchanged": "The Vault fields. The mint supply and share accounts are not covered, and the handler is not compiled."
+ },
+ "expected_failures": {},
+ "settings": {
+  "loop_iter": 2,
+  "optimistic_loop": null
+ },
+ "last_full_job": {
+  "link": "https://prover.certora.com/output/60724/d3183197788e440e89482106c67652b7",
+  "verdicts": {
+   "rule_collect_fee_changes_only_fee_amount": "VERIFIED",
+   "rule_collect_fee_only_admin_and_vault_accounts": "VERIFIED",
+   "rule_collect_fee_pays_pending_and_clears": "VERIFIED",
+   "rule_collect_fee_twice_pays_once": "VERIFIED"
+  }
+ }
+}

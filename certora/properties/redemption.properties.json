@@ -1,0 +1,119 @@
+[
+ {
+  "title": "deposit_then_redeem_round_trip_no_profit",
+  "sort": "safety_property",
+  "description": "From any consistent state, depositing x assets with any variant, receiving s shares and immediately calling redeem_shares(s) returns at most x, and does not lower the other holders' assets per share. Redeeming s shares and immediately depositing the proceeds yields at most s shares. (Involves: Redemption, Deposits.)",
+  "handlers": [
+   "process_deposit",
+   "process_redeem_shares"
+  ],
+  "source": "property_generator",
+  "rank": 7
+ },
+ {
+  "title": "every_holder_can_redeem_all_shares",
+  "sort": "safety_property",
+  "description": "Across any sequence of deposits (all variants), update_reward, slash, collect_fee and redemptions, while the vault is consistent (shares == mint supply, assets + fee_amount <= balance, shares <= assets), each holder of n <= balance shares can successfully redeem_shares(n), including a full exit with n == Vault.shares. The sum of the holders' payouts never exceeds Vault.assets or the vault assets balance. Vault.shares is never smaller than the circulating supply. The mul-div never overflows, and no rounding-induced solvency failure blocks the redemption. In particular, collect_fee never leaves the vault unable to pay full redemptions. (Involves: Redemption, Deposits, Rewards & Slashing, Fee Collection.)",
+  "handlers": [
+   "process_deposit",
+   "process_redeem_shares",
+   "process_update_reward",
+   "process_slash",
+   "process_collect_fee"
+  ],
+  "source": "property_generator",
+  "rank": 9
+ },
+ {
+  "title": "split_redemption_not_more_profitable",
+  "sort": "safety_property",
+  "description": "redeem_shares(a) followed by redeem_shares(b) pays in total at most what redeem_shares(a+b) pays from the original state. The payout is monotone in amount, and monotone in Vault.assets for fixed Vault.shares.",
+  "handlers": [
+   "process_redeem_shares"
+  ],
+  "source": "property_generator",
+  "rank": 10
+ },
+ {
+  "title": "redeem_burns_exactly_amount_shares",
+  "sort": "safety_property",
+  "description": "A successful redeem_shares(amount) decreases Vault.shares, the shares mint supply and the balance of user_shares_account (a token account of Vault.shares_mint) each by exactly amount. No other share account changes. (Involves: Redemption, spl_token_program, vault_pda_signers.)",
+  "handlers": [
+   "process_redeem_shares"
+  ],
+  "source": "property_generator",
+  "rank": 35
+ },
+ {
+  "title": "redeem_payout_rounded_down_and_conserved",
+  "sort": "safety_property",
+  "description": "A successful redeem_shares(amount), with S and A the Vault.shares and Vault.assets at execution, pays assets_to_user <= floor(amount*A/S). Vault.assets and the vault assets token balance each decrease by exactly assets_to_user, and user_assets_account increases by exactly that amount. This holds whatever donations or update_reward calls precede the redemption: a redeemer never receives more than their shares' pro-rata part of the Vault.assets in force at execution. (Involves: Redemption, Rewards & Slashing, spl_token_program, vault_pda_signers.)",
+  "handlers": [
+   "process_redeem_shares",
+   "process_update_reward"
+  ],
+  "source": "property_generator",
+  "rank": 36
+ },
+ {
+  "title": "redeem_amount_bounded_by_vault_shares",
+  "sort": "safety_property",
+  "description": "redeem_shares(amount) with amount > Vault.shares, or amount greater than the user_shares_account balance, fails with an error and changes no state. Vault.shares and Vault.assets never underflow or wrap.",
+  "handlers": [
+   "process_redeem_shares"
+  ],
+  "source": "property_generator",
+  "rank": 37
+ },
+ {
+  "title": "redeem_rejects_aliased_account_roles",
+  "sort": "safety_property",
+  "description": "redeem_shares fails, with no state change, when one account fills two roles: vault_info equal to the vault assets account, shares mint, user_shares_account or user_assets_account; user_shares_account equal to the vault assets account or user_assets_account; or shares_mint equal to assets_mint. A counter change never has its token-side effect absorbed or redirected.",
+  "handlers": [
+   "process_redeem_shares"
+  ],
+  "source": "property_generator",
+  "rank": 39
+ },
+ {
+  "title": "redeem_rejects_vault_assets_as_user_destination",
+  "sort": "safety_property",
+  "description": "redeem_shares fails with SelfTransfer when user_assets_account == vault_assets_account, and changes no Vault field.",
+  "handlers": [
+   "process_redeem_shares"
+  ],
+  "source": "property_generator",
+  "rank": 65
+ },
+ {
+  "title": "no_panic_in_vault_helpers_and_degenerate_states",
+  "sort": "safety_property",
+  "description": "Every instruction returns an error rather than panicking for every input. This includes: redeem_shares with amount > 0 when Vault.shares == 0 (division by zero); gross_assets overflow; VaultInfo get/get_mut slicing or misaligned bytemuck casts; conversions with shares or assets equal to 0 or u64::MAX; and fewer accounts than required (for example in collect_fee). redeem_shares(0) leaves all state unchanged. (Involves: Redemption, Fee Collection, Deposits, Rewards & Slashing.)",
+  "handlers": [
+   "process_redeem_shares",
+   "process_collect_fee"
+  ],
+  "source": "property_generator",
+  "rank": 66
+ },
+ {
+  "title": "redeem_payout_at_least_amount_when_solvent",
+  "sort": "safety_property",
+  "description": "If Vault.shares > 0 and Vault.shares <= Vault.assets before the instruction, a successful redeem_shares(amount) with amount > 0 pays at least amount and at most Vault.assets.",
+  "handlers": [
+   "process_redeem_shares"
+  ],
+  "source": "property_generator",
+  "rank": 67
+ },
+ {
+  "title": "convert_shares_to_assets_branches_agree",
+  "sort": "safety_property",
+  "description": "For every state with Vault.shares > 0, convert_shares_to_assets(amount) returns floor(amount*assets/shares), and the shortcut branch for shares == assets agrees with the general branch. With shares == 0 and amount > 0, the redemption fails with an error.",
+  "handlers": [
+   "process_redeem_shares"
+  ],
+  "source": "property_generator",
+  "rank": 68
+ }
+]

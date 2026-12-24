@@ -1,4 +1,31 @@
 warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
-certora-cvlr setup: the scaffolded project does not build the CVLR releases this build supports:
-  cvlr 0.6.6 is what this project builds; this build supports 0.6.4
-Check the workspace for a [patch] table redirecting a CVLR crate.
+CVLR scaffold for certora_vault_tutorial:
+  write programs/vault/src/certora/specs/mod.rs — where authored rules land
+  ok cvlr is already a workspace dependency, so it is left as it is; its release is checked on its own
+  ok cvlr-solana is already a workspace dependency, so it is left as it is; its release is checked on its own
+  ok programs/vault/src/certora/mod.rs is current
+  ok programs/vault/src/certora/envs/cvlr_inlining.txt is current
+  ok programs/vault/src/certora/envs/cvlr_summaries.txt is current
+  ok programs/vault/src/lib.rs already declares the harness module
+  ok prover build output is already gitignored
+  ok anchor-lang is not a dependency of this project
+  ok anchor-spl is not a dependency of this project
+  ok anchor-lang-error is not a dependency of this project
+  ok fixed is not a dependency of this project
+  ok cvlr is already a dependency of certora_vault_tutorial
+  ok cvlr-solana is already a dependency of certora_vault_tutorial
+  ok the `certora` feature already exists as ['no-entrypoint', 'dep:cvlr', 'dep:cvlr-solana']
+  ok [package.metadata.certora] already declares sources and tuning files
+CVLR resolved: cvlr 0.6.4, cvlr-asserts 0.4.1, cvlr-asserts 0.6.4, cvlr-decimal 0.6.4, cvlr-derive 0.6.4, cvlr-early-panic 0.6.4, cvlr-fixed 0.6.4, cvlr-hook 0.6.4, cvlr-log 0.4.1, cvlr-log 0.6.4, cvlr-macros 0.6.4, cvlr-mathint 0.4.1, cvlr-mathint 0.6.4, cvlr-nondet 0.4.1, cvlr-nondet 0.6.4, cvlr-rule-manifest 0.6.4, cvlr-solana 0.4.7, cvlr-spec 0.6.4
+
+package: certora_vault_tutorial at ./programs/vault
+rule modules: ./programs/vault/src/certora/specs
+  invariants.rs   compiled with --features certora
+  invariant_rules.rs   compiled with --features certora,certora_unit_invariant_rules
+  deposits.rs   compiled with --features certora,certora_unit_deposits
+  redemption.rs   compiled with --features certora,certora_unit_redemption
+  rewards_slashing.rs   compiled with --features certora,certora_unit_rewards_slashing
+  fee_collection.rs   compiled with --features certora,certora_unit_fee_collection
+  protocol.rs   compiled with --features certora,certora_unit_protocol
+reference: ./.certora_internal/cvlr/reference
+compiled with --features certora: ok

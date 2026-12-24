@@ -1,0 +1,43 @@
+== rule_repeated_exact_deposits_no_profit
+<counterexample><assert>assertion failed</assert>rule_repeated_exact_deposits_no_profit()
+CVT_nondet_u8: '127'
+CVT_nondet_u64: '0x448bb50ddfa563ab'
+CVT_nondet_u64: '0x6bc870870870870b'
+CVT_nondet_u8: '127'
+CVT_nondet_u64: '2^63 - 1'
+CVT_nondet_u64: '2^63 - 1'
+CVT_nondet_u64: '0x11aa947c64df2a78'
+CVT_nondet_u64: '0x35ff33f0f59f83c8'
+vault
+shares: '0x448bb50ddfa563ab'
+assets: '0x6bc870870870870b'
+fee_amount: '2^63 - 1'
+fee_bps: '2^63 - 1'
+x: '0x11aa947c64df2a78'
+y: '0x35ff33f0f59f83c8'
+certora_vault::operations::vault_exact_deposit_operations::vault_deposit_assets_exact(...)
+certora_vault::operations::vault_exact_deposit_operations::vault_deposit_assets_exact(...)
+first
+shares_to_user: '0xb3c2ee419571a95'
+shares_to_burn: '0'
+assets_to_vault: '0x11aa947c64df2a76'
+assets_to_user: '0'
+assets_to_fee: '0'
+second
+shares_to_user: '0x22570389ddb06cbf'
+shares_to_burn: '0'
+assets_to_vault: '0x35ff33f0f59f83c7'
+assets_to_user: '0'
+assets_to_fee: '0'
+out
+shares_to_user: '0'
+shares_to_burn: '0x2d93326df7078754'
+assets_to_vault: '0'
+assets_to_user: '0x47a9c86d5a7eae3e'
+assets_to_fee: '0'
+assert
+int(out.assets_to_user) <=
+int(first.assets_to_vault) + int(second.assets_to_vault)
+int(out.assets_to_user): '0x47a9c86d5a7eae3e'
+int(first.assets_to_vault) + int(second.assets_to_vault): '0x47a9c86d5a7eae3d'
+assert FAIL</counterexample>

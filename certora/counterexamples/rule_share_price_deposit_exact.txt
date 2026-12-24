@@ -1,0 +1,25 @@
+== rule_share_price_deposit_exact
+<counterexample><assert>assertion failed</assert>rule_share_price_deposit_exact()
+CVT_nondet_u64: '5'
+certora_vault::processor::deposit_exact::process_deposit_exact(...)
+certora_vault::loaders::vault_loaders::DepositContext::load(...)
+certora_vault::loaders::vault_loaders::DepositContext::validate(...)
+CVT_nondet_u64: '1'
+CVT_nondet_u64: '1'
+certora_vault::operations::vault_exact_deposit_operations::vault_deposit_assets_exact(...)
+certora_vault::certora::specs::invariants::model::spl_transfer_assets_from_user(...)
+pre
+shares: '10'
+assets: '12'
+fee_amount: '0'
+fee_bps: '0'
+post
+shares: '14'
+assets: '16'
+fee_amount: '0'
+fee_bps: '0'
+assert
+int(pre.assets) * int(post.shares) <= int(post.assets) * int(pre.shares)
+int(pre.assets) * int(post.shares): '168'
+int(post.assets) * int(pre.shares): '160'
+assert FAIL</counterexample>
