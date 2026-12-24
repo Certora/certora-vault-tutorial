@@ -1,10 +1,10 @@
 use bytemuck::{Pod, Zeroable};
 use solana_program::pubkey::{Pubkey, PubkeyError};
 
-use crate::utils::math::{mul_div_ceil, FeeBps};
+use crate::utils::math::{mul_div_ceil_virtual, FeeBps};
 use crate::utils::{
     guards::{require_gt, require_ne},
-    math::mul_div_floor,
+    math::mul_div_floor_virtual,
 };
 use crate::{VaultError, VaultResult};
 use spl_pod::primitives::PodU64;
@@ -67,11 +67,16 @@ impl Vault {
         self.is_solvent().then_some(()).ok_or(VaultError::GuardFail)
     }
 
+    // Conversions price a share as `(assets + 1) / (shares + 1)`: one virtual share backed by one
+    // virtual asset. The virtual share takes part of every donation, so inflating the share price
+    // of a (nearly) empty vault costs an attacker at least what it can take from the next
+    // depositor. When shares == assets the price is exactly 1:1.
+
     pub fn convert_shares_to_assets(&self, shares: u64) -> VaultResult<u64> {
         let assets = if self.num_shares() == self.num_assets() {
             shares
         } else {
-            mul_div_floor(shares, self.num_assets(), self.num_shares())?
+            mul_div_floor_virtual(shares, self.num_assets(), self.num_shares())?
         };
         Ok(assets)
     }
@@ -79,7 +84,7 @@ impl Vault {
         let assets = if self.num_shares() == self.num_assets() {
             shares
         } else {
-            mul_div_ceil(shares, self.num_assets(), self.num_shares())?
+            mul_div_ceil_virtual(shares, self.num_assets(), self.num_shares())?
         };
         Ok(assets)
     }
@@ -88,7 +93,7 @@ impl Vault {
         let shares = if self.num_shares() == self.num_assets() {
             token
         } else {
-            mul_div_floor(token, self.num_shares(), self.num_assets())?
+            mul_div_floor_virtual(token, self.num_shares(), self.num_assets())?
         };
 
         Ok(shares)
@@ -98,7 +103,7 @@ impl Vault {
         let shares = if self.num_shares() == self.num_assets() {
             token
         } else {
-            mul_div_ceil(token, self.num_shares(), self.num_assets())?
+            mul_div_ceil_virtual(token, self.num_shares(), self.num_assets())?
         };
 
         Ok(shares)

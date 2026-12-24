@@ -1264,10 +1264,10 @@ index 7dcf064..65de711 100644
  pub mod specs;
 diff --git a/programs/vault/src/certora/specs/deposits.rs b/programs/vault/src/certora/specs/deposits.rs
 new file mode 100644
-index 0000000..d61e2ff
+index 0000000..900e324
 --- /dev/null
 +++ b/programs/vault/src/certora/specs/deposits.rs
-@@ -0,0 +1,512 @@
+@@ -0,0 +1,596 @@
 +//! The rules for the `deposits` component.
 +//!
 +//! Accounts of `process_deposit` and `process_deposit_exact`: 0 vault, 1 vault assets, 2 assets mint,
@@ -1780,6 +1780,90 @@ index 0000000..d61e2ff
 +}
 +same_shares!(rule_exact_mints_same_shares, vault_deposit_assets, vault_deposit_assets_exact);
 +same_shares!(rule_fee_exact_mints_same_shares, vault_deposit_assets_with_fee, vault_deposit_assets_with_fee_exact);
++
++// ---- after the inflation fix
++
++macro_rules! inflation_no_profit {
++    ($name:ident, $victim:ident) => {
++        /// From any vault priced 1:1, empty or not: deposit, donate, wait for a victim, redeem.
++        /// For a plain deposit this is `rule_inflation_attack` of the tutorial's harness, and
++        /// `rule_fee_deposit_is_plain_deposit_of_net` carries it over to `deposit_with_fee`.
++        #[rule]
++        pub fn $name() {
++            let mut vault: Vault = nondet();
++            cvlr_assume!(vault.num_shares() == vault.num_assets());
++            let (seed, donation, victim_amount): (u64, u64, u64) = (nondet(), nondet(), nondet());
++            clog!(vault, seed, donation, victim_amount);
++            let attacker = vault_deposit_assets(&mut vault, seed).unwrap();
++            let inflated = vault.num_assets().checked_add(donation).unwrap();
++            vault_update_reward(&mut vault, inflated).unwrap();
++            let victim = $victim(&mut vault, victim_amount).unwrap();
++            let out = vault_redeem_shares(&mut vault, attacker.shares_to_user).unwrap();
++            clog!(attacker, victim, out);
++            cvlr_assert_le!(int(out.assets_to_user), int(seed) + int(donation));
++        }
++    };
++}
++inflation_no_profit!(rule_inflation_any_par_vault_deposit_exact, vault_deposit_assets_exact);
++inflation_no_profit!(rule_inflation_any_par_vault_deposit_with_fee_exact, vault_deposit_assets_with_fee_exact);
++
++/// To the vault, a fee deposit is a plain deposit of the net amount.
++#[rule]
++pub fn rule_fee_deposit_is_plain_deposit_of_net() {
++    let mut fee_vault: Vault = nondet();
++    let mut plain_vault = fee_vault;
++    let bps: u64 = fee_vault.fee_bps.into();
++    let amount: u64 = nondet();
++    let e = vault_deposit_assets_with_fee(&mut fee_vault, amount).unwrap();
++    let net = FeeBps::try_from(bps).unwrap().apply(amount).unwrap().net_amount;
++    let p = vault_deposit_assets(&mut plain_vault, net).unwrap();
++    clog!(amount, net, e, p, fee_vault, plain_vault);
++    cvlr_assert_eq!(e.shares_to_user, p.shares_to_user);
++    cvlr_assert_eq!(e.assets_to_vault, p.assets_to_vault);
++    cvlr_assert_eq!(fee_vault.num_shares(), plain_vault.num_shares());
++    cvlr_assert_eq!(fee_vault.num_assets(), plain_vault.num_assets());
++}
++
++/// With assets booked and no shares, a deposit larger than those assets goes through.
++#[rule]
++pub fn rule_deposit_above_donation_accepted() {
++    let mut vault: Vault = nondet();
++    cvlr_assume!(vault.num_shares() == 0);
++    let amount: u64 = nondet();
++    cvlr_assume!(amount > vault.num_assets());
++    cvlr_assume!(int(amount) + int(vault.num_assets()) <= int(u64::MAX));
++    clog!(vault, amount);
++    let ok = vault_deposit_assets(&mut vault, amount).is_ok();
++    clog!(ok);
++    cvlr_assert!(ok);
++}
++
++/// The victim of any price manipulation loses less than one share at the price they paid.
++#[rule]
++pub fn rule_deposit_loss_below_one_share() {
++    let mut vault: Vault = nondet();
++    cvlr_assume!(solvent(&vault));
++    let (s, a) = (int(vault.num_shares()), int(vault.num_assets()));
++    let amount: u64 = nondet();
++    clog!(vault, amount);
++    let d = vault_deposit_assets(&mut vault, amount).unwrap();
++    clog!(d);
++    // amount < (shares + 1) * price, with price = (a + 1) / (s + 1)
++    cvlr_assert_lt!(int(amount) * (s + int(1)), (int(d.shares_to_user) + int(1)) * (a + int(1)));
++}
++
++/// The arithmetic the other rules use equals the deployed u128 arithmetic.
++#[rule]
++pub fn rule_virtual_price_math_matches_native() {
++    use crate::utils::math::{math_certora, math_native};
++    let (a, b, c): (u64, u64, u64) = (nondet(), nondet(), nondet());
++    let native = math_native::mul_div_floor_virtual(a, b, c);
++    let certora = math_certora::mul_div_floor_virtual(a, b, c);
++    cvlr_assert_eq!(native.is_ok(), certora.is_ok());
++    let (native, certora) = (native.unwrap(), certora.unwrap());
++    clog!(a, b, c, native, certora);
++    cvlr_assert_eq!(native, certora);
++}
 diff --git a/programs/vault/src/certora/specs/fee_collection.rs b/programs/vault/src/certora/specs/fee_collection.rs
 new file mode 100644
 index 0000000..da28bca
@@ -2233,10 +2317,10 @@ index 8ae3363..24a8a23 100644
 +pub mod rewards_slashing;
 diff --git a/programs/vault/src/certora/specs/protocol.rs b/programs/vault/src/certora/specs/protocol.rs
 new file mode 100644
-index 0000000..a69a008
+index 0000000..c3d8122
 --- /dev/null
 +++ b/programs/vault/src/certora/specs/protocol.rs
-@@ -0,0 +1,216 @@
+@@ -0,0 +1,218 @@
 +//! Program-wide claims, one rule per handler.
 +use super::invariants::{model, solvent, support::*};
 +use crate::processor::*;
@@ -2335,31 +2419,6 @@ index 0000000..a69a008
 +backed_assets_step!(rule_backed_update_reward, |a| process_update_reward(a));
 +backed_assets_step!(rule_backed_slash, |a| process_slash(a, nondet()));
 +
-+// ---- assets-per-share never falls, slash excepted
-+
-+macro_rules! no_dilution {
-+    ($name:ident, |$accounts:ident| $call:expr) => {
-+        #[rule]
-+        pub fn $name() {
-+            let accs = cvlr_deserialize_nondet_accounts();
-+            let $accounts: Accs = &accs;
-+            cvlr_assume!(with_vault(&$accounts[0], solvent));
-+            let pre = counters(&$accounts[0]);
-+            cvlr_assume!(pre.shares > 0);
-+            $call.unwrap();
-+            let post = counters(&$accounts[0]);
-+            clog!(pre, post);
-+            cvlr_assert_le!(int(pre.assets) * int(post.shares), int(post.assets) * int(pre.shares));
-+        }
-+    };
-+}
-+no_dilution!(rule_share_price_deposit, |a| process_deposit(a, nondet()));
-+no_dilution!(rule_share_price_deposit_exact, |a| process_deposit_exact(a, nondet()));
-+no_dilution!(rule_share_price_deposit_with_fee, |a| process_deposit_with_fee(a, nondet()));
-+no_dilution!(rule_share_price_deposit_with_fee_exact, |a| process_deposit_with_fee_exact(a, nondet()));
-+no_dilution!(rule_share_price_redeem_shares, |a| process_redeem_shares(a, nondet()));
-+no_dilution!(rule_share_price_update_reward, |a| process_update_reward(a));
-+
 +// ---- configuration fields are immutable, and fee_amount never grows
 +
 +macro_rules! config_fixed {
@@ -2453,12 +2512,39 @@ index 0000000..a69a008
 +    clog!(mint_matches);
 +    cvlr_assert!(mint_matches);
 +}
++
++// ---- what a share redeems for, `(assets + 1) / (shares + 1)`, never falls, slash excepted
++
++macro_rules! redemption_value {
++    ($name:ident, |$accounts:ident| $call:expr) => {
++        #[rule]
++        pub fn $name() {
++            let accs = cvlr_deserialize_nondet_accounts();
++            let $accounts: Accs = &accs;
++            cvlr_assume!(with_vault(&$accounts[0], solvent));
++            let pre = counters(&$accounts[0]);
++            $call.unwrap();
++            let post = counters(&$accounts[0]);
++            clog!(pre, post);
++            cvlr_assert_le!(
++                (int(pre.assets) + int(1)) * (int(post.shares) + int(1)),
++                (int(post.assets) + int(1)) * (int(pre.shares) + int(1))
++            );
++        }
++    };
++}
++redemption_value!(rule_redemption_value_deposit, |a| process_deposit(a, nondet()));
++redemption_value!(rule_redemption_value_deposit_exact, |a| process_deposit_exact(a, nondet()));
++redemption_value!(rule_redemption_value_deposit_with_fee, |a| process_deposit_with_fee(a, nondet()));
++redemption_value!(rule_redemption_value_deposit_with_fee_exact, |a| process_deposit_with_fee_exact(a, nondet()));
++redemption_value!(rule_redemption_value_redeem_shares, |a| process_redeem_shares(a, nondet()));
++redemption_value!(rule_redemption_value_update_reward, |a| process_update_reward(a));
 diff --git a/programs/vault/src/certora/specs/redemption.rs b/programs/vault/src/certora/specs/redemption.rs
 new file mode 100644
-index 0000000..65a68e1
+index 0000000..c36a8f2
 --- /dev/null
 +++ b/programs/vault/src/certora/specs/redemption.rs
-@@ -0,0 +1,203 @@
+@@ -0,0 +1,209 @@
 +//! The rules for the `redemption` component.
 +use super::invariants::{model, solvent, support::*};
 +use crate::operations::*;
@@ -2547,17 +2633,23 @@ index 0000000..65a68e1
 +    cvlr_satisfy!(r.is_ok());
 +}
 +
++/// The last holders to leave get everything but the virtual share's part: at most
++/// `assets / (shares + 1)`, and nothing stays behind in a vault priced 1:1.
 +#[rule]
-+pub fn rule_full_exit_empties_vault() {
++pub fn rule_full_exit_leaves_at_most_one_share_part() {
 +    let mut vault: Vault = nondet();
 +    cvlr_assume!(solvent(&vault));
 +    let (shares, assets) = (vault.num_shares(), vault.num_assets());
 +    cvlr_assume!(shares > 0);
 +    let effect = vault_redeem_shares(&mut vault, shares).unwrap();
-+    clog!(vault, effect);
-+    cvlr_assert_eq!(effect.assets_to_user, assets);
-+    cvlr_assert_eq!(vault.num_assets(), 0u64);
++    let left = vault.num_assets();
++    clog!(shares, assets, vault, effect);
 +    cvlr_assert_eq!(vault.num_shares(), 0u64);
++    cvlr_assert_eq!(int(effect.assets_to_user) + int(left), int(assets));
++    cvlr_assert_le!(int(left) * (int(shares) + int(1)), int(assets));
++    if shares == assets {
++        cvlr_assert_eq!(left, 0u64);
++    }
 +}
 +
 +#[rule]
@@ -2582,8 +2674,8 @@ index 0000000..65a68e1
 +    let amount: u64 = nondet();
 +    let out = vault.convert_shares_to_assets(amount).unwrap();
 +    clog!(vault, amount, out);
-+    let exact = int(amount) * int(vault.num_assets());
-+    let den = int(vault.num_shares());
++    let exact = int(amount) * (int(vault.num_assets()) + int(1));
++    let den = int(vault.num_shares()) + int(1);
 +    cvlr_assert_le!(int(out) * den, exact);
 +    cvlr_assert_lt!(exact, (int(out) + int(1)) * den);
 +}
@@ -2873,10 +2965,10 @@ index 2f72b62..cd5b363 100644
      // CPI call. Read amount value from the account
      Ok(0)
 diff --git a/programs/vault/src/state.rs b/programs/vault/src/state.rs
-index 44a9f4a..8c9b9c8 100644
+index 4b1f756..88deb60 100644
 --- a/programs/vault/src/state.rs
 +++ b/programs/vault/src/state.rs
-@@ -171,6 +171,7 @@ macro_rules! vault_assets_account_seeds_with_bump {
+@@ -176,6 +176,7 @@ macro_rules! vault_assets_account_seeds_with_bump {
      };
  }
  
@@ -2884,7 +2976,7 @@ index 44a9f4a..8c9b9c8 100644
  pub fn create_vault_assets_account_address(
      vault_pk: &Pubkey,
      vault: &Vault,
-@@ -197,6 +198,7 @@ macro_rules! vault_shares_mint_seeds_with_bump {
+@@ -202,6 +203,7 @@ macro_rules! vault_shares_mint_seeds_with_bump {
      };
  }
  
@@ -2892,106 +2984,3 @@ index 44a9f4a..8c9b9c8 100644
  pub fn create_vault_shares_mint_address(
      vault_pk: &Pubkey,
      vault: &Vault,
-diff --git a/programs/vault/src/utils/math.rs b/programs/vault/src/utils/math.rs
-index 6f42a89..2cb073e 100644
---- a/programs/vault/src/utils/math.rs
-+++ b/programs/vault/src/utils/math.rs
-@@ -32,6 +32,10 @@ pub mod math_certora {
-     use cvlr::mathint::NativeInt;
- 
-     pub fn mul_div_floor(a: u64, b: u64, c: u64) -> VaultResult<u64> {
-+        // As `checked_div` in `math_native`: a zero divisor is an error, not an arbitrary value.
-+        if c == 0 {
-+            return Err(VaultError::MathOverflow);
-+        }
-         let a = NativeInt::from(a);
-         let b = NativeInt::from(b);
-         let c = NativeInt::from(c);
-diff --git a/programs/vault/tests/findings_replay.rs b/programs/vault/tests/findings_replay.rs
-new file mode 100644
-index 0000000..66e0041
---- /dev/null
-+++ b/programs/vault/tests/findings_replay.rs
-@@ -0,0 +1,82 @@
-+//! Replays the prover's counterexamples on the program's native code. Each test asserts the BAD
-+//! outcome, so a test that starts failing means the issue was fixed.
-+use certora_vault::{operations::*, state::Vault};
-+
-+fn vault(shares: u64, assets: u64) -> Vault {
-+    let mut v = Vault::new();
-+    v.shares = shares.into();
-+    v.assets = assets.into();
-+    v
-+}
-+
-+#[test]
-+fn fee_exact_deposit_is_not_booked_and_others_take_it() {
-+    let mut v = vault(1_000, 1_000);
-+    let d = vault_deposit_assets_with_fee_exact(&mut v, 500).unwrap();
-+    assert_eq!((d.shares_to_user, d.assets_to_vault), (500, 500));
-+    assert_eq!((v.num_shares(), v.num_assets()), (1_000, 1_000)); // nothing recorded
-+    vault_update_reward(&mut v, 1_500).unwrap(); // anyone may call
-+    let out = vault_redeem_shares(&mut v, 1_000).unwrap(); // the earlier holders leave
-+    assert_eq!(out.assets_to_user, 1_500); // with the new depositor's 500
-+    assert!(vault_redeem_shares(&mut v, d.shares_to_user).is_err()); // who is stuck
-+}
-+
-+#[test]
-+fn first_fee_exact_depositor_is_locked_out() {
-+    let mut v = vault(0, 0);
-+    let d = vault_deposit_assets_with_fee_exact(&mut v, 500).unwrap();
-+    assert!(vault_redeem_shares(&mut v, d.shares_to_user).is_err());
-+}
-+
-+#[test]
-+fn inflation_attack_on_plain_deposit() {
-+    let mut v = vault(0, 0);
-+    let a = vault_deposit_assets(&mut v, 1).unwrap();
-+    vault_update_reward(&mut v, 1 + 1_000_000).unwrap(); // donation of 1_000_000
-+    let victim = vault_deposit_assets(&mut v, 2_000_000).unwrap();
-+    assert_eq!(victim.shares_to_user, 1);
-+    let out = vault_redeem_shares(&mut v, a.shares_to_user).unwrap();
-+    assert_eq!(out.assets_to_user, 1_500_000); // spent 1_000_001
-+}
-+
-+#[test]
-+fn one_atom_donation_bricks_an_empty_vault() {
-+    let mut v = vault(0, 0);
-+    vault_update_reward(&mut v, 1).unwrap();
-+    for amount in [1, 1_000, 1_000_000_000, u64::MAX - 1] {
-+        assert!(vault_deposit_assets(&mut v, amount).is_err());
-+        assert!(vault_deposit_assets_exact(&mut v, amount).is_err());
-+        assert!(vault_deposit_assets_with_fee(&mut v, amount).is_err());
-+    }
-+}
-+
-+#[test]
-+fn repeated_exact_deposits_drain_holders() {
-+    let mut v = vault(200, 300);
-+    let (mut paid, mut shares) = (0, 0);
-+    for _ in 0..200 {
-+        let d = vault_deposit_assets_exact(&mut v, 2).unwrap();
-+        paid += d.assets_to_vault;
-+        shares += d.shares_to_user;
-+    }
-+    let out = vault_redeem_shares(&mut v, shares).unwrap().assets_to_user;
-+    assert_eq!((paid, shares, out), (200, 200, 250));
-+}
-+
-+#[test]
-+fn just_in_time_deposit_takes_rewards() {
-+    let mut v = vault(1_000, 1_000);
-+    let d = vault_deposit_assets(&mut v, 9_000).unwrap();
-+    vault_update_reward(&mut v, 10_000 + 1_000).unwrap(); // 1_000 of reward was waiting
-+    let out = vault_redeem_shares(&mut v, d.shares_to_user).unwrap();
-+    assert_eq!(out.assets_to_user, 9_900);
-+}
-+
-+/// The only way out of the bricked state: the slash admin removes the donation.
-+#[test]
-+fn slash_admin_can_unbrick_an_empty_vault() {
-+    let mut v = vault(0, 0);
-+    vault_update_reward(&mut v, 1).unwrap();
-+    vault_process_slash(&mut v, 1).unwrap();
-+    assert_eq!(vault_deposit_assets(&mut v, 1_000).unwrap().shares_to_user, 1_000);
-+}

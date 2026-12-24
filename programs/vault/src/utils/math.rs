@@ -24,6 +24,21 @@ pub mod math_native {
             .try_into()
             .map_err(|_| VaultError::MathOverflow)
     }
+
+    /// `a * (b + 1) / (c + 1)`, rounded down. No step can overflow a u128.
+    pub fn mul_div_floor_virtual(a: u64, b: u64, c: u64) -> VaultResult<u64> {
+        (a as u128 * (b as u128 + 1) / (c as u128 + 1))
+            .try_into()
+            .map_err(|_| VaultError::MathOverflow)
+    }
+
+    /// `a * (b + 1) / (c + 1)`, rounded up. No step can overflow a u128.
+    pub fn mul_div_ceil_virtual(a: u64, b: u64, c: u64) -> VaultResult<u64> {
+        (a as u128 * (b as u128 + 1))
+            .div_ceil(c as u128 + 1)
+            .try_into()
+            .map_err(|_| VaultError::MathOverflow)
+    }
 }
 
 #[cfg(feature = "certora")]
@@ -50,6 +65,29 @@ pub mod math_certora {
         let b = NativeInt::from(b);
         let c = NativeInt::from(c);
         let res = a.muldiv_ceil(b, c);
+
+        if res.is_u64() {
+            Ok(u64::from(res))
+        } else {
+            Err(VaultError::MathOverflow)
+        }
+    }
+
+    pub fn mul_div_floor_virtual(a: u64, b: u64, c: u64) -> VaultResult<u64> {
+        let one = NativeInt::from(1u64);
+        let res = NativeInt::from(a).muldiv(NativeInt::from(b) + one, NativeInt::from(c) + one);
+
+        if res.is_u64() {
+            Ok(u64::from(res))
+        } else {
+            Err(VaultError::MathOverflow)
+        }
+    }
+
+    pub fn mul_div_ceil_virtual(a: u64, b: u64, c: u64) -> VaultResult<u64> {
+        let one = NativeInt::from(1u64);
+        let res =
+            NativeInt::from(a).muldiv_ceil(NativeInt::from(b) + one, NativeInt::from(c) + one);
 
         if res.is_u64() {
             Ok(u64::from(res))

@@ -155,10 +155,11 @@ pub fn rule_inflation_max_loss() {
     clog!();
     clog!("Initial vault", vault);
 
-    // -- compute share price using Prover's integers
+    // -- compute share price using Prover's integers, with the virtual share and asset
     let vault_num_shares_pre: NativeInt = vault.num_shares().into();
     let vault_num_assets_pre: NativeInt = vault.num_assets().into();
-    let share_price_pre: NativeInt = vault_num_assets_pre.div_ceil(vault_num_shares_pre);
+    let share_price_pre: NativeInt =
+        (vault_num_assets_pre + 1u64).div_ceil(vault_num_shares_pre + 1u64);
 
     // -- Alice buys some shares
     let mut alice_assets: u64 = nondet();

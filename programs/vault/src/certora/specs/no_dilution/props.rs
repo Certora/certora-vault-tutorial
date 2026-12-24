@@ -25,7 +25,9 @@ mod log {
     }
 }
 
-/// "no dilution" is a desired property for some operations: the ratio token_total / shares_total cannot decrease.
+/// "no dilution" is a desired property for some operations: what a share redeems for,
+/// (token_total + 1) / (shares_total + 1), cannot decrease. The added ones are the virtual share
+/// and asset of `Vault::convert_shares_to_assets`.
 impl CvlrProp for NoDilutionProp {
     fn new(vault: &Vault) -> Self {
         Self {
@@ -38,8 +40,8 @@ impl CvlrProp for NoDilutionProp {
 
     fn check_post(&self, old: &Self, _params: OperationParams, _effect: VaultEffect) {
         cvlr_assert_le!(
-            old.token_total * self.shares_total,
-            old.shares_total * self.token_total
+            (old.token_total + 1u64) * (self.shares_total + 1u64),
+            (old.shares_total + 1u64) * (self.token_total + 1u64)
         );
     }
 }

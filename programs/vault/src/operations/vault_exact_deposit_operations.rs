@@ -25,10 +25,15 @@ pub fn vault_deposit_assets_with_fee_exact(
     let gross = fee_bps.apply(tkn_amt)?;
 
     let shares_to_user = vault.convert_assets_to_shares(gross.net_amount)?;
-    let assets_to_vault = vault.convert_shares_to_assets(shares_to_user)?;
+    // -- round up, so that the depositor and not the other holders pays for the rounding.
+    // -- never more than the net amount, because the shares were rounded down
+    let assets_to_vault = vault.convert_shares_to_assets_ceil(shares_to_user)?;
 
     // -- compute fee based on actual use
     let actual_gross = fee_bps.apply(assets_to_vault)?;
+
+    vault.mint_shares(shares_to_user)?;
+    vault.add_token(assets_to_vault)?;
 
     Ok(VaultEffect {
         shares_to_user,

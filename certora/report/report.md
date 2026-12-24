@@ -1,5 +1,7 @@
 # Vault program: formal verification report
 
+> This report describes the vault before F1 and F2 were fixed. See [fix-verification.md](fix-verification.md) for the current state. `certora/harness.patch` now applies to the fixed code. The harness for the original code, with `findings_replay.rs`, is in commit 2822f98.
+
 **User funds are at risk in the vault as written.** Two high-severity issues let an ordinary user end up with another user's deposit: `deposit_with_fee_exact` never records the deposit (F1), and the first depositor can inflate the share price (F2).
 
 The Certora Solana Prover checked 125 rules: 95 verified and 30 violated. Every violated rule is explained by a finding below. The rules cover 73 properties: 6 hold in full, 31 hold for the part that could be checked, 26 are violated and 10 were skipped.
