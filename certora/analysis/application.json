@@ -1,0 +1,18 @@
+{
+ "application_type": "Vault",
+ "description": "Tokenized vault modelled on ERC-4626. Users deposit an SPL asset token and get shares minted; they burn shares to redeem a pro-rata part of the assets. Rewards arrive as tokens sent to the vault token account and are credited by update_reward; a slash admin can deduct assets. The crate has handlers but no entrypoint, no vault-creation instruction, and stubbed (no-op) token CPIs.",
+ "design_document": "README.md",
+ "programs": [{"name": "certora_vault", "package": "certora_vault_tutorial", "role": "program under verification"}],
+ "account_types": [{"name": "Vault", "path": "programs/vault/src/state.rs", "role": "Vault configuration and accounting (zero-copy bytemuck Pod)", "created_by": [], "written_by": ["process_deposit", "process_deposit_exact", "process_deposit_with_fee", "process_redeem_shares", "process_update_reward", "process_slash", "process_collect_fee"], "closed_by": [], "pdas": [{"field": "vault_assets_account", "seeds": ["assets", "vault key", "bump"]}, {"field": "shares_mint", "seeds": ["shares_mint", "vault key", "bump"]}]}],
+ "external_actors": [
+  {"name": "SPL Token program", "role": "transfers assets, mints and burns shares", "assumptions": ["Behaves as specified: moves exactly the amount, checks the authority of the source account"]},
+  {"name": "Vault admin", "role": "collects fees; recorded in Vault.admin", "assumptions": ["trusted"]},
+  {"name": "Slash admin", "role": "deducts assets; recorded in Vault.slash_admin", "assumptions": ["trusted"]},
+  {"name": "Vault creator", "role": "initializes the Vault account (no instruction exists in this crate)", "assumptions": ["sets consistent mints, PDAs and fee_bps <= 10000"]},
+  {"name": "Vault user", "role": "deposits and redeems; also anyone calling update_reward", "assumptions": ["untrusted"]}],
+ "components": [
+  {"module": "deposits", "description": "Take assets from a user and mint shares, in four variants: plain, exact, with fee, and with fee exact.", "handlers": ["process_deposit", "process_deposit_exact", "process_deposit_with_fee", "process_deposit_with_fee_exact"], "accounts_read": ["Vault"], "accounts_written": ["Vault"], "requirements": ["The implementation must book in Vault.shares and Vault.assets exactly what it mints and receives", "The implementation must never take assets while minting zero shares", "The exact variants must limit the depositor's rounding loss to 1 atom"], "cpis": ["SPL Token program"]},
+  {"module": "redemption", "description": "Burn shares and pay the pro-rata assets.", "handlers": ["process_redeem_shares"], "accounts_read": ["Vault"], "accounts_written": ["Vault"], "requirements": ["The implementation must burn exactly the requested shares and pay at most their pro-rata value", "The implementation must let every holder exit"], "cpis": ["SPL Token program"]},
+  {"module": "rewards_slashing", "description": "Credit surplus tokens as reward; let the slash admin deduct assets while the vault stays solvent.", "handlers": ["process_update_reward", "process_slash"], "accounts_read": ["Vault"], "accounts_written": ["Vault"], "requirements": ["The implementation must credit only tokens actually held", "The implementation must allow slashing only by the slash admin"], "cpis": ["SPL Token program"]},
+  {"module": "fee_collection", "description": "Pay the pending fee to the admin's account and clear it. The handler file exists but is not declared in processor/mod.rs, so it is not compiled.", "handlers": ["process_collect_fee"], "accounts_read": ["Vault"], "accounts_written": ["Vault"], "requirements": ["The implementation must pay the pending fee once, only to the admin"], "cpis": ["SPL Token program"]}]
+}

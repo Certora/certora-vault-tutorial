@@ -1,0 +1,2 @@
+[{"file":"Cargo.toml","change":"cvlr 0.4.1 -> 0.6.4","reason":"certora-cvlr setup supports only cvlr 0.6.4; optional, verification-only dependency"},
+ {"file":"Cargo.toml","change":"cvlr-solana 0.4.4 -> 0.4.7","reason":"certora-cvlr setup supports only cvlr-solana 0.4.7; optional, verification-only dependency"}]

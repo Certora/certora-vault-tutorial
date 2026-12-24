@@ -1,0 +1,4 @@
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+certora-cvlr setup: the scaffolded project does not build the CVLR releases this build supports:
+  cvlr 0.6.6 is what this project builds; this build supports 0.6.4
+Check the workspace for a [patch] table redirecting a CVLR crate.
